@@ -71,8 +71,7 @@ does not isolate a collision effect. Keep physical output off for now.
 Check neutral bias, stop behavior and the actual host pedal path separately
 before testing the motor.
 
-The normal wheel layout
-still works without USB emulation. No force is sent by default. This is a first
+The normal wheel layout still works without USB emulation. No force is sent by default. This is a first
 implementation for physical testing. I have not verified direction or strength on a
 real wheel base.
 
@@ -138,3 +137,18 @@ clang++ -std=c++20 "-I$b/runtime/include" "-I$b/runtime/src/iop" scripts/Test-Wh
 clang++ -std=c++20 "-I$b/runtime/include" "-I$b/host" "-I$b/third_party/sdl2/include/SDL2" scripts/Test-WheelMotor.cpp -o local/test-motor.exe
 .\local\test-motor.exe
 ```
+
+### Virtual driving check
+
+The R: Racing Evolution HUD went from 19 to 2 mph. The trace contained
+11,647 post-start commands with levels from -99 to +44.
+
+### Scope of the virtual tests
+
+The Windows QA runner attached a virtual SDL2 steering device and a separate
+two-axis pedal device inside the test process. The test supplied calibration,
+substituted focus for the hidden window and used trace mode. No system
+wheel driver was installed and the host motor stayed off. The signed levels
+are game commands, not physical torque or a vendor compatibility rating.
+A physical test must confirm discovery, calibration, direction, force level,
+loss of focus and reconnect behavior on the actual driver.
