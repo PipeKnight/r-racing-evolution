@@ -8,7 +8,7 @@
 - [x] Test partial pressure, full pressure, release and simultaneous digital input in the pad backend.
 - [x] Verify acceleration and braking with virtual SDL triggers and scripted classic Cross/Square input.
 - [x] Finish a race and check persistent progress on a separate cold boot using the memory card.
-- [x] Test first play after preparation at 1x and 2x and repeat 1x with a real audio device.
+- [x] Test first play after preparation at 1x and 2x and repeat both with a real audio device.
 - [x] Verify Windows EXE and Easy Setup ZIP equivalence and check the Linux packaging workflow.
 - [x] Run both v0.1.0 Linux packages under Ubuntu 24.04 WSL2 and inspect the local disc.
 - [x] Publish [v0.1.0](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.0) and submit it to RecompLauncher. The form acknowledged receipt on 14 December 2026. Catalog approval is separate.
@@ -46,13 +46,14 @@ Windows Easy Setup started with an empty EE/VU cache and the existing compiler a
 
 ### Windows timing on 14 December 2026
 
-Host with Core i7-12700, GeForce RTX 4070, Direct3D 12 and a 48 kHz stereo WASAPI device. The normal sound stretcher was enabled. Each short run started a new process from the same in-race checkpoint, with the prepared cache and a scripted virtual controller. Frame capture was off during timing. All three runs had zero audio underruns, zero dropped samples and no interval above 50 ms.
+Host with Core i7-12700, GeForce RTX 4070, Direct3D 12 and a 48 kHz stereo WASAPI device. The normal sound stretcher was enabled. Each short run started a new process from the same in-race checkpoint, with the prepared cache and a scripted virtual controller. Frame capture was off during timing. All four runs had zero audio underruns and zero dropped samples. No interval exceeded 50 ms.
 
 | Render scale | Wall seconds for 12 s of audio | p95 ms | Max ms |
 | --- | ---: | ---: | ---: |
 | 1x | 11.91 | 16.72 | 16.85 |
 | 2x | 11.93 | 16.75 | 26.11 |
 | 1x repeat | 11.97 | 16.76 | 25.22 |
+| 2x repeat | 11.90 | 16.72 | 25.67 |
 
 The long 1x run started at a first-lap checkpoint and continued to the reward screen. Across refreshes 7502 through 21600, the runner averaged 60.00 refreshes/s with a p95 of 16.71 ms, p99 of 16.72 ms and maximum of 17.01 ms. No audio underrun was reported while driving. The reward screen showed 303,948 RP again. The process produced 275.20 seconds of sound in 275.29 seconds. Its sole underrun was 0.11 seconds at refresh 24001 immediately after the post-race diagnostic snapshot. No samples were dropped.
 
@@ -67,3 +68,7 @@ python scripts/race_metrics.py frames.csv runner.log --first 7502 --last 21600
 ```
 
 The audio summary covers the entire process. Check the reported underrun frames against menu transitions and diagnostic captures before attributing a dropout to racing.
+
+The [development packaging check](https://github.com/PipeKnight/r-racing-evolution/actions/runs/49321853879) passed on Windows and Linux and generated provenance attestations. The submitted v0.1.0 downloads remain unchanged.
+
+In Chapter 1, three steering variations brought the Pantera directly behind another car while being lapped. The other driver's radio text was visible, but these brief encounters did not demonstrate a pressure bar or an AI mistake. Repeat with a sustained chase for position on the same lap.
