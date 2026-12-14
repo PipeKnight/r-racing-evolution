@@ -40,7 +40,7 @@ To save, return to Main Menu, choose Save/Load, then Save Game. Use only a blank
 
 The 1x Direct3D 12 window test on the RTX 4070 produced 12 seconds of game sound in 45.58 seconds on a busy Windows host. This was a short test with a simulated audio device, not a benchmark of an idle machine.
 
-## Development build after v0.1.0
+## Changes in v0.1.1
 
 Windows Easy Setup started with an empty EE/VU cache and the existing compiler and native build directories. The warm-up used a temporary card. It compiled 12 VU0 programs and cached 38 VU1 programs. The 2x direct launch ran for 600 fields in a new process. The local recordings and resulting executable stay on the player's PC. Other disc revisions skip automated input and retain live compilation.
 
