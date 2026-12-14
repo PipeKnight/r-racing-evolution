@@ -56,11 +56,20 @@ temporary profile. This test does not measure real hardware latency or force fee
 
 ## Optional force feedback (source builds)
 
-R: Racing Evolution (SLUS-20721) recognized the virtual wheel. A 1,200-frame
-Windows boot trace captured 2,200 packets. The variable force repeated at -7
-even with steering centered. A fixed bias is not evidence of road or cornering
-feedback. Keep the motor off until a stage trace shows forces responding to
-steering.
+R: Racing Evolution (SLUS-20721) recognized the virtual wheel. Two Windows
+runs reached 7,180 frames with physical output disabled. A test runner varied
+the USB reports at the virtual controller boundary, bypassing host calibration.
+With the USB pedals released, pad Cross alone left the car stationary on the
+grid. In the second run, USB gas changed from 0 to 130 at USB time 96 s and
+255 at 100 s. Without the race Cross presses, the HUD showed 81 mph at frame
+6,700 and 49 mph against the barrier at frame 7,160.
+
+The menu reported -15 and +18 on opposite sides. Adjacent center samples
+511 and 512 produced -7 and +2. The moving run included levels from -89 to
++118. A high level persisted at the barrier. This is a command trace and
+does not isolate a collision effect. Keep physical output off for now.
+Check neutral bias, stop behavior and the actual host pedal path separately
+before testing the motor.
 
 The normal wheel layout
 still works without USB emulation. No force is sent by default. This is a first
