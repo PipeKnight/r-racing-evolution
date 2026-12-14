@@ -21,7 +21,7 @@ The default data folder is RRacingRecompData next to the executable. Use --data-
 
 Choose Racing Life, then New Game. In the first chapter, move down to Start Race to enter Twin Ring Motegi. Choose the visible menu item even if Free Practice is unavailable.
 
-Easy Setup can run the opening sequence on a disposable memory card to cache VU1 programs. The warm-up script is enabled only for the tested disc revision. A different revision still goes through normal disc inspection and live compilation. No ISO checksum is required. If the boot program changes, setup allocates a separate build directory. Repacked resources alone do not require a different runner.
+Easy Setup runs the opening sequence on a temporary memory card to cache VU1 programs. Builds from the main branch after v0.1.0 also compile supported VU0 programs on your machine. Setup may take longer the first time. If the optional compilation fails, setup keeps the previous executable and reports a warning. The warm-up script is enabled only for the tested disc revision. A different revision still goes through normal disc inspection and live compilation. No ISO checksum is required. If the boot program changes, setup allocates a separate build directory. Repacked resources alone do not require a different runner.
 
 ## Controls and display
 
