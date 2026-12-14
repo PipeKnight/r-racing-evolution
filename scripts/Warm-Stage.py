@@ -18,7 +18,7 @@ def run_bounded(command, work, env, log):
         creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
     ) as process:
         try:
-            status = process.wait(timeout=480)
+            status = process.wait(timeout=900)
         except subprocess.TimeoutExpired:
             if windows:
                 subprocess.run(
@@ -36,7 +36,19 @@ def run_bounded(command, work, env, log):
             raise subprocess.CalledProcessError(status, command[0])
 
 
-SETUP_INPUT = {}
+# A disposable Racing Life session reaches the Motegi grid without a memory card.
+# Other revisions still build and run with the live compiler.
+SETUP_INPUT = {
+    ("SLUS-20721", "1.00"): (6600, "--ntsc", (
+        "520:start:12", "930:cross:12", "1550:start:12", "2100:cross:12",
+        "2550:cross:12", "2900:start:12", "3200:cross:12", "3500:cross:12",
+        "3710:cross:12", "3990:start:12", "4220:cross:12",
+        # Free Practice can be highlighted even when disabled. Move past it.
+        "4550:down:8", "4610:down:8", "4670:down:8", "4730:down:8",
+        "4790:down:8", "4850:down:8", "4910:cross:12", "5270:cross:12",
+        "5700:cross:12", "6000:cross:550",
+    )),
+}
 
 
 def warm(args):
@@ -73,7 +85,8 @@ def warm(args):
         # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
         limit, mode, presses = SETUP_INPUT[args.serial, args.version]
         command = [str(args.runner), "--disc", str(args.disc), "--game-dir", directory,
-                   "--no-record", mode, "--frames", str(limit)]
+                   "--no-record", "--memcard", str(work / "temporary.ps2"),
+                   mode, "--frames", str(limit)]
         for press in presses:
             command.extend(("--press", press))
         run_bounded(command, work, env, log)
