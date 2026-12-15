@@ -1,5 +1,9 @@
 # R: Racing Evolution Recomp
 
+## Changes in v0.1.3
+
+Auto Scale starts at 2x and can switch to 1x during play. The renderer prepares the 1x shaders at startup to reduce pauses. The F1 menu applies the final resolution choice when you finish adjusting it.
+
 ## Changes in v0.1.2
 
 Setup checks the cached libraries again after a failed repair, including empty files. A manual graphics backend choice also applies to the preparation run. Choose **Wheel and pedals** in the controller layout and press F6 to calibrate. To choose a window size independently of internal resolution, try `--window-size 2560x1440` or `--window-size 3440x1440`. The original aspect ratio is preserved on ultrawide monitors. Prepare once after upgrading to rebuild the local runner. Motor output remains off by default. Virtual input and command tracing do not verify physical feedback.
@@ -33,7 +37,7 @@ Choose Racing Life, then New Game. In the first chapter, move down to Start Race
 
 Easy Setup runs the opening sequence on a temporary memory card to cache VU1 programs. Starting with v0.1.1, setup also compiles supported VU0 programs on your machine. Setup may take longer the first time. If the optional compilation fails, setup keeps the previous executable and reports a warning. The warm-up script is enabled only for the tested disc revision. A different revision still goes through normal disc inspection and live compilation. No ISO checksum is required. If the boot program changes, setup allocates a separate build directory. Repacked resources alone do not require a different runner.
 
-## Automatic render scale (development builds)
+## Automatic render scale
 
 Select **Auto (2x to 1x)** under render scale or pass `--render-scale auto` after preparing the updated runner. The GPU renderer starts at 2x and compiles the 1x shaders before gameplay. Startup takes longer. The output window and aspect ratio stay unchanged.
 
@@ -41,7 +45,7 @@ If the median refresh interval exceeds the original timing budget by more than 3
 
 Auto never writes the fallback into `keys.ini`. Choosing a resolution in F1 returns to manual control when you close the menu. Only the final choice takes effect. The first use of a new manual scale may still take time to compile shaders. Restart with Auto to try 2x again. For a fixed scale use `--render-scale 1` or `--render-scale 2`. This option does not change the default. The game may draw some HUD elements at a different internal resolution after the switch.
 
-## VSync (development builds)
+## VSync
 
 Use the launcher setting or pass `--vsync auto`, `--vsync on` or `--vsync off`. Auto keeps the backend default. On requests FIFO presentation and Off requests Immediate, which can tear. If the surface does not offer a requested mode, the renderer logs the fallback. This setting leaves the game clock and sound pacing alone.
 
