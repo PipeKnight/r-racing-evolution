@@ -1,6 +1,7 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
+  "name": "R: Racing Evolution Recomp",
   "repo": "PipeKnight/r-racing-evolution",
   "inputs": [
     {
@@ -166,7 +167,13 @@
           "label": "Racing triggers",
           "args": [
             "--controller-layout",
-            "racing-triggers",
+            "racing-triggers"
+          ]
+        },
+        {
+          "label": "Wheel and pedals",
+          "args": [
+            "--controller-layout",
             "wheel"
           ]
         }
