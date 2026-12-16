@@ -6,6 +6,8 @@ If the first few frames stall on Windows, try **Window presentation → SDL comp
 
 Use `--vsync auto` for the default, `--vsync on` to request synchronization or `--vsync off` to request immediate output. The display driver may override the request. This setting preserves the original game speed.
 
+See [Race speed and internal resolution](docs/race-speed.md) for a fixed-scale comparison and timing checks.
+
 ## Changes in v0.1.4
 
 ### Wide race camera
