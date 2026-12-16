@@ -341,7 +341,7 @@
 +#include "ps2/wide.hpp"
  #include "gs.hpp"
  
-@@ -801,7 +802,15 @@
+@@ -801,7 +802,16 @@
      if (draw) {
          if (!trace::any() || trace::draw(s, needed)) {
 -            if (cpu_raster()) raster::draw(s, s.queue, needed);
@@ -352,7 +352,8 @@
 +            if (trace::g_path == 2 && wide::enabled()) {
 +                const auto attr = static_cast<unsigned>(s.prmodecont & 1u ? s.prim : (s.prim & 7u) | (s.prmode & ~7ull));
 +                const auto &ctx = s.ctx[(attr >> 9) & 1u];
-+                if (wide::instruments(hud, s.queue, needed, attr, ctx.xyoffset, ctx.test, ctx.frame))
++                // Full-color postprocessing tiles must still cover the whole track.
++                if (((ctx.tex0 >> 20) & 63u) == PSMT4 && wide::instruments(hud, s.queue, needed, attr, ctx.xyoffset, ctx.test, ctx.frame))
 +                    vertices = hud;
 +            }
 +            if (cpu_raster()) raster::draw(s, vertices, needed);

@@ -6,15 +6,15 @@ If the first few frames stall on Windows, try **Window presentation → SDL comp
 
 Use `--vsync auto` for the default, `--vsync on` to request synchronization or `--vsync off` to request immediate output. The display driver may override the request. This setting preserves the original game speed.
 
-## Unreleased changes
+## Changes in v0.1.4
 
 ### Wide race camera
 
-To see more of the track on both sides, run `RRacingRecomp-Windows-x64.exe --wide-camera --fullscreen`. For a window, try `--wide-camera --window-size 3440x1440`. Run normal setup once after upgrading before using `--direct`. The PowerShell equivalent is `-WideCamera`. The Linux launcher accepts `--wide-camera`.
+In RecompLauncher choose **Picture format → Wide race camera (fit window)**. To see more of the track on both sides from the command line, run `RRacingRecomp-Windows-x64.exe --wide-camera --fullscreen`. For a window, try `--wide-camera --window-size 3440x1440`. Run normal setup once after upgrading before using `--direct`. The PowerShell equivalent is `-WideCamera`. The Linux launcher accepts `--wide-camera`.
 
 The camera follows the window from 4:3 through 32:9. Vertical framing stays the same and the racing HUD stays in the central 4:3 area. Scenes without a recognized perspective camera return to the original aspect. Omit the option for the original behavior. The older `--widescreen` option alone still changes presentation only. Choose `--render-scale 2` separately for more detail if your GPU can handle it.
 
-Tested on Windows at Twin Ring Motegi with SLUS-20721. The trackside video board now holds its last live image across alternating blank fields in wide mode. Other courses, regional editions and Linux gameplay still need verification.
+Windows checks on SLUS-20721 covered the starts at Twin Ring Motegi, Green Field and Circuit de Monaco. The trackside video board now holds its last live image across alternating blank fields in wide mode. Other courses, regional editions and Linux gameplay still need verification.
 
 The runner now writes a snapshot of the memory card in the background after 50 quiet frames. Normal exit waits for pending saves. Existing card files and backups keep their format. Set `PS2_CARD_TIMING=1` to log validation, backup and replacement times.
 
