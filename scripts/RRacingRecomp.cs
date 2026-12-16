@@ -23,7 +23,7 @@ internal static class RRacingRecomp
         "R: Racing Evolution Recomp\n\n" +
         "RRacingRecomp.exe [--disc PATH] [--data-dir PATH] [--setup-dir PATH]\n" +
         "              [--prepare | --inspect-disc | --direct]\n" +
-        "              [--fullscreen | --windowed] [--widescreen]\n" +
+        "              [--fullscreen | --windowed] [--widescreen] [--wide-camera]\n" +
         "              [--presentation standard|sdl]\n" +
         "              [--window-size WIDTHxHEIGHT] [--render-scale 1..4|auto] [--vsync auto|on|off]\n" +
         "              [--controller-layout classic|racing-triggers|wheel]\n" +
@@ -72,6 +72,7 @@ internal static class RRacingRecomp
                 case "--direct": direct = true; break;
                 case "--fullscreen": fullscreen = true; break;
                 case "--windowed": fullscreen = false; break;
+                case "--wide-camera": options.Add("-WideCamera"); break;
                 case "--widescreen": options.Add("-Widescreen"); break;
                 case "--no-save": options.Add("-NoSave"); break;
                 case "--headless": options.Add("-Headless"); break;

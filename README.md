@@ -8,6 +8,14 @@ Use `--vsync auto` for the default, `--vsync on` to request synchronization or `
 
 ## Unreleased changes
 
+### Wide race camera
+
+To see more of the track on both sides, run `RRacingRecomp-Windows-x64.exe --wide-camera --fullscreen`. For a window, try `--wide-camera --window-size 3440x1440`. Run normal setup once after upgrading before using `--direct`. The PowerShell equivalent is `-WideCamera`. The Linux launcher accepts `--wide-camera`.
+
+The camera follows the window from 4:3 through 32:9. Vertical framing stays the same and the racing HUD stays in the central 4:3 area. Scenes without a recognized perspective camera return to the original aspect. Omit the option for the original behavior. The older `--widescreen` option alone still changes presentation only. Choose `--render-scale 2` separately for more detail if your GPU can handle it.
+
+Tested on Windows at Twin Ring Motegi with SLUS-20721. The trackside video board now holds its last live image across alternating blank fields in wide mode. Other courses, regional editions and Linux gameplay still need verification.
+
 The runner now writes a snapshot of the memory card in the background after 50 quiet frames. Normal exit waits for pending saves. Existing card files and backups keep their format. Set `PS2_CARD_TIMING=1` to log validation, backup and replacement times.
 
 Open **F1 → Reset picture filters** and confirm the reset to restore the default picture look and text filter. The picture look changes immediately. The text filter takes effect on restart. Launch overrides, resolution, fullscreen mode and controller bindings stay in place.
@@ -22,7 +30,7 @@ Auto Scale starts at 2x and can switch to 1x during play. The renderer prepares 
 
 ## Changes in v0.1.2
 
-Setup checks the cached libraries again after a failed repair, including empty files. A manual graphics backend choice also applies to the preparation run. Choose **Wheel and pedals** in the controller layout and press F6 to calibrate. To choose a window size independently of internal resolution, try `--window-size 2560x1440` or `--window-size 3440x1440`. The original aspect ratio is preserved on ultrawide monitors. Prepare once after upgrading to rebuild the local runner. Motor output remains off by default. Virtual input and command tracing do not verify physical feedback.
+Setup checks the cached libraries again after a failed repair, including empty files. A manual graphics backend choice also applies to the preparation run. Choose **Wheel and pedals** in the controller layout and press F6 to calibrate. To choose a window size independently of internal resolution, try `--window-size 2560x1440` or `--window-size 3440x1440`. By default the original aspect ratio is preserved on ultrawide monitors. Prepare once after upgrading to rebuild the local runner. Motor output remains off by default. Virtual input and command tracing do not verify physical feedback.
 
 The reference disc is SLUS-20721 version 1.00. Other editions are unverified.
 
