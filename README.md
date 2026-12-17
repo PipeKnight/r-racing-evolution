@@ -1,5 +1,11 @@
 # R: Racing Evolution Recomp
 
+## Changes in v0.1.9
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.9)
+
+Choose **Low Spec (1x, fewer workers)** or **Low Spec (1x, single core)** under Internal resolution. On Windows and Linux you can also use `--render-scale low-spec` or `--render-scale low-spec-single`. Both limit background work and default to a 640 x 480 window unless you choose another size or fullscreen. Game effects and timing stay enabled. Compare with Native 1x on the same course. The single-core option combines drawing and game logic on one thread. Use it only if it improves frame times on your computer.
+
 ## Changes in v0.1.8
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.8)
@@ -111,6 +117,6 @@ Classic is the default. The optional --controller-layout racing-triggers maps RT
 
 The [release workflow](.github/workflows/release-packages.yml) verifies the upstream archive and builds the Windows EXE, Easy Setup ZIP, Linux AppImage and tarball. Only the player's local setup step needs a disc.
 
-## Low Spec in development builds
+## Low Spec settings
 
 See [Low Spec and single-core settings](docs/low-spec.md) for the two optional CPU profiles and a comparison procedure.
