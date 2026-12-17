@@ -110,3 +110,7 @@ Classic is the default. The optional --controller-layout racing-triggers maps RT
 ## Build
 
 The [release workflow](.github/workflows/release-packages.yml) verifies the upstream archive and builds the Windows EXE, Easy Setup ZIP, Linux AppImage and tarball. Only the player's local setup step needs a disc.
+
+## Low Spec in development builds
+
+See [Low Spec and single-core settings](docs/low-spec.md) for the two optional CPU profiles and a comparison procedure.
