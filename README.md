@@ -1,5 +1,11 @@
 # R: Racing Evolution Recomp
 
+## Changes in v0.1.13
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.13)
+
+Windows setup can now start the game when the player data path contains square brackets, such as `Games [PS2]`. Keep the existing data folder and saves. No folder rename is required.
+
 ## Changes in v0.1.12
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.12)
