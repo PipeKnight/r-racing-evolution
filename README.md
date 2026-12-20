@@ -1,5 +1,11 @@
 # R: Racing Evolution Recomp
 
+## Changes in v0.1.16
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.16)
+
+Choose 6× Ultra or 8× Extreme for higher internal resolution. The new road and mip filtering options help tune texture detail at a distance. The renderer checks GPU limits, warms up shaders and can return to 1× if a high scale fails. Windows setup also checks and repairs cached launcher files.
+
 ## Changes in v0.1.15
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.15)
