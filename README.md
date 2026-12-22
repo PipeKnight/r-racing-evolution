@@ -1,5 +1,11 @@
 # R: Racing Evolution Recomp
 
+## Changes in v0.1.17
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.17)
+
+At 2× and higher, small indexed HUD sprites that shrink their source textures can keep fine strokes inside each pixel. This does not replace the original fonts. Native-scale GPU readback now shares a submission with preceding draws when possible. The desktop runtime also gains stereo voice diagnostics. Manual resolution changes can reuse shader pipelines at 1× through 4×. The VU0 compiler now handles more local subroutine calls.
+
 ## Changes in v0.1.16
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.16)
