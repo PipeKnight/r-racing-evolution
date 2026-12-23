@@ -1,5 +1,11 @@
 # R: Racing Evolution Recomp
 
+## Changes in v0.1.18
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.18)
+
+The runtime now handles common linear transfers and repeated row fills more efficiently. New optional audio diagnostics distinguish inactive voices from voices running at zero register volume. These changes do not guarantee higher frame rates.
+
 ## Changes in v0.1.17
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.17)
