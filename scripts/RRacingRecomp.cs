@@ -17,7 +17,7 @@ using System.Windows.Forms;
 
 internal static class RRacingRecomp
 {
-    internal const string Version = "0.1.19";
+    internal const string Version = "0.1.20";
     private const string Backend = "ps2-native-recomp-157e1781de61c1b338986a8f6350024838c048f1.zip";
     private const string Help =
         "R: Racing Evolution Recomp\n\n" +
@@ -144,6 +144,7 @@ internal static class RRacingRecomp
         string support = InstallSupport(data);
         if (direct)
         {
+            ToolIntegrity.Verify(Path.Combine(setup, "portable"));
             string python = Path.Combine(setup, "portable", "python", "python.exe");
             if (!File.Exists(python)) throw new IOException("Run --prepare with this disc before using --direct.");
             var prepared = new List<string> {
@@ -157,6 +158,7 @@ internal static class RRacingRecomp
 
         var command = new List<string> {
             "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned", "-File", Path.Combine(support, "scripts", "Run-Windows.ps1"),
+            "-LauncherAssembly", typeof(RRacingRecomp).Assembly.Location,
             "-Disc", Path.GetFullPath(disc), "-Mode", mode, "-DataDirectory", data, "-SetupDirectory", setup,
             "-BackendArchive", Path.Combine(support, "sources", Backend)
         };
@@ -244,7 +246,7 @@ internal static class RRacingRecomp
         if (MatchesSupportFile(file, contents)) return;
 
         Directory.CreateDirectory(Path.GetDirectoryName(file));
-        string temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        string temporary = Path.Combine(Path.GetDirectoryName(file), Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
             File.WriteAllBytes(temporary, contents);
