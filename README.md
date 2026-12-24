@@ -4,6 +4,16 @@
 
 On Windows, select **Skip this screen next time** to reuse the current disc when opening the portable EXE. Keep the disc image available. Hold **Shift** while opening the EXE to change settings or choose another disc. If the file moves, the picker opens again. Explicit launch arguments and managed launches keep their usual behavior.
 
+## Changes in v0.1.19
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.19)
+
+The audio queue can now keep playing through a brief stall even when the game is already below full speed. This reduces short gaps in the sound. Sustained slowdowns can still interrupt playback.
+
+Edge smoothing takes the output pixel footprint into account when reducing the image size.
+
+On Windows, choose **Skip this screen next time** in the portable disc picker. Hold **Shift** when opening the EXE to change settings or select another disc. If the image moves, the picker opens again.
+
 ## Changes in v0.1.18
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.18)
