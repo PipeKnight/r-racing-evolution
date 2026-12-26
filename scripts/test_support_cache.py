@@ -1,6 +1,7 @@
 """Exercise the real launcher cache with synthetic resources and no game data."""
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -10,7 +11,12 @@ import unittest
 class SupportCacheTest(unittest.TestCase):
     def test_support_cache(self):
         compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-        source, = Path(__file__).parent.glob("*Recomp.cs")
+        scripts = Path(__file__).resolve().parent
+        source, = scripts.glob("*Recomp.cs")
+        # the same source files as in the released EXE
+        build = (scripts / "New-WindowsPreview.ps1").read_text(encoding="utf-8")
+        sources = [scripts / name for name in re.findall(r"\$PSScriptRoot '(\w+\.cs)'", build)]
+        self.assertIn(source, sources)
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             harness = root / "Harness.cs"
@@ -29,10 +35,10 @@ internal static class Harness {
             (root / "fixture.bin").write_bytes(payload)
             exe = root / "Check.exe"
             subprocess.run([compiler, "/nologo", "/main:Harness", "/platform:x64",
-                            "/reference:System.Windows.Forms.dll", "/out:" + str(exe),
+                            "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll", "/out:" + str(exe),
                             "/resource:fixture.bin,support/scripts/test.bin,private",
                             "/resource:fixture.bin,support/sources/second.bin,private",
-                            source.resolve(), source.resolve().with_name("ToolIntegrity.cs"), harness], cwd=root, check=True)
+                            *sources, harness], cwd=root, check=True)
             data = root / "test data [1]"
             data.mkdir()
             save = data / "save.dat"
