@@ -17,7 +17,7 @@ using System.Text;
 internal static class RRacingRecomp
 {
     internal const string Version = "0.1.20";
-    internal const string RunnerRevision = "setup-24";
+    internal const string RunnerRevision = "setup-25";
     private const string Backend = "ps2-native-recomp-157e1781de61c1b338986a8f6350024838c048f1.zip";
     private const string Help =
         "R: Racing Evolution Recomp\n\n" +
