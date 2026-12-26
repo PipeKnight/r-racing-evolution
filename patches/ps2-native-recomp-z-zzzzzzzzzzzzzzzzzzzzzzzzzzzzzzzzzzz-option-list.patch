@@ -1,0 +1,63 @@
+--- /dev/null
++++ b/host/option_list.hpp
+@@ -0,0 +1,60 @@
++#pragma once
++
++// Generated from the launcher's options.json by its options.py. Change the list there: the start window,
++// recomplauncher.json and the command line use the same one.
++
++namespace options {
++
++enum class Place { main, more, keys };  // the page of the quick menu that shows it
++
++struct Choice {
++    const char *word;   // in keys.ini
++    const char *label;  // for the player
++    bool live;          // changes the running game; else it counts from the next start
++};
++
++struct Option {
++    const char *key;  // the line in keys.ini
++    const char *label;
++    const char *normal;  // the word that counts without a line
++    const Choice *choices;
++    int count;
++    Place place;
++    bool size;  // any WIDTHxHEIGHT is fine too
++};
++
++inline constexpr Choice k_display[] = {{"windowed", "Windowed", true}, {"fullscreen", "Fullscreen", true}};
++inline constexpr Choice k_window_size[] = {{"auto", "Automatic", false}, {"640x480", "640 x 480", false}, {"960x720", "960 x 720", false}, {"1280x720", "1280 x 720", false}, {"1920x1080", "1920 x 1080", false}, {"2560x1440", "2560 x 1440", false}, {"3440x1440", "3440 x 1440 (ultrawide)", false}, {"3840x2160", "3840 x 2160 (4K)", false}};
++inline constexpr Choice k_picture_format[] = {{"original", "Original 4:3", false}, {"16:9", "Request 16:9", false}, {"wide", "Wide race camera (fit window)", false}};
++inline constexpr Choice k_camera_distance[] = {{"standard", "Standard", true}, {"farther", "Farther", true}, {"farthest", "Farthest", true}};
++inline constexpr Choice k_scale[] = {{"auto", "Auto (2x to 1x)", false}, {"1", "Native PS2 (1x)", true}, {"2", "2x", true}, {"3", "3x", true}, {"4", "4x", true}, {"6", "6x Ultra", true}, {"8", "8x Extreme", true}, {"low-spec", "Low Spec (1x, fewer workers)", false}, {"low-spec-single", "Low Spec (1x, single core)", false}};
++inline constexpr Choice k_look[] = {{"crisp", "Crisp", true}, {"crisp_edges", "Crisp + smooth edges", true}, {"soft", "Soft", true}, {"soft_edges", "Soft + smooth edges", true}, {"sharp", "Sharp", true}, {"sharp_edges", "Sharp + smooth edges", true}};
++inline constexpr Choice k_sharp_2d[] = {{"soft", "Soft", false}, {"sharp", "Sharp", false}, {"sharpest", "Sharpest", false}};
++inline constexpr Choice k_road_filter[] = {{"off", "Off", false}, {"2", "2 taps", false}, {"4", "4 taps", false}};
++inline constexpr Choice k_mip_filter[] = {{"guest", "Game settings", false}, {"base", "Base only", false}, {"blend", "Blend available levels", false}};
++inline constexpr Choice k_vsync[] = {{"auto", "Auto", false}, {"on", "On", false}, {"off", "Off", false}};
++inline constexpr Choice k_presentation[] = {{"standard", "Standard", false}, {"sdl", "SDL compatibility", false}};
++inline constexpr Choice k_mix_headroom_db[] = {{"0", "0 dB (original)", true}, {"3", "3 dB", true}, {"6", "6 dB", true}, {"9", "9 dB", true}, {"12", "12 dB", true}};
++inline constexpr Choice k_controller_layout[] = {{"classic", "Classic", false}, {"racing-triggers", "Racing triggers", false}, {"wheel", "Wheel and pedals", false}};
++inline constexpr Choice k_pad_buttons[] = {{"Cross, Circle, Square, Triangle, L1, R1, L3, R3", "Standard", true}, {"Circle, Cross, Square, Triangle, L1, R1, L3, R3", "Swap Cross and Circle", true}, {"Cross, Circle, Triangle, Square, L1, R1, L3, R3", "Swap Square and Triangle", true}, {"Square, Circle, Cross, Triangle, L1, R1, L3, R3", "Swap Cross and Square", true}, {"Cross, Circle, Square, Triangle, R1, L1, L3, R3", "Swap L1 and R1", true}, {"Cross, Circle, Square, Triangle, L1, R1, R3, L3", "Swap L3 and R3", true}};
++inline constexpr Choice k_start_window[] = {{"show", "Show", false}, {"skip", "Skip", false}};
++
++inline constexpr Option kAll[] = {
++    {"display", "Display mode", "windowed", k_display, 2, Place::main, false},
++    {"window_size", "Window size", "auto", k_window_size, 8, Place::more, true},
++    {"picture_format", "Picture format", "original", k_picture_format, 3, Place::more, false},
++    {"camera_distance", "Camera distance", "standard", k_camera_distance, 3, Place::main, false},
++    {"scale", "Internal resolution", "1", k_scale, 9, Place::main, false},
++    {"look", "Picture look", "sharp_edges", k_look, 6, Place::main, false},
++    {"sharp_2d", "Text and menus", "sharp", k_sharp_2d, 3, Place::main, false},
++    {"road_filter", "Anisotropic filtering", "off", k_road_filter, 3, Place::more, false},
++    {"mip_filter", "Texture mip levels", "guest", k_mip_filter, 3, Place::more, false},
++    {"vsync", "VSync", "auto", k_vsync, 3, Place::more, false},
++    {"presentation", "Window presentation", "standard", k_presentation, 2, Place::more, false},
++    {"mix_headroom_db", "Mix headroom", "0", k_mix_headroom_db, 5, Place::main, false},
++    {"controller_layout", "Controller layout", "classic", k_controller_layout, 3, Place::more, false},
++    {"pad_buttons", "Gamepad buttons", "Cross, Circle, Square, Triangle, L1, R1, L3, R3", k_pad_buttons, 6, Place::keys, false},
++    {"start_window", "Window before the start", "show", k_start_window, 2, Place::more, false},
++};
++
++}  // namespace options

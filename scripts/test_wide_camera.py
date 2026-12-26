@@ -28,9 +28,9 @@ class CameraLauncherTests(unittest.TestCase):
                 path.touch()
             compiler.with_name("libwinpthread-1.dll").write_bytes(b"fixture")
             args = SimpleNamespace(SetupDirectory=root, DataDirectory=root / "player",
-                                   WindowSize="3440x1440", Widescreen=legacy, WideCamera=wide,
-                                   Fullscreen=False, Headless=False, NoSave=True, FrameLimit=0,
-                                   RenderScale=scale, ControllerLayout=None, VSync="auto")
+                                   Headless=False, NoSave=True, FrameLimit=0, Options=";".join(
+                                       ["window-size=3440x1440", f"render-scale={scale}", "vsync=auto"] +
+                                       ["picture-format=16:9"] * legacy + ["picture-format=wide"] * wide))
             identity = dict(serial="TEST", version="1", video=video)
             with patch.dict(os.environ, {}, clear=True), patch.object(subprocess, "run") as process, \
                     patch.object(subprocess, "CREATE_NO_WINDOW", 0, create=True), \

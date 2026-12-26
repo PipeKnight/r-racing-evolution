@@ -1,0 +1,179 @@
+{
+  "options": [
+    {
+      "id": "display", "key": "display", "label": "Display mode", "group": "Picture", "menu": "main", "live": true,
+      "default": "windowed", "first": "fullscreen",
+      "choices": [
+        {"word": "windowed", "label": "Windowed", "flag": "--windowed"},
+        {"word": "fullscreen", "label": "Fullscreen", "flag": "--fullscreen"}
+      ]
+    },
+    {
+      "id": "window-size", "key": "window_size", "label": "Window size", "group": "Picture", "menu": "more",
+      "help": "Only for the windowed display mode.",
+      "default": "auto", "size": true,
+      "choices": [
+        {"word": "auto", "label": "Automatic"},
+        {"word": "640x480", "label": "640 x 480"},
+        {"word": "960x720", "label": "960 x 720"},
+        {"word": "1280x720", "label": "1280 x 720"},
+        {"word": "1920x1080", "label": "1920 x 1080"},
+        {"word": "2560x1440", "label": "2560 x 1440"},
+        {"word": "3440x1440", "label": "3440 x 1440 (ultrawide)"},
+        {"word": "3840x2160", "label": "3840 x 2160 (4K)"}
+      ]
+    },
+    {
+      "id": "picture-format", "key": "picture_format", "label": "Picture format", "group": "Picture", "menu": "more",
+      "help": "The wide race camera shows more of the track at the sides. 16:9 only stretches the picture.",
+      "default": "original", "first": "wide",
+      "choices": [
+        {"word": "original", "label": "Original 4:3", "flag": "--original-aspect"},
+        {"word": "16:9", "label": "Request 16:9", "flag": "--widescreen"},
+        {"word": "wide", "label": "Wide race camera (fit window)", "flag": "--wide-camera"}
+      ]
+    },
+    {
+      "id": "camera-distance", "key": "camera_distance", "label": "Camera distance", "group": "Picture", "menu": "main", "live": true,
+      "help": "How far the camera behind the car stands. The driver's view and the replays stay the same.",
+      "default": "standard",
+      "choices": [
+        {"word": "standard", "label": "Standard"},
+        {"word": "farther", "label": "Farther"},
+        {"word": "farthest", "label": "Farthest"}
+      ]
+    },
+    {
+      "id": "render-scale", "key": "scale", "label": "Internal resolution", "group": "Picture", "menu": "main", "live": true,
+      "help": "Sharper pictures need a faster graphics card. Try Low Spec on a weak computer.",
+      "default": "1",
+      "choices": [
+        {"word": "auto", "label": "Auto (2x to 1x)", "next": true},
+        {"word": "1", "label": "Native PS2 (1x)"},
+        {"word": "2", "label": "2x"},
+        {"word": "3", "label": "3x"},
+        {"word": "4", "label": "4x"},
+        {"word": "6", "label": "6x Ultra"},
+        {"word": "8", "label": "8x Extreme"},
+        {"word": "low-spec", "label": "Low Spec (1x, fewer workers)", "next": true},
+        {"word": "low-spec-single", "label": "Low Spec (1x, single core)", "next": true}
+      ]
+    },
+    {
+      "id": "look", "key": "look", "label": "Picture look", "group": "Picture", "menu": "main", "live": true, "env": "PS2_LOOK",
+      "default": "sharp_edges",
+      "choices": [
+        {"word": "crisp", "label": "Crisp"},
+        {"word": "crisp_edges", "label": "Crisp + smooth edges"},
+        {"word": "soft", "label": "Soft"},
+        {"word": "soft_edges", "label": "Soft + smooth edges"},
+        {"word": "sharp", "label": "Sharp"},
+        {"word": "sharp_edges", "label": "Sharp + smooth edges"}
+      ]
+    },
+    {
+      "id": "text-filter", "key": "sharp_2d", "label": "Text and menus", "group": "Picture", "menu": "main",
+      "help": "How lettering is enlarged above 1x.",
+      "default": "sharp",
+      "choices": [
+        {"word": "soft", "label": "Soft"},
+        {"word": "sharp", "label": "Sharp"},
+        {"word": "sharpest", "label": "Sharpest"}
+      ]
+    },
+    {
+      "id": "road-filter", "key": "road_filter", "label": "Anisotropic filtering", "group": "Picture", "menu": "more",
+      "default": "off",
+      "choices": [
+        {"word": "off", "label": "Off"},
+        {"word": "2", "label": "2 taps"},
+        {"word": "4", "label": "4 taps"}
+      ]
+    },
+    {
+      "id": "mip-filter", "key": "mip_filter", "label": "Texture mip levels", "group": "Picture", "menu": "more", "env": "PS2_MIP_FILTER",
+      "default": "guest",
+      "choices": [
+        {"word": "guest", "label": "Game settings"},
+        {"word": "base", "label": "Base only"},
+        {"word": "blend", "label": "Blend available levels"}
+      ]
+    },
+    {
+      "id": "vsync", "key": "vsync", "label": "VSync", "group": "Picture", "menu": "more",
+      "default": "auto",
+      "choices": [
+        {"word": "auto", "label": "Auto"},
+        {"word": "on", "label": "On"},
+        {"word": "off", "label": "Off"}
+      ]
+    },
+    {
+      "id": "presentation", "key": "presentation", "label": "Window presentation", "group": "Picture", "menu": "more",
+      "default": "standard",
+      "choices": [
+        {"word": "standard", "label": "Standard"},
+        {"word": "sdl", "label": "SDL compatibility"}
+      ]
+    },
+    {
+      "id": "mix-headroom", "key": "mix_headroom_db", "label": "Mix headroom", "group": "Sound", "menu": "main", "live": true, "env": "PS2_MIX_HEADROOM",
+      "help": "A quieter mix leaves room for loud peaks. Try it if loud sounds crackle.",
+      "default": "0",
+      "choices": [
+        {"word": "0", "label": "0 dB (original)"},
+        {"word": "3", "label": "3 dB"},
+        {"word": "6", "label": "6 dB"},
+        {"word": "9", "label": "9 dB"},
+        {"word": "12", "label": "12 dB"}
+      ]
+    },
+    {
+      "id": "controller-layout", "key": "controller_layout", "label": "Controller layout", "group": "Controls", "menu": "more", "env": "PS2_PAD_PROFILE",
+      "default": "classic",
+      "choices": [
+        {"word": "classic", "label": "Classic"},
+        {"word": "racing-triggers", "label": "Racing triggers"},
+        {"word": "wheel", "label": "Wheel and pedals"}
+      ]
+    },
+    {
+      "id": "gamepad-buttons", "key": "pad_buttons", "label": "Gamepad buttons", "group": "Controls", "menu": "keys", "live": true, "env": "PS2_PAD_BUTTONS",
+      "help": "Any other swap can be made in the game: F1, Change keys, Gamepad buttons.",
+      "default": "Cross, Circle, Square, Triangle, L1, R1, L3, R3",
+      "choices": [
+        {"word": "Cross, Circle, Square, Triangle, L1, R1, L3, R3", "label": "Standard", "short": "standard"},
+        {"word": "Circle, Cross, Square, Triangle, L1, R1, L3, R3", "label": "Swap Cross and Circle", "short": "swap-cross-circle"},
+        {"word": "Cross, Circle, Triangle, Square, L1, R1, L3, R3", "label": "Swap Square and Triangle", "short": "swap-square-triangle"},
+        {"word": "Square, Circle, Cross, Triangle, L1, R1, L3, R3", "label": "Swap Cross and Square", "short": "swap-cross-square"},
+        {"word": "Cross, Circle, Square, Triangle, R1, L1, L3, R3", "label": "Swap L1 and R1", "short": "swap-shoulders"},
+        {"word": "Cross, Circle, Square, Triangle, L1, R1, R3, L3", "label": "Swap L3 and R3", "short": "swap-sticks"}
+      ]
+    },
+    {
+      "id": "start-window", "key": "start_window", "label": "Window before the start", "group": "Start", "menu": "more", "profile": false,
+      "default": "show",
+      "choices": [
+        {"word": "show", "label": "Show"},
+        {"word": "skip", "label": "Skip"}
+      ]
+    }
+  ],
+  "keys": {
+    "label": "Keyboard and mouse",
+    "help": "Up to three keys for each button of the PS2 controller.",
+    "actions": [
+      ["dpad_up", "D-pad Up", "Up"], ["dpad_down", "D-pad Down", "Down"], ["dpad_left", "D-pad Left", "Left"], ["dpad_right", "D-pad Right", "Right"],
+      ["left_up", "Left stick Up", "W"], ["left_down", "Left stick Down", "S"], ["left_left", "Left stick Left", "A"], ["left_right", "Left stick Right", "D"],
+      ["right_up", "Right stick Up", "I"], ["right_down", "Right stick Down", "K"], ["right_left", "Right stick Left", "J"], ["right_right", "Right stick Right", "L"],
+      ["cross", "Cross", "Space, Enter, Keypad Enter"], ["circle", "Circle", "E, Middle Mouse"], ["square", "Square", "Left Mouse"], ["triangle", "Triangle", "Right Mouse"],
+      ["l1", "L1", "Left Shift, Mouse X2"], ["r1", "R1", "F"], ["l2", "L2", "Q"], ["r2", "R2", "R"], ["l3", "L3", "X"], ["r3", "R3", "C"],
+      ["start", "Start", "Esc"], ["select", "Select", "Tab, Backspace"],
+      ["roll", "Mirror to right stick", "Left Ctrl, Mouse X1"], ["rage", "L3 + R3", "V"]
+    ],
+    "names": {
+      "Return": "Enter", "Escape": "Esc", "Shift": "Left Shift", "Ctrl": "Left Ctrl", "Alt": "Left Alt",
+      "Mouse Left": "Left Mouse", "Mouse Right": "Right Mouse", "Mouse Middle": "Middle Mouse", "Mouse 4": "Mouse X1", "Mouse 5": "Mouse X2"
+    }
+  }
+}

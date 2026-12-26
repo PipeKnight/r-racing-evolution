@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text;
-using System.Windows.Forms;
 
 [assembly: AssemblyTitle("R: Racing Evolution Recomp")]
 [assembly: AssemblyDescription("Portable launcher for R: Racing Evolution Recomp")]
@@ -18,18 +17,17 @@ using System.Windows.Forms;
 internal static class RRacingRecomp
 {
     internal const string Version = "0.1.20";
+    internal const string RunnerRevision = "setup-24";
     private const string Backend = "ps2-native-recomp-157e1781de61c1b338986a8f6350024838c048f1.zip";
     private const string Help =
         "R: Racing Evolution Recomp\n\n" +
         "RRacingRecomp.exe [--disc PATH] [--data-dir PATH] [--setup-dir PATH]\n" +
         "              [--prepare | --inspect-disc | --direct]\n" +
-        "              [--fullscreen | --windowed] [--original-aspect | --widescreen | --wide-camera]\n" +
-        "              [--presentation standard|sdl]\n" +
-        "              [--road-filter off|2|4] [--mip-filter guest|base|blend] [--window-size WIDTHxHEIGHT] [--render-scale 1..4|6|8|auto|low-spec|low-spec-single] [--vsync auto|on|off]\n" +
-        "              [--controller-layout classic|racing-triggers|wheel]\n" +
         "              [--frame-limit N] [--headless] [--no-save]\n\n" +
         "Choose a retail PlayStation 2 ISO. The launcher builds the runner locally.\n" +
-        "Use --version to print the launcher version.";
+        "Use --version to print the launcher version.\n\n" +
+        "Settings are saved in keys.ini in the data folder, where the F1 menu keeps them too.\n" +
+        "On the command line they count for this start only:\n";
 
     [STAThread]
     private static int Main(string[] args)
@@ -41,7 +39,7 @@ internal static class RRacingRecomp
         }
         if (args.Length == 1 && args[0] == "--help")
         {
-            Console.WriteLine(Help);
+            Console.WriteLine(Help + Option.Usage());
             return 0;
         }
         try { return Run(args); }
@@ -58,8 +56,9 @@ internal static class RRacingRecomp
         string setup = null;
         string mode = "Play";
         bool direct = false;
-        string display = null, picture = null;
+        bool headless = false;
         var options = new List<string>();
+        var given = new Dictionary<string, string>();
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -70,45 +69,11 @@ internal static class RRacingRecomp
                 case "--prepare": mode = "Prepare"; break;
                 case "--inspect-disc": mode = "Inspect"; break;
                 case "--direct": direct = true; break;
-                case "--fullscreen":
-                case "--windowed": display = args[i]; break;
-                case "--wide-camera":
-                case "--original-aspect":
-                case "--widescreen": picture = args[i]; break;
                 case "--no-save": options.Add("-NoSave"); break;
-                case "--headless": options.Add("-Headless"); break;
+                case "--headless": headless = true; options.Add("-Headless"); break;
                 case "--frame-limit": AddOption(options, "-FrameLimit", Value(args, ref i)); break;
-                case "--vsync":
-                    string sync = Value(args, ref i).ToLowerInvariant();
-                    if (sync != "auto" && sync != "on" && sync != "off")
-                        throw new ArgumentException("VSync must be auto, on or off.");
-                    AddOption(options, "-VSync", sync);
-                    break;
-                case "--presentation":
-                    string presentation = Value(args, ref i).ToLowerInvariant();
-                    if (presentation != "standard" && presentation != "sdl")
-                        throw new ArgumentException("Presentation must be standard or sdl.");
-                    AddOption(options, "-Presentation", presentation);
-                    break;
-                case "--road-filter":
-                    string road = Value(args, ref i);
-                    if (road != "off" && road != "2" && road != "4") throw new ArgumentException("Choose --road-filter off, 2 or 4.");
-                    AddOption(options, "-RoadFilter", road);
-                    break;
-                case "--mip-filter":
-                    string mip = Value(args, ref i);
-                    if (mip != "guest" && mip != "base" && mip != "blend") throw new ArgumentException("Choose --mip-filter guest, base or blend.");
-                    AddOption(options, "-MipFilter", mip);
-                    break;
-                case "--render-scale": AddOption(options, "-RenderScale", Value(args, ref i)); break;
-                case "--controller-layout":
-                    string layout = Value(args, ref i);
-                    if (layout != "classic" && layout != "racing-triggers" && layout != "wheel")
-                        throw new ArgumentException("Controller layout must be classic, racing-triggers or wheel.");
-                    AddOption(options, "-ControllerLayout", layout);
-                    break;
-                case "--window-size": AddOption(options, "-WindowSize", Value(args, ref i)); break;
                 default:
+                    if (Option.Take(args, ref i, given)) break;
                     if (args[i].StartsWith("-", StringComparison.Ordinal) || disc != null)
                         throw new ArgumentException("Unknown argument " + args[i]);
                     disc = args[i];
@@ -119,28 +84,27 @@ internal static class RRacingRecomp
         data = Path.GetFullPath(String.IsNullOrEmpty(data)
             ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RRacingRecompData") : data);
         setup = Path.GetFullPath(String.IsNullOrEmpty(setup) ? Path.Combine(data, "cache", "setup") : setup);
-        bool portable = !direct && mode == "Play" && !options.Contains("-Headless") &&
+        bool portable = !direct && mode == "Play" && !headless &&
             Environment.GetEnvironmentVariable("RECOMPLAUNCHER") != "1";
-        var screen = new DiscDisplay(data, portable || (disc == null && !direct && mode == "Play"),
-                                     display, picture, options.Contains("-WindowSize"));
+        var window = new StartWindow(data, setup, given);
+        if (portable) window.FirstChoices();
         string lastDisc = Path.Combine(data, "disc.txt");
         if (disc == null && !direct && mode == "Play")
         {
             string previous = File.Exists(lastDisc) ? File.ReadAllText(lastDisc).Trim() : "";
-            disc = screen.SelectDisc(previous, "R: Racing Evolution", "PS2 DVD images (*.iso)|*.iso", portable && args.Length == 0);
+            disc = window.SelectDisc(previous, "R: Racing Evolution", "PS2 DVD images (*.iso)|*.iso", portable && args.Length == 0);
             if (disc == null) return 0;
         }
         if (disc == null || !File.Exists(disc) || !String.Equals(Path.GetExtension(disc), ".iso", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Choose a readable retail PS2 DVD ISO.");
         if (direct && mode != "Play") throw new ArgumentException("--direct is a play option.");
 
-        bool fullscreen = screen.Mode == "--fullscreen";
-        if (screen.Picture == "--wide-camera") options.Add("-WideCamera");
-        if (screen.Picture == "--widescreen") options.Add("-Widescreen");
-        if (portable && !fullscreen && (options.Contains("-WideCamera") || options.Contains("-Widescreen")) &&
-            !options.Contains("-WindowSize") && !options.Contains("low-spec") && !options.Contains("low-spec-single") &&
-            String.IsNullOrEmpty(Environment.GetEnvironmentVariable("PS2_WINDOW_SIZE")))
-            AddOption(options, "-WindowSize", "1280x720");
+        if (given.Count > 0)
+        {
+            var pairs = new List<string>();
+            foreach (var pair in given) pairs.Add(pair.Key + "=" + pair.Value);
+            AddOption(options, "-Options", String.Join(";", pairs.ToArray()));
+        }
         string support = InstallSupport(data);
         if (direct)
         {
@@ -152,7 +116,6 @@ internal static class RRacingRecomp
                 "-Disc", Path.GetFullPath(disc), "-DataDirectory", data, "-SetupDirectory", setup
             };
             prepared.AddRange(options);
-            if (fullscreen) prepared.Add("-Fullscreen");
             return RunProcess(python, prepared, data);
         }
 
@@ -163,7 +126,6 @@ internal static class RRacingRecomp
             "-BackendArchive", Path.Combine(support, "sources", Backend)
         };
         command.AddRange(options);
-        if (fullscreen) command.Add("-Fullscreen");
         if (mode != "Inspect") File.WriteAllText(lastDisc, Path.GetFullPath(disc), Encoding.UTF8);
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
         return RunProcess(powershell, command, data) == 0 ? 0 : 3;
@@ -304,123 +266,5 @@ internal static class RRacingRecomp
         }
         result.Append('\\', slashes * 2);
         return result.Append('"').ToString();
-    }
-}
-
-// Standalone display preferences. Managed and diagnostic launches keep their own defaults.
-internal sealed class DiscDisplay
-{
-    internal string Mode, Picture;
-    readonly string file;
-    readonly bool fixedMode, fixedPicture;
-    ComboBox modes, pictures;
-    static readonly string[] Modes = { "--fullscreen", "--windowed" };
-    static readonly string[] Pictures = { "--wide-camera", "--widescreen", "--original-aspect" };
-
-    internal DiscDisplay(string data, bool standalone, string mode, string picture, bool sized)
-    {
-        file = Path.Combine(data, "display.txt");
-        Mode = mode;
-        Picture = picture;
-        if (!standalone) return;
-        fixedMode = mode != null || sized;
-        fixedPicture = picture != null;
-        string[] saved = File.Exists(file) ? File.ReadAllLines(file) : new string[0];
-        if (Mode == null)
-            Mode = sized ? Modes[1] : saved.Length == 2 && Array.IndexOf(Modes, saved[0]) >= 0 ? saved[0] : Modes[0];
-        if (!fixedPicture)
-            Picture = saved.Length == 2 && Array.IndexOf(Pictures, saved[1]) >= 0 ? saved[1] : Pictures[0];
-    }
-
-    internal void Attach(FlowLayoutPanel panel)
-    {
-        modes = new ComboBox { Width = 340, DropDownStyle = ComboBoxStyle.DropDownList, Enabled = !fixedMode };
-        modes.Items.AddRange(new[] { "Display: Fullscreen", "Display: Windowed" });
-        modes.SelectedIndex = Array.IndexOf(Modes, Mode);
-        pictures = new ComboBox { Width = 340, DropDownStyle = ComboBoxStyle.DropDownList, Enabled = !fixedPicture };
-        pictures.Items.AddRange(new[] { "Picture: Fit race camera to screen (up to 32:9)",
-                                        "Picture: Request 16:9", "Picture: Original 4:3" });
-        pictures.SelectedIndex = Array.IndexOf(Pictures, Picture);
-        panel.Controls.Add(modes);
-        panel.Controls.Add(pictures);
-    }
-
-    internal void Accept()
-    {
-        if (!fixedMode) Mode = Modes[modes.SelectedIndex];
-        if (!fixedPicture) Picture = Pictures[pictures.SelectedIndex];
-        if (fixedMode || fixedPicture) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(file));
-        File.WriteAllLines(file, new[] { Mode, Picture });
-    }
-
-    string QuickFile { get { return Path.Combine(Path.GetDirectoryName(file), "quick-play.txt"); } }
-
-    // Only skip the form. Keep the same disc checks, runner selection and update path.
-    internal bool CanResume(string previous, bool shift, bool allowChd)
-    {
-        if (shift || String.IsNullOrEmpty(previous) || !File.Exists(QuickFile)) return false;
-        if (!previous.EndsWith(".iso", StringComparison.OrdinalIgnoreCase) &&
-            !(allowChd && previous.EndsWith(".chd", StringComparison.OrdinalIgnoreCase))) return false;
-        try {
-            return String.Equals(File.ReadAllText(QuickFile), previous, StringComparison.OrdinalIgnoreCase)
-                && File.Exists(previous);
-        }
-        catch (IOException) { return false; }
-        catch (UnauthorizedAccessException) { return false; }
-    }
-
-    internal void RememberChoice(string path, bool enabled)
-    {
-        if (enabled || File.Exists(QuickFile))
-            File.WriteAllText(QuickFile, enabled ? Path.GetFullPath(path) : "");
-    }
-
-    internal string SelectDisc(string previous, string title, string filter, bool quickAllowed)
-    {
-        bool resume = quickAllowed && CanResume(previous, false, filter.Contains("*.chd"));
-        if (resume && (Control.ModifierKeys & Keys.Shift) == 0) return previous;
-        Application.EnableVisualStyles();
-        using (var form = new Form { Text = title, StartPosition = FormStartPosition.CenterScreen,
-            FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, AutoScaleMode = AutoScaleMode.Font })
-        {
-            var panel = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false,
-                Padding = new Padding(14), AutoSize = true, Dock = DockStyle.Fill };
-            form.Controls.Add(panel);
-            panel.Controls.Add(new Label { Text = "PS2 disc image", AutoSize = true });
-            var path = new TextBox { Text = previous, Width = 340 };
-            panel.Controls.Add(path);
-            var browse = new Button { Text = "Browse...", Width = 110, Height = 30 };
-            browse.Click += delegate {
-                using (var picker = new OpenFileDialog { Title = title, Filter = filter, RestoreDirectory = true })
-                {
-                    if (File.Exists(path.Text)) picker.FileName = path.Text;
-                    if (picker.ShowDialog(form) == DialogResult.OK) path.Text = picker.FileName;
-                }
-            };
-            panel.Controls.Add(browse);
-            Attach(panel);
-            var quick = new CheckBox { Text = "Skip this screen next time (hold Shift for settings)",
-                                       AutoSize = true, Checked = resume };
-            if (quickAllowed) panel.Controls.Add(quick);
-            var play = new Button { Text = "Play", Width = 340, Height = 36 };
-            play.Click += delegate {
-                string value = path.Text.Trim().Trim('"');
-                string ext = Path.GetExtension(value).ToLowerInvariant();
-                if (File.Exists(value) && (ext == ".iso" || (ext == ".chd" && filter.Contains("*.chd"))))
-                {
-                    path.Text = value;
-                    form.DialogResult = DialogResult.OK;
-                }
-                else MessageBox.Show(form, "Choose an existing disc image.", title);
-            };
-            panel.Controls.Add(play);
-            form.AcceptButton = play;
-            if (form.ShowDialog() != DialogResult.OK) return null;
-            Accept();
-            if (quickAllowed) RememberChoice(path.Text, quick.Checked);
-            return path.Text;
-        }
     }
 }

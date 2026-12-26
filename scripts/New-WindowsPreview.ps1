@@ -26,6 +26,8 @@ $resources = [ordered]@{
     'support/scripts/Inspect-Disc.py' = (Join-Path $PSScriptRoot 'Inspect-Disc.py')
     'support/scripts/Run-PreparedWindows.py' = (Join-Path $PSScriptRoot 'Run-PreparedWindows.py')
     'support/scripts/Warm-Stage.py' = (Join-Path $PSScriptRoot 'Warm-Stage.py')
+    'support/scripts/options.py' = (Join-Path $PSScriptRoot 'options.py')
+    'support/scripts/options.json' = (Join-Path $PSScriptRoot 'options.json')
     'support/recomplauncher.json' = (Join-Path $root 'recomplauncher.json')
     'support/LICENSE' = (Join-Path $root 'LICENSE')
     "support/sources/$backend" = $archive
@@ -33,11 +35,13 @@ $resources = [ordered]@{
 foreach ($patch in Get-ChildItem -LiteralPath (Join-Path $root 'patches') -File) {
     $resources["support/patches/$($patch.Name)"] = $patch.FullName
 }
-$options = @('/nologo', '/optimize+', '/target:exe', '/platform:x64', '/reference:System.Windows.Forms.dll', "/out:`"$candidate`"", "/win32icon:`"$(Join-Path $root 'store-art/icon.ico')`"")
+$options = @('/nologo', '/optimize+', '/target:exe', '/platform:x64', '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', "/out:`"$candidate`"", "/win32icon:`"$(Join-Path $root 'store-art/icon.ico')`"")
 foreach ($resource in $resources.GetEnumerator()) {
     $options += "/resource:`"$($resource.Value)`",$($resource.Key),private"
 }
 $options += '"' + (Join-Path $PSScriptRoot 'ToolIntegrity.cs') + '"'
+$options += '"' + (Join-Path $PSScriptRoot 'OptionList.cs') + '"'
+$options += '"' + (Join-Path $PSScriptRoot 'StartWindow.cs') + '"'
 $options += '"' + (Join-Path $PSScriptRoot 'RRacingRecomp.cs') + '"'
 try {
     [IO.File]::WriteAllLines($response, [string[]]$options, [Text.Encoding]::UTF8)

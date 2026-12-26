@@ -56,279 +56,677 @@
     ],
     "label": "Build the native runner from your disc"
   },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/keys.ini"
+        }
+      ]
+    }
+  ],
   "settings": [
     {
       "id": "display",
       "label": "Display mode",
-      "in": "args",
+      "group": "Picture",
       "choices": [
         {
           "label": "Windowed",
-          "args": []
+          "set": {
+            "display": "windowed"
+          }
         },
         {
           "label": "Fullscreen",
-          "args": [
-            "--fullscreen"
-          ]
-        },
-        {
-          "label": "4K window",
-          "args": [
-            "--window-size",
-            "3840x2160"
-          ]
-        },
-        {
-          "label": "Ultrawide window",
-          "args": [
-            "--window-size",
-            "3440x1440"
-          ]
-        },
-        {
-          "label": "640x480 window",
-          "args": [
-            "--window-size",
-            "640x480"
-          ]
+          "set": {
+            "display": "fullscreen"
+          }
         }
-      ]
+      ],
+      "defaults": {
+        "display": "windowed"
+      }
     },
     {
-      "id": "aspect",
-      "label": "Picture format",
-      "in": "args",
+      "id": "window-size",
+      "label": "Window size",
+      "group": "Picture",
+      "help": "Only for the windowed display mode.",
+      "when": {
+        "display": "windowed"
+      },
       "choices": [
         {
-          "label": "4:3",
-          "args": []
+          "label": "Automatic",
+          "set": {
+            "window_size": "auto"
+          }
+        },
+        {
+          "label": "640 x 480",
+          "set": {
+            "window_size": "640x480"
+          }
+        },
+        {
+          "label": "960 x 720",
+          "set": {
+            "window_size": "960x720"
+          }
+        },
+        {
+          "label": "1280 x 720",
+          "set": {
+            "window_size": "1280x720"
+          }
+        },
+        {
+          "label": "1920 x 1080",
+          "set": {
+            "window_size": "1920x1080"
+          }
+        },
+        {
+          "label": "2560 x 1440",
+          "set": {
+            "window_size": "2560x1440"
+          }
+        },
+        {
+          "label": "3440 x 1440 (ultrawide)",
+          "set": {
+            "window_size": "3440x1440"
+          }
+        },
+        {
+          "label": "3840 x 2160 (4K)",
+          "set": {
+            "window_size": "3840x2160"
+          }
+        }
+      ],
+      "defaults": {
+        "window_size": "auto"
+      }
+    },
+    {
+      "id": "picture-format",
+      "label": "Picture format",
+      "group": "Picture",
+      "help": "The wide race camera shows more of the track at the sides. 16:9 only stretches the picture.",
+      "choices": [
+        {
+          "label": "Original 4:3",
+          "set": {
+            "picture_format": "original"
+          }
         },
         {
           "label": "Request 16:9",
-          "args": [
-            "--widescreen"
-          ]
+          "set": {
+            "picture_format": "16:9"
+          }
         },
         {
           "label": "Wide race camera (fit window)",
-          "args": [
-            "--wide-camera"
-          ]
+          "set": {
+            "picture_format": "wide"
+          }
         }
-      ]
+      ],
+      "defaults": {
+        "picture_format": "original"
+      }
     },
     {
-      "id": "road-filter",
-      "label": "Anisotropic filtering",
-      "in": "args",
+      "id": "camera-distance",
+      "label": "Camera distance",
+      "group": "Picture",
+      "help": "How far the camera behind the car stands. The driver's view and the replays stay the same.",
       "choices": [
         {
-          "label": "Runtime default",
-          "args": []
+          "label": "Standard",
+          "set": {
+            "camera_distance": "standard"
+          }
         },
         {
-          "label": "Off",
-          "args": [
-            "--road-filter",
-            "off"
-          ]
+          "label": "Farther",
+          "set": {
+            "camera_distance": "farther"
+          }
         },
         {
-          "label": "2 taps",
-          "args": [
-            "--road-filter",
-            "2"
-          ]
-        },
-        {
-          "label": "4 taps",
-          "args": [
-            "--road-filter",
-            "4"
-          ]
+          "label": "Farthest",
+          "set": {
+            "camera_distance": "farthest"
+          }
         }
-      ]
-    },
-    {
-      "id": "mip-filter",
-      "label": "Texture mip levels",
-      "in": "args",
-      "choices": [
-        {
-          "label": "Runtime default",
-          "args": []
-        },
-        {
-          "label": "Game settings",
-          "args": [
-            "--mip-filter",
-            "guest"
-          ]
-        },
-        {
-          "label": "Base only",
-          "args": [
-            "--mip-filter",
-            "base"
-          ]
-        },
-        {
-          "label": "Blend available levels",
-          "args": [
-            "--mip-filter",
-            "blend"
-          ]
-        }
-      ]
+      ],
+      "defaults": {
+        "camera_distance": "standard"
+      }
     },
     {
       "id": "render-scale",
       "label": "Internal resolution",
-      "in": "args",
+      "group": "Picture",
+      "help": "Sharper pictures need a faster graphics card. Try Low Spec on a weak computer.",
       "choices": [
         {
-          "label": "Automatic",
-          "args": []
-        },
-        {
           "label": "Auto (2x to 1x)",
-          "args": [
-            "--render-scale",
-            "auto"
-          ]
+          "set": {
+            "scale": "auto"
+          }
         },
         {
           "label": "Native PS2 (1x)",
-          "args": [
-            "--render-scale",
-            "1"
-          ]
+          "set": {
+            "scale": "1"
+          }
         },
         {
           "label": "2x",
-          "args": [
-            "--render-scale",
-            "2"
-          ]
+          "set": {
+            "scale": "2"
+          }
         },
         {
           "label": "3x",
-          "args": [
-            "--render-scale",
-            "3"
-          ]
+          "set": {
+            "scale": "3"
+          }
         },
         {
           "label": "4x",
-          "args": [
-            "--render-scale",
-            "4"
-          ]
+          "set": {
+            "scale": "4"
+          }
         },
         {
           "label": "6x Ultra",
-          "args": [
-            "--render-scale",
-            "6"
-          ]
+          "set": {
+            "scale": "6"
+          }
         },
         {
           "label": "8x Extreme",
-          "args": [
-            "--render-scale",
-            "8"
-          ]
+          "set": {
+            "scale": "8"
+          }
         },
         {
           "label": "Low Spec (1x, fewer workers)",
-          "args": [
-            "--render-scale",
-            "low-spec"
-          ]
+          "set": {
+            "scale": "low-spec"
+          }
         },
         {
           "label": "Low Spec (1x, single core)",
-          "args": [
-            "--render-scale",
-            "low-spec-single"
-          ]
+          "set": {
+            "scale": "low-spec-single"
+          }
         }
-      ]
+      ],
+      "defaults": {
+        "scale": "1"
+      }
+    },
+    {
+      "id": "look",
+      "label": "Picture look",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Crisp",
+          "set": {
+            "look": "crisp"
+          }
+        },
+        {
+          "label": "Crisp + smooth edges",
+          "set": {
+            "look": "crisp_edges"
+          }
+        },
+        {
+          "label": "Soft",
+          "set": {
+            "look": "soft"
+          }
+        },
+        {
+          "label": "Soft + smooth edges",
+          "set": {
+            "look": "soft_edges"
+          }
+        },
+        {
+          "label": "Sharp",
+          "set": {
+            "look": "sharp"
+          }
+        },
+        {
+          "label": "Sharp + smooth edges",
+          "set": {
+            "look": "sharp_edges"
+          }
+        }
+      ],
+      "defaults": {
+        "look": "sharp_edges"
+      }
+    },
+    {
+      "id": "text-filter",
+      "label": "Text and menus",
+      "group": "Picture",
+      "help": "How lettering is enlarged above 1x.",
+      "choices": [
+        {
+          "label": "Soft",
+          "set": {
+            "sharp_2d": "soft"
+          }
+        },
+        {
+          "label": "Sharp",
+          "set": {
+            "sharp_2d": "sharp"
+          }
+        },
+        {
+          "label": "Sharpest",
+          "set": {
+            "sharp_2d": "sharpest"
+          }
+        }
+      ],
+      "defaults": {
+        "sharp_2d": "sharp"
+      }
+    },
+    {
+      "id": "road-filter",
+      "label": "Anisotropic filtering",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "road_filter": "off"
+          }
+        },
+        {
+          "label": "2 taps",
+          "set": {
+            "road_filter": "2"
+          }
+        },
+        {
+          "label": "4 taps",
+          "set": {
+            "road_filter": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "road_filter": "off"
+      }
+    },
+    {
+      "id": "mip-filter",
+      "label": "Texture mip levels",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Game settings",
+          "set": {
+            "mip_filter": "guest"
+          }
+        },
+        {
+          "label": "Base only",
+          "set": {
+            "mip_filter": "base"
+          }
+        },
+        {
+          "label": "Blend available levels",
+          "set": {
+            "mip_filter": "blend"
+          }
+        }
+      ],
+      "defaults": {
+        "mip_filter": "guest"
+      }
     },
     {
       "id": "vsync",
       "label": "VSync",
-      "in": "args",
+      "group": "Picture",
       "choices": [
         {
           "label": "Auto",
-          "args": [
-            "--vsync",
-            "auto"
-          ]
+          "set": {
+            "vsync": "auto"
+          }
         },
         {
           "label": "On",
-          "args": [
-            "--vsync",
-            "on"
-          ]
+          "set": {
+            "vsync": "on"
+          }
         },
         {
           "label": "Off",
-          "args": [
-            "--vsync",
-            "off"
-          ]
+          "set": {
+            "vsync": "off"
+          }
         }
-      ]
+      ],
+      "defaults": {
+        "vsync": "auto"
+      }
     },
     {
       "id": "presentation",
       "label": "Window presentation",
-      "in": "args",
+      "group": "Picture",
       "choices": [
         {
           "label": "Standard",
-          "args": []
+          "set": {
+            "presentation": "standard"
+          }
         },
         {
           "label": "SDL compatibility",
-          "args": [
-            "--presentation",
-            "sdl"
-          ]
+          "set": {
+            "presentation": "sdl"
+          }
         }
-      ]
+      ],
+      "defaults": {
+        "presentation": "standard"
+      }
+    },
+    {
+      "id": "mix-headroom",
+      "label": "Mix headroom",
+      "group": "Sound",
+      "help": "A quieter mix leaves room for loud peaks. Try it if loud sounds crackle.",
+      "choices": [
+        {
+          "label": "0 dB (original)",
+          "set": {
+            "mix_headroom_db": "0"
+          }
+        },
+        {
+          "label": "3 dB",
+          "set": {
+            "mix_headroom_db": "3"
+          }
+        },
+        {
+          "label": "6 dB",
+          "set": {
+            "mix_headroom_db": "6"
+          }
+        },
+        {
+          "label": "9 dB",
+          "set": {
+            "mix_headroom_db": "9"
+          }
+        },
+        {
+          "label": "12 dB",
+          "set": {
+            "mix_headroom_db": "12"
+          }
+        }
+      ],
+      "defaults": {
+        "mix_headroom_db": "0"
+      }
     },
     {
       "id": "controller-layout",
       "label": "Controller layout",
-      "in": "args",
+      "group": "Controls",
       "choices": [
         {
           "label": "Classic",
-          "args": [
-            "--controller-layout",
-            "classic"
-          ]
+          "set": {
+            "controller_layout": "classic"
+          }
         },
         {
           "label": "Racing triggers",
-          "args": [
-            "--controller-layout",
-            "racing-triggers"
-          ]
+          "set": {
+            "controller_layout": "racing-triggers"
+          }
         },
         {
           "label": "Wheel and pedals",
-          "args": [
-            "--controller-layout",
-            "wheel"
-          ]
+          "set": {
+            "controller_layout": "wheel"
+          }
         }
-      ]
+      ],
+      "defaults": {
+        "controller_layout": "classic"
+      }
+    },
+    {
+      "id": "gamepad-buttons",
+      "label": "Gamepad buttons",
+      "group": "Controls",
+      "help": "Any other swap can be made in the game: F1, Change keys, Gamepad buttons.",
+      "choices": [
+        {
+          "label": "Standard",
+          "set": {
+            "pad_buttons": "Cross, Circle, Square, Triangle, L1, R1, L3, R3"
+          }
+        },
+        {
+          "label": "Swap Cross and Circle",
+          "set": {
+            "pad_buttons": "Circle, Cross, Square, Triangle, L1, R1, L3, R3"
+          }
+        },
+        {
+          "label": "Swap Square and Triangle",
+          "set": {
+            "pad_buttons": "Cross, Circle, Triangle, Square, L1, R1, L3, R3"
+          }
+        },
+        {
+          "label": "Swap Cross and Square",
+          "set": {
+            "pad_buttons": "Square, Circle, Cross, Triangle, L1, R1, L3, R3"
+          }
+        },
+        {
+          "label": "Swap L1 and R1",
+          "set": {
+            "pad_buttons": "Cross, Circle, Square, Triangle, R1, L1, L3, R3"
+          }
+        },
+        {
+          "label": "Swap L3 and R3",
+          "set": {
+            "pad_buttons": "Cross, Circle, Square, Triangle, L1, R1, R3, L3"
+          }
+        }
+      ],
+      "defaults": {
+        "pad_buttons": "Cross, Circle, Square, Triangle, L1, R1, L3, R3"
+      }
+    },
+    {
+      "id": "keyboard",
+      "label": "Keyboard and mouse",
+      "group": "Controls",
+      "help": "Up to three keys for each button of the PS2 controller.",
+      "bindings": {
+        "separator": ", ",
+        "max": 3,
+        "actions": [
+          {
+            "label": "D-pad Up",
+            "key": "dpad_up"
+          },
+          {
+            "label": "D-pad Down",
+            "key": "dpad_down"
+          },
+          {
+            "label": "D-pad Left",
+            "key": "dpad_left"
+          },
+          {
+            "label": "D-pad Right",
+            "key": "dpad_right"
+          },
+          {
+            "label": "Left stick Up",
+            "key": "left_up"
+          },
+          {
+            "label": "Left stick Down",
+            "key": "left_down"
+          },
+          {
+            "label": "Left stick Left",
+            "key": "left_left"
+          },
+          {
+            "label": "Left stick Right",
+            "key": "left_right"
+          },
+          {
+            "label": "Right stick Up",
+            "key": "right_up"
+          },
+          {
+            "label": "Right stick Down",
+            "key": "right_down"
+          },
+          {
+            "label": "Right stick Left",
+            "key": "right_left"
+          },
+          {
+            "label": "Right stick Right",
+            "key": "right_right"
+          },
+          {
+            "label": "Cross",
+            "key": "cross"
+          },
+          {
+            "label": "Circle",
+            "key": "circle"
+          },
+          {
+            "label": "Square",
+            "key": "square"
+          },
+          {
+            "label": "Triangle",
+            "key": "triangle"
+          },
+          {
+            "label": "L1",
+            "key": "l1"
+          },
+          {
+            "label": "R1",
+            "key": "r1"
+          },
+          {
+            "label": "L2",
+            "key": "l2"
+          },
+          {
+            "label": "R2",
+            "key": "r2"
+          },
+          {
+            "label": "L3",
+            "key": "l3"
+          },
+          {
+            "label": "R3",
+            "key": "r3"
+          },
+          {
+            "label": "Start",
+            "key": "start"
+          },
+          {
+            "label": "Select",
+            "key": "select"
+          },
+          {
+            "label": "Mirror to right stick",
+            "key": "roll"
+          },
+          {
+            "label": "L3 + R3",
+            "key": "rage"
+          }
+        ],
+        "names": {
+          "Return": "Enter",
+          "Escape": "Esc",
+          "Shift": "Left Shift",
+          "Ctrl": "Left Ctrl",
+          "Alt": "Left Alt",
+          "Mouse Left": "Left Mouse",
+          "Mouse Right": "Right Mouse",
+          "Mouse Middle": "Middle Mouse",
+          "Mouse 4": "Mouse X1",
+          "Mouse 5": "Mouse X2"
+        }
+      },
+      "defaults": {
+        "dpad_up": "Up",
+        "dpad_down": "Down",
+        "dpad_left": "Left",
+        "dpad_right": "Right",
+        "left_up": "W",
+        "left_down": "S",
+        "left_left": "A",
+        "left_right": "D",
+        "right_up": "I",
+        "right_down": "K",
+        "right_left": "J",
+        "right_right": "L",
+        "cross": "Space, Enter, Keypad Enter",
+        "circle": "E, Middle Mouse",
+        "square": "Left Mouse",
+        "triangle": "Right Mouse",
+        "l1": "Left Shift, Mouse X2",
+        "r1": "F",
+        "l2": "Q",
+        "r2": "R",
+        "l3": "X",
+        "r3": "C",
+        "start": "Esc",
+        "select": "Tab, Backspace",
+        "roll": "Left Ctrl, Mouse X1",
+        "rage": "V"
+      }
     }
   ],
   "saves": [

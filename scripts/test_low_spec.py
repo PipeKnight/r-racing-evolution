@@ -25,11 +25,12 @@ class LowSpecTests(unittest.TestCase):
             compiler.touch()
             compiler.with_name("libwinpthread-1.dll").write_bytes(b"fixture")
             args = SimpleNamespace(SetupDirectory=folder, DataDirectory=folder, ToolsDirectory=None,
-                                   RenderScale=scale, WindowSize=size, Fullscreen=fullscreen, VSync="auto",
-                                   Headless=headless, Presentation="standard", ControllerLayout=None,
-                                   NoSave=True, FrameLimit=0, Widescreen=False, WideCamera=False)
+                                   Headless=headless, NoSave=True, FrameLimit=0, Options=";".join(
+                                       [f"render-scale={scale}", "presentation=standard"] +
+                                       ([f"window-size={size}"] if size else []) + ["display=fullscreen"] * fullscreen))
             identity = dict(serial="TEST-00000", version="1.00", video="NTSC")
             with patch.dict(os.environ, {}, clear=True), patch("builtins.print"), patch.object(
+                    subprocess, "CREATE_NO_WINDOW", 0, create=True), patch.object(
                     subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
                 self.assertEqual(module["launch"](args, folder / "game.iso", folder, identity, slot), 0)
                 return run.call_args.kwargs["env"]

@@ -15,59 +15,43 @@ R: Racing Evolution Recomp
 
 AppRun --disc PATH [--data-dir PATH] [--setup-dir PATH]
        [--prepare | --inspect-disc | --direct]
-       [--fullscreen | --windowed] [--widescreen] [--wide-camera]
-              [--presentation standard|sdl]
-       [--road-filter off|2|4] [--mip-filter guest|base|blend]
-       [--window-size WIDTHxHEIGHT] [--render-scale 1..4|6|8|auto|low-spec|low-spec-single] [--vsync auto|on|off]
-       [--controller-layout classic|racing-triggers|wheel]
+       [--settings] [--headless] [--no-save] [--frame-limit N]
 
 Supply a retail PlayStation 2 DVD ISO. The launcher builds the runner locally.
+--settings opens the settings before the game starts. They are saved in keys.ini
+in the data folder, where the F1 menu keeps them too. For a single start, give
+them on the command line:
 HELP
+    python3 -B -I "$support/options.py" usage
 }
 
-disc= data=${RECOMPLAUNCHER_DATA:-} setup= mode=play direct=0
-fullscreen=0 wide_camera=0 widescreen=0 headless=0 save=1 frames=0 size= scale= presentation= vsync=auto controller=
+disc= data=${RECOMPLAUNCHER_DATA:-} setup= mode=play direct=0 headless=0 save=1 frames=0 given= settings=ask
+[[ $# == 0 && -z ${RECOMPLAUNCHER:-} ]] || settings=skip
 while (($#)); do
     case "$1" in
         --version) echo "R: Racing Evolution Recomp $version"; exit ;;
         --help) usage; exit ;;
-        --disc|--data-dir|--setup-dir|--window-size|--road-filter|--mip-filter|--render-scale|--presentation|--vsync|--frame-limit|--controller-layout)
+        --disc|--data-dir|--setup-dir|--frame-limit)
             [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || fail 2 "Missing value for $1."
             case "$1" in
-                --disc) disc=$2 ;; --data-dir) data=$2 ;; --setup-dir) setup=$2 ;;
-                --window-size) size=$2 ;; --render-scale) scale=$2 ;; --frame-limit) frames=$2 ;;
-                --road-filter)
-                    case "$2" in off) export PS2_ROAD_AF=0 ;; 2|4) export PS2_ROAD_AF="$2" ;; *) fail 2 'Choose off, 2 or 4.' ;; esac ;;
-                --mip-filter)
-                    case "$2" in guest|base|blend) export PS2_MIP_FILTER="$2" ;; *) fail 2 'Choose guest, base or blend.' ;; esac ;;
-                --vsync) vsync=$2 ;;
-                --presentation) presentation=$2 ;;
-                --controller-layout) controller=$2 ;;
+                --disc) disc=$2 ;; --data-dir) data=$2 ;; --setup-dir) setup=$2 ;; --frame-limit) frames=$2 ;;
             esac
             shift ;;
+        --settings) settings=show ;; --ask-settings) settings=ask ;;
         --prepare) mode=prepare ;; --inspect-disc) mode=inspect ;; --direct) direct=1 ;;
-        --fullscreen) fullscreen=1 ;; --windowed) fullscreen=0 ;; --widescreen) widescreen=1 ;;
-        --wide-camera) wide_camera=1; widescreen=1 ;;
         --headless) headless=1 ;; --no-save) save=0 ;;
-        -*) fail 2 "Unknown option $1." ;;
+        -*)
+            # every setting comes from the one list in options.json
+            taken=$(python3 -B -I "$support/options.py" take -- "$@") && status=0 || status=$?
+            [[ $status == 0 ]] || { [[ $status == 2 ]] && exit 2; fail 2 "Unknown option $1."; }
+            given+="${taken#* };"
+            shift "$((${taken%% *} - 1))" ;;
         *) [[ -z "$disc" ]] || fail 2 "Unexpected argument $1."; disc=$1 ;;
     esac
     shift
 done
 
 [[ $direct == 0 || $mode == play ]] || fail 2 '--direct is a play option.'
-[[ -z "$size" || "$size" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]] || fail 2 'Use a window size such as 1920x1080.'
-[[ -z "$presentation" || "$presentation" == standard || "$presentation" == sdl ]] || fail 2 'Choose standard or sdl for presentation.'
-[[ "$vsync" =~ ^(auto|on|off)$ ]] || fail 2 'Choose auto, on or off for VSync.'
-if [[ "$scale" == low-spec || "$scale" == low-spec-single ]]; then
-    if [[ "$scale" == low-spec-single && "$headless" == 0 ]]; then export PS2_ONE_THREAD=1; fi
-    scale=1
-    export PS2_JOBS=2 PS2_HW_CHECK_THREADS=0 PS2_NO_VU_THREAD=1 PS2_EE_LIVE_JOBS=1 PS2_VU_LIVE_JOBS=1
-    if [[ -z "$size" && "$fullscreen" == 0 && "$headless" == 0 ]]; then size=640x480; fi
-fi
-[[ -z "$scale" || "$scale" == auto || "$scale" =~ ^[1-468]$ ]] || fail 2 'Choose low-spec, low-spec-single, auto or a render scale of 1, 2, 3, 4, 6 or 8.'
-[[ -z "$controller" || "$controller" == classic || "$controller" == racing-triggers || "$controller" == wheel ]] ||
-    fail 2 'Controller layout must be classic, racing-triggers or wheel.'
 [[ "$frames" =~ ^(0|[1-9][0-9]{0,5})$ && "$frames" -le 100000 ]] || fail 2 'Frame limit must be between 0 and 100000.'
 if [[ -z "$data" ]]; then
     base=$install
@@ -130,6 +114,9 @@ ready="$runner_dir/.rre-ready"
 if [[ ! -x "$runner" || ! -f "$ready" || $(<"$ready") != "$runner_revision" ]]; then
     [[ $direct == 0 ]] || fail 3 'Run --prepare with this disc before using --direct.'
     if [[ $mode == prepare ]]; then echo 'progress 0.15 Building the native runner'; fi
+    if python3 -B -I "$support/options.py" environment --shell --data "$data" --given "$given" | grep -q PS2_NO_VU_THREAD; then
+        export PS2_JOBS=${PS2_JOBS:-2}  # Low Spec
+    fi
     export PS2_JOBS=${PS2_JOBS:-8}
     "$backend/scripts/port.sh" "$slot" "$disc" --native-only --no-explore </dev/null
     [[ -x "$runner" ]] || fail 3 'Native runner build failed.'
@@ -150,35 +137,26 @@ mkdir -p -- "$data/logs"
 export PS2_EE_LIVE="$cache/ee" PS2_VU_LIVE="$cache/vu"
 export PS2_EE_LIVE_REPEATED_INTERPRET=1 PS2_LANGUAGE=${PS2_LANGUAGE:-1}
 export PS2_EE_CXX="${PS2_EE_CXX:-$CXX}" PS2_VU_CXX="${PS2_VU_CXX:-$CXX}"
-if (( wide_camera )); then export PS2_WIDE_CAMERA=1; fi
-if [[ -n "$size" ]]; then export PS2_WINDOW_SIZE="$size"; fi
-if (( ! headless )); then
-if [[ "$presentation" == sdl && "$headless" == 0 ]]; then
-    export PS2_SDL_RENDERER=1
-    case "$vsync" in
-        on) export SDL_RENDER_VSYNC=1 ;;
-        off) export SDL_RENDER_VSYNC=0 ;;
-    esac
-elif [[ "$presentation" == standard ]]; then
-    unset PS2_SDL_RENDERER
+export PS2_WINDOW_TITLE=${PS2_WINDOW_TITLE:-R: Racing Evolution}
+# The settings before the start: the F1 menu in a window of its own. "Window before the start" under
+# More settings skips it, here and in the game.
+if [[ $settings == ask ]] && grep -Eqi '^[[:space:]]*start_window[[:space:]]*=[[:space:]]*skip' "$data/keys.ini" 2>/dev/null; then
+    settings=skip
 fi
-    case "$vsync" in
-        on) export PS2_PRESENT_MODE=fifo ;;
-        off) export PS2_PRESENT_MODE=immediate ;;
-    esac
+if [[ $settings != skip ]]; then
+    shown=0
+    PS2_KEYS= "$runner" --settings "$data/keys.ini" >>"$data/logs/settings.log" 2>&1 || shown=$?
+    [[ $shown != 10 ]] || exit 0  # closed without Play
 fi
-if [[ "$scale" == auto ]]; then
-    scale=2
-    export PS2_SCALE=2 PS2_AUTO_SCALE=1
-elif [[ -n "$scale" ]]; then
-    export PS2_SCALE="$scale" PS2_AUTO_SCALE=0
-fi
-if [[ -n "$controller" ]]; then export PS2_PAD_PROFILE="$controller"; fi
+options=(--data "$data" --given "$given")
+if (( headless )); then options+=(--headless); fi
+switches=$(python3 -B -I "$support/options.py" environment --shell "${options[@]}") || fail 2 'The settings could not be read.'
+option_args=()
+eval "$switches"
 args=(--disc "$disc" --game-dir "$data" --no-record)
 if [[ "$video" == PAL ]]; then args+=(--pal); else args+=(--ntsc); fi
 if (( ! headless )); then args+=(--window); fi
-if (( fullscreen )); then args+=(--fullscreen); fi
-if (( widescreen )); then args+=(--widescreen); fi
+args+=(${option_args[@]+"${option_args[@]}"})
 if (( save )); then args+=(--memcard "$data/rre-${serial,,}.ps2"); fi
 if (( frames )); then args+=(--frames "$frames"); fi
 log=$(mktemp -- "$data/logs/runner-XXXXXXXX")

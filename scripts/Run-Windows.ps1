@@ -8,25 +8,17 @@ param(
     [string]$BackendArchive,
     [ValidateRange(1, 16)][int]$Jobs = 8,
     [ValidateRange(0, 100000)][int]$FrameLimit = 0,
-    [ValidateSet('Auto','On','Off')][string]$VSync = 'Auto',
-    [ValidateSet('Standard','SDL')][string]$Presentation,
-    [ValidateSet('1', '2', '3', '4', '6', '8', 'auto', 'low-spec', 'low-spec-single')][string]$RenderScale,
-    [ValidateSet('off','2','4')][string]$RoadFilter,
-    [ValidateSet('guest','base','blend')][string]$MipFilter,
-    [ValidateSet('classic', 'racing-triggers', 'wheel')][string]$ControllerLayout,
-    [ValidatePattern('^[0-9]{3,4}x[0-9]{3,4}$')][string]$WindowSize,
+    # Settings as "id=value;id=value". The names and values are listed in options.json.
+    [string]$Options = '',
     [int[]]$CaptureFrame,
     [string[]]$Press,
     [switch]$Direct,
-    [switch]$Fullscreen,
-    [switch]$Widescreen,
-    [switch]$WideCamera,
     [switch]$Headless,
     [switch]$NoSave
 )
 
 $ErrorActionPreference = 'Stop'
-if ($RenderScale -in @('low-spec', 'low-spec-single') -or ([Environment]::ProcessorCount -le 2 -and !$PSBoundParameters.ContainsKey('Jobs'))) {
+if ([Environment]::ProcessorCount -le 2 -and !$PSBoundParameters.ContainsKey('Jobs')) {
     $Jobs = [Math]::Min(2, $Jobs)
 }
 $root = Split-Path -Parent $PSScriptRoot
@@ -134,6 +126,15 @@ try {
     $game = $identity.runner_slot
     Write-Host "R: Racing Evolution $($identity.serial) $($identity.version) ($($identity.video))"
 
+    if (!$DataDirectory) { $DataDirectory = Join-Path $local 'player' }
+    # One place turns the settings into the runner's switches: options.py, for every platform.
+    $settingArguments = @((Join-Path $PSScriptRoot 'options.py'), 'environment', '--data', [IO.Path]::GetFullPath($DataDirectory), "--given=$Options")
+    if ($Headless) { $settingArguments += '--headless' }
+    $settingsJson = & $python -B -I @settingArguments
+    if ($LASTEXITCODE) { throw 'The launch options could not be read.' }
+    $settings = $settingsJson | ConvertFrom-Json
+    if ($settings.set.PSObject.Properties['PS2_NO_VU_THREAD']) { $Jobs = [Math]::Min(2, $Jobs) }  # Low Spec
+
     $env:MSYSTEM = 'MINGW64'
     $env:PS2_JOBS = [string]$Jobs
     & $environment -Quiet -Keep 'MSYSTEM', 'PS2_JOBS', 'PS2_GS', 'PS2_GPU_BACKEND', 'PS2_EE_LIVE_BG', 'PS2_LANGUAGE',
@@ -205,7 +206,9 @@ try {
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzz-vif-linear.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzz-bus-state.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzz-reduce-aa.patch',
-        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-audio-pace.patch')
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-audio-pace.patch',
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-option-list.patch',
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-settings-camera.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.
@@ -357,7 +360,6 @@ try {
             Pop-Location
         }
     }
-    if (!$DataDirectory) { $DataDirectory = Join-Path $local 'player' }
     $player = [IO.Directory]::CreateDirectory([IO.Path]::GetFullPath($DataDirectory)).FullName
     $runtime = Join-Path $player "cache/$backendRevision/$game"
     $compiler = Join-Path $toolchain 'llvm-mingw/bin/clang++.exe'
@@ -385,43 +387,11 @@ try {
     $env:PS2_EE_CXX = $compiler
     $env:PS2_EE_LIVE_REPEATED_INTERPRET = '1'
     if (!$env:PS2_LANGUAGE) { $env:PS2_LANGUAGE = '1' }
-    if (!$Headless -and $VSync -ne 'Auto') {
-        $env:PS2_PRESENT_MODE = if ($VSync -eq 'On') { 'fifo' } else { 'immediate' }
-    }
-    if (!$Headless -and $Presentation -eq 'SDL') {
-        $env:PS2_SDL_RENDERER = '1'
-        if ($VSync -ne 'Auto') {
-            $env:SDL_RENDER_VSYNC = if ($VSync -eq 'On') { '1' } else { '0' }
-        }
-    } elseif ($Presentation -eq 'Standard') {
-        $env:PS2_SDL_RENDERER = $null
-    }
-    if ($RenderScale -in @('low-spec', 'low-spec-single')) {
-        if ($RenderScale -eq 'low-spec-single' -and !$Headless) { $env:PS2_ONE_THREAD = '1' }
-        $RenderScale = '1'
-        $env:PS2_HW_CHECK_THREADS = '0'
-        $env:PS2_NO_VU_THREAD = '1'
-        $env:PS2_VU_LIVE_JOBS = '1'
-        $env:PS2_EE_LIVE_JOBS = '1'
-        if (!$WindowSize -and !$Fullscreen -and !$Headless) { $WindowSize = '640x480' }
-    }
-    if ($RoadFilter) { $env:PS2_ROAD_AF = if ($RoadFilter -eq 'off') { '0' } else { $RoadFilter } }
-    if ($MipFilter) { $env:PS2_MIP_FILTER = $MipFilter }
-    if ($RenderScale) {
-        $env:PS2_AUTO_SCALE = if ($RenderScale -eq 'auto') { '1' } else { '0' }
-        $env:PS2_SCALE = if ($RenderScale -eq 'auto') { '2' } else { $RenderScale }
-    }
-    if ($ControllerLayout) { $env:PS2_PAD_PROFILE = $ControllerLayout }
-    if (!$Headless -and $RenderScale -in @('3', '4', '6', '8')) {
-        if ($null -eq $env:PS2_TILE_THREAD) { $env:PS2_TILE_THREAD = '1' }
-        if ($null -eq $env:PS2_GPU_SUBMIT_THREAD) { $env:PS2_GPU_SUBMIT_THREAD = '1' }
-    }
-    if ($WindowSize) { $env:PS2_WINDOW_SIZE = $WindowSize }
-    if ($WideCamera) { $env:PS2_WIDE_CAMERA = "1" }
+    foreach ($name in $settings.remove) { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
+    foreach ($entry in $settings.set.PSObject.Properties) { [Environment]::SetEnvironmentVariable($entry.Name, $entry.Value, 'Process') }
     $runnerArgs = @('--disc', $discUnix, '--game-dir', $player, '--no-record')
     if (!$Headless) { $runnerArgs += '--window' }
-    if ($Fullscreen) { $runnerArgs += '--fullscreen' }
-    if ($Widescreen -or $WideCamera) { $runnerArgs += '--widescreen' }
+    $runnerArgs += @($settings.arguments)
     $runnerArgs += if ($identity.video -eq 'PAL') { '--pal' } else { '--ntsc' }
     if (!$NoSave) { $runnerArgs += '--memcard', (Join-Path $player ("rre-" + $identity.serial.ToLowerInvariant() + '.ps2')) }
     if ($FrameLimit) { $runnerArgs += '--frames', $FrameLimit.ToString() }

@@ -53,7 +53,7 @@ do {
         picker.title = "Choose your PS2 disc image"
         picker.allowsMultipleSelection = false
         guard picker.runModal() == .OK, let disc = picker.url else { exit(0) }
-        options = ["--disc", disc.path]
+        options = ["--disc", disc.path, "--ask-settings"]
     }
     if !options.contains("--data-dir") {
         options += ["--data-dir", data.path]

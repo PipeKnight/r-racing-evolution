@@ -1,8 +1,21 @@
 # R: Racing Evolution Recomp
 
-## Quick play on Windows
+## Settings before the start
 
-On Windows, select **Skip this screen next time** to reuse the current disc when opening the portable EXE. Keep the disc image available. Hold **Shift** while opening the EXE to change settings or choose another disc. If the file moves, the picker opens again. Explicit launch arguments and managed launches keep their usual behavior.
+Every setting of the F1 menu can be chosen before the game runs. All of them are saved in one file, `keys.ini` in the data folder, so the start window, RecompLauncher and F1 always show the same choice.
+
+- **Windows:** the window that asks for the disc lists the settings. **Change keys...** opens the keyboard and gamepad pages once the first setup is done.
+- **Linux and macOS:** the same menu as F1 opens before the game. It works with keyboard, mouse and controller. Choose **Play** to start. On Linux it opens when you start the AppImage without options, or with `--settings`.
+- **RecompLauncher:** the settings on the game's page change the same file, the keyboard keys included.
+- **In the game:** press **F1**. **More settings** holds the ones that count from the next start.
+
+To go straight to the game, select **Skip this window next time** on Windows, or set **More settings → Window before the start** to Skip. To see it again, hold **Shift** while opening the EXE or set it back to Show in F1. On Windows it also returns when the disc image has moved.
+
+A setting on the command line counts for that start only and is not saved. `--help` lists all of them, for example `--camera-distance farther --look soft`.
+
+## Camera distance
+
+**Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
 ## Changes in v0.1.20
 
@@ -86,7 +99,7 @@ Windows setup now recovers from interrupted extraction of the runtime sources.
 
 ## Perspective texture filtering
 
-Use Auto for dynamic scaling or Low Spec for reduced GPU load. For a fixed scale, choose 1× through 4×, **6× Ultra** (--render-scale 6) or **8× Extreme** (--render-scale 8). The last two are session-only in the F1 menu. They reserve 576 MiB and 1024 MiB respectively for scale-dependent buffers, in addition to normal graphics memory. If the device rejects that reservation, the game starts at 1× or keeps the previous scale during play. A successful allocation does not guarantee full speed. Try 4× if the game clock slows down.
+Use Auto for dynamic scaling or Low Spec for reduced GPU load. For a fixed scale, choose 1× through 4×, **6× Ultra** (--render-scale 6) or **8× Extreme** (--render-scale 8). They reserve 576 MiB and 1024 MiB respectively for scale-dependent buffers, in addition to normal graphics memory. If the device rejects that reservation, the game starts at 1× or keeps the previous scale during play. A successful allocation does not guarantee full speed. Try 4× if the game clock slows down.
 
 Starting at 6× or 8× prepares both high-scale shader sets and a return to 1× when the device supports them. Set `PS2_PREWARM_ULTRA=0` to prepare only the selected scale for a shorter startup. Set `PS2_PREWARM_ULTRA=1` to prepare both high scales when starting at a fixed 1×–4×. Live switches can still pause during graphics memory transfers.
 
@@ -136,7 +149,7 @@ See [Race speed and internal resolution](docs/race-speed.md) for a fixed-scale c
 
 ### Wide race camera
 
-In RecompLauncher choose **Picture format → Wide race camera (fit window)**. To see more of the track on both sides from the command line, run `RRacingRecomp-Windows-x64.exe --wide-camera --fullscreen`. For a window, try `--wide-camera --window-size 3440x1440`. Run normal setup once after upgrading before using `--direct`. The PowerShell equivalent is `-WideCamera`. The Linux launcher accepts `--wide-camera`.
+In RecompLauncher choose **Picture format → Wide race camera (fit window)**. To see more of the track on both sides from the command line, run `RRacingRecomp-Windows-x64.exe --wide-camera --fullscreen`. For a window, try `--wide-camera --window-size 3440x1440`. Run normal setup once after upgrading before using `--direct`. The Linux launcher accepts `--wide-camera` too.
 
 The camera follows the window from 4:3 through 32:9. Vertical framing stays the same and the racing HUD stays in the central 4:3 area. Scenes without a recognized perspective camera return to the original aspect. Omit the option for the original behavior. The older `--widescreen` option alone still changes presentation only. Choose `--render-scale 2` separately for more detail if your GPU can handle it.
 
@@ -199,7 +212,7 @@ Select **Auto (2x to 1x)** under render scale or pass `--render-scale auto` afte
 
 If the median refresh interval exceeds the original timing budget by more than 3% for two consecutive one-second windows, the renderer requests 1x for the rest of the session. A pause or interval above 100 ms resets the measurement. The test covers menus as well as racing. It measures timing, so CPU or storage delays can influence the decision. A lower scale cannot fix those delays.
 
-Auto never writes the fallback into `keys.ini`. Choosing a resolution in F1 returns to manual control when you close the menu. Only the final choice takes effect. The first use of a new manual scale may still take time to compile shaders. Restart with Auto to try 2x again. For a fixed scale use `--render-scale 1` or `--render-scale 2`. This option does not change the default. The game may draw some HUD elements at a different internal resolution after the switch.
+Auto never writes the fallback into `keys.ini`. Choosing another resolution in F1 returns to manual control when you close the menu. Only the final choice takes effect. The first use of a new manual scale may still take time to compile shaders. Restart with Auto to try 2x again. For a fixed scale use `--render-scale 1` or `--render-scale 2`. This option does not change the default. The game may draw some HUD elements at a different internal resolution after the switch.
 
 ## VSync
 

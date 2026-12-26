@@ -1,0 +1,1106 @@
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -1,4 +1,5 @@
+ #include "keymap.hpp"
++#include "option_list.hpp"
+ 
+ #include "ps2/pace.hpp"
+ 
+@@ -120,16 +121,35 @@ bool lookup(const std::string &text, int &input) {
+ 
+ const char *action_name(int action) { return kInfo[action].name; }
+ 
+-const char *look_name(int look) {
+-    static const char *const names[kLookCount] = {"Crisp", "Crisp + smooth edges", "Soft", "Soft + smooth edges", "Sharp", "Sharp + smooth edges"};
+-    return names[look < 0 || look >= kLookCount ? 0 : look];
++static const options::Option *find_option(const std::string &name) {
++    for (const options::Option &o : options::kAll)
++        if (squash(name) == squash(o.key)) return &o;
++    return nullptr;
+ }
+ 
+-const char *look_word(int look) {
+-    static const char *const words[kLookCount] = {"crisp", "crisp_edges", "soft", "soft_edges", "sharp", "sharp_edges"};
+-    return words[look < 0 || look >= kLookCount ? 0 : look];
++int option_index(const std::string &key, const std::string &word) {
++    if (const options::Option *o = find_option(key))
++        for (int i = 0; i < o->count; ++i)
++            if (squash(word) == squash(o->choices[i].word)) return i;
++    return -1;
+ }
+ 
++std::string option_word(const Config &config, const std::string &key) {
++    const auto it = config.saved.find(key);
++    if (it != config.saved.end()) return it->second;
++    const options::Option *o = find_option(key);
++    return o ? o->normal : "";
++}
++
++std::string option_label(const std::string &key, const std::string &word) {
++    const int i = option_index(key, word);
++    return i < 0 ? word : find_option(key)->choices[i].label;
++}
++
++const char *look_name(int look) { return options::k_look[look < 0 || look >= kLookCount ? 0 : look].label; }
++
++const char *look_word(int look) { return options::k_look[look < 0 || look >= kLookCount ? 0 : look].word; }
++
+ namespace {
+ // keys.ini text with its `name` line set to `line` (other lines untouched; the line is added at the end when missing). When the name
+ // stands on several lines the last one is replaced, because the reader lets a later line win.
+@@ -157,19 +177,10 @@ std::string with_line(const std::string &file_text, const std::string &name, con
+ 
+ }  // namespace
+ 
+-std::string with_look(const std::string &file_text, int look) { return with_line(file_text, "look", std::string("look = ") + look_word(look)); }
+-
+-std::string with_scale(const std::string &file_text, int scale) { return with_line(file_text, "scale", "scale = " + std::to_string(scale)); }
+-
+-const char *sharp_2d_word(int sharp) {
+-    static const char *const kWords[] = {"soft", "sharp", "sharpest"};
+-    return kWords[sharp >= 0 && sharp <= 2 ? sharp : 1];
+-}
+-
+-std::string with_sharp_2d(const std::string &file_text, int sharp) { return with_line(file_text, "sharp2d", std::string("sharp_2d = ") + sharp_2d_word(sharp)); }
++const char *sharp_2d_word(int sharp) { return options::k_sharp_2d[sharp >= 0 && sharp <= 2 ? sharp : 1].word; }
+ 
+-std::string with_headroom(const std::string &text, int db) {
+-    return with_line(text, "mixheadroomdb", "mix_headroom_db = " + std::to_string(db));
++std::string with_option(const std::string &file_text, const std::string &key, const std::string &word) {
++    return with_line(file_text, squash(key), key + " = " + word);
+ }
+ 
+ bool is_reserved(int input) {
+@@ -304,36 +315,26 @@ void parse(const std::string &text, Config &config, std::vector<std::string> &pr
+             else config.mouse_deadzone = v / 100.0;
+             continue;
+         }
+-        if (name == "look") {
+-            const std::string v = squash(value);
+-            int found = -1;
+-            for (int i = 0; i < kLookCount; ++i)
+-                if (v == squash(look_word(i)) || v == std::to_string(i)) found = i;
+-            if (found < 0) bad("look is sharp edges, sharp, crisp, crisp edges, soft or soft edges, ignored");
+-            else config.look = found;
+-            continue;
+-        }
+-        if (name == "scale") {
+-            const std::string v = squash(value);
+-            if (v == "1" || v == "2" || v == "3" || v == "4") config.scale = v[0] - '0';
+-            else bad("scale is 1, 2, 3 or 4, ignored");
+-            continue;
+-        }
+-        if (name == "mixheadroomdb") {
+-            int found = -1;
+-            for (int db = 0; db <= 12; db += 3)
+-                if (value == std::to_string(db)) found = db;
+-            if (found < 0) bad("mix_headroom_db expects 0, 3, 6, 9 or 12, ignored");
+-            else config.headroom_db = found;
+-            continue;
+-        }
+-        if (name == "sharp2d") {
+-            const std::string v = squash(value);
+-            int found = -1;
+-            for (int i = 0; i < 3; ++i)
+-                if (v == squash(sharp_2d_word(i)) || v == std::to_string(i)) found = i;
+-            if (found < 0) bad("sharp_2d is soft, sharp or sharpest, ignored");
+-            else config.sharp_2d = found;
++        if (const options::Option *option = find_option(name)) {
++            const std::string key = option->key;
++            int found = option_index(key, value);
++            // the picture look and the text filter were numbers once
++            if (found < 0 && (key == "look" || key == "sharp_2d") && value.size() == 1 && value[0] >= '0' && value[0] < '0' + option->count) found = value[0] - '0';
++            int w = 0, h = 0;
++            char tail = 0;
++            const bool size = option->size && std::sscanf(value.c_str(), "%4dx%4d%c", &w, &h, &tail) == 2;
++            if (found < 0 && !size) {
++                std::string words;
++                for (int i = 0; i < option->count; ++i) words += std::string(i ? ", " : "") + option->choices[i].word;
++                bad(key + " is one of " + words + "; ignored");
++                continue;
++            }
++            const std::string word = found < 0 ? value : option->choices[found].word;
++            config.saved[key] = word;
++            if (key == "look") config.look = found;
++            if (key == "sharp_2d") config.sharp_2d = found;
++            if (key == "mix_headroom_db") config.headroom_db = std::atoi(word.c_str());
++            if (key == "scale") config.scale = word == "auto" ? 2 : std::max(1, std::atoi(word.c_str()));
+             continue;
+         }
+         if (name == "pace") {
+@@ -394,6 +395,21 @@ std::string list(const Config &c, int action) {
+ 
+ }  // namespace
+ 
++namespace {
++std::string options_text() {
++    std::string t;
++    for (const options::Option &o : options::kAll) {
++        if (std::string(o.key) == "look") continue;  // has its own lines above
++        t += std::string("#   ") + o.key + " = [" + o.normal + "]";
++        // the button list has no short words: its swaps are made in the menu
++        for (int i = 0; i < o.count && o.place != options::Place::keys; ++i)
++            if (std::string(o.choices[i].word) != o.normal) t += std::string(", ") + o.choices[i].word;
++        t += "\n";
++    }
++    return t;
++}
++}  // namespace
++
+ std::string default_file_text() {
+     const Config c = defaults();
+     std::string t =
+@@ -431,13 +447,9 @@ std::string default_file_text() {
+         "#   soft          a smooth blend, like an old TV\n"
+         "#   soft_edges    soft, and the jagged stairs along edges are smoothed\n"
+         "look = " + std::string(look_word(kDefaultLook)) + "\n"
+-        "\n# The inner resolution: 1, 2, 3 or 4 times the console's (sharper, and more work for the graphics chip). Used when the game\n"
+-        "# starts; the quick menu (F1) writes it here. The environment variable PS2_SCALE, when it is set, wins over this line.\n"
+-        "# scale = 1\n"
+-        "\n# Text, icons and menus drawn at the console's own size, when the inner resolution is above 1: soft (plain bilinear, as\n"
+-        "# before), sharp (the default: each texel keeps its colour, its edges stay smooth) or sharpest. Used when the game starts;\n"
+-        "# the quick menu (F1) writes it here. PS2_SHARP_2D (0, 1, 2), when it is set, wins over this line.\n"
+-        "# sharp_2d = sharp\n"
++        "\n# The other settings. The start window, the quick menu (F1) and RecompLauncher all save them here, one line each. A setting\n"
++        "# without a line has the first value in brackets. A choice on the command line counts for that start only.\n"
++        + options_text() +
+         "\n# The picture pace, for a game that runs too fast because it moves on once per picture: 30 holds it to one new picture every\n"
+         "# second TV refresh, as a real PS2 shows it (20: every third). 60 or off turns it off, also for a game the program paces by\n"
+         "# itself. Used when the game starts. PS2_PACE, when it is set, wins over this line. When the log's last [pace] line says the game\n"
+@@ -446,6 +458,31 @@ std::string default_file_text() {
+     return t;
+ }
+ 
++bool has_keys(const std::string &file_text) {
++    std::size_t pos = 0;
++    while (pos < file_text.size()) {
++        std::size_t end = file_text.find('\n', pos);
++        if (end == std::string::npos) end = file_text.size();
++        const std::string line = trim(file_text.substr(pos, end - pos));
++        pos = end + 1;
++        const std::size_t eq = line.find('=');
++        if (eq == std::string::npos || line[0] == '#' || line[0] == ';') continue;
++        const std::string name = squash(line.substr(0, eq));
++        for (int a = 0; a < kChangeableCount; ++a)
++            if (name == squash(kInfo[a].name)) return true;
++    }
++    return false;
++}
++
++std::string complete_file_text(const std::string &file_text) {
++    Config config = defaults();
++    std::vector<std::string> problems;
++    parse(file_text, config, problems);
++    std::string out = default_file_text();
++    for (const auto &[key, word] : config.saved) out = with_option(out, key, word);
++    return config.pad.assignment == PadButtons{}.assignment ? out : config.pad.save(out);
++}
++
+ std::string card_text(const Config &c) {
+     std::string t = "The game window must be in front.\n\n";
+     const auto line = [&](const std::string &label, const std::string &keys) { t += label + ":  " + keys + "\n"; };
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -4,6 +4,7 @@
+ // controller, the key file the player can edit (keys.ini), and the key card (the quick menu's Keys entry) made from what is in force.
+ 
+ #include <array>
++#include <map>
+ #include <string>
+ #include <vector>
+ 
+@@ -50,6 +51,7 @@ struct Config {
+     int scale = 0;             // the inner resolution (1 to 4 times the console's) used at the next start, 0 when the file has no 'scale' line
+     int headroom_db = 0;
+     int sharp_2d = -1;         // how upscaled 2D art is filtered (0 soft, 1 sharp, 2 sharpest) at the next start, -1 when the file has no line
++    std::map<std::string, std::string> saved;  // the options of option_list.hpp found in the file: key to word
+     std::string pace;          // the picture pace ('30', '60', 'off', ...; ps2/pace.hpp) used at the next start, "" when the file has no 'pace' line
+ };
+ 
+@@ -58,13 +60,17 @@ constexpr int kLookCount = 6;
+ constexpr int kDefaultLook = 5;
+ const char *look_name(int look);           // "Soft + smooth edges", for the title and the key card
+ const char *look_word(int look);           // the word written in keys.ini
+-// keys.ini text with its 'look' line set to `look` (other lines untouched; the line is added at the end when missing)
+-std::string with_look(const std::string &file_text, int look);
+-// the same for the 'scale' line (the quick menu's resolution, used when the game starts the next time)
+-std::string with_scale(const std::string &file_text, int scale);
+-// the same for the 'sharp_2d' line (the quick menu's 2D art filter, used when the game starts the next time)
+-std::string with_headroom(const std::string &text, int db);
+-std::string with_sharp_2d(const std::string &file_text, int sharp);
++// One line of option_list.hpp in keys.ini (other lines untouched; the line is added at the end when missing). The start window and
++// RecompLauncher write the same lines.
++std::string with_option(const std::string &file_text, const std::string &key, const std::string &word);
++// The place of a value in the option's list, -1 when it is not there (a window size of the player's own)
++int option_index(const std::string &key, const std::string &word);
++// The value that counts: the saved word, else the option's normal one
++std::string option_word(const Config &config, const std::string &key);
++std::string option_label(const std::string &key, const std::string &word);  // for the player: "Wide race camera (fit window)"
++// Puts keys.ini right when a launcher made the file: it then holds settings and no keys, and a player could not edit the keys by hand
++bool has_keys(const std::string &file_text);
++std::string complete_file_text(const std::string &file_text);
+ const char *sharp_2d_word(int sharp);  // "soft", "sharp", "sharpest"
+ 
+ const char *action_name(int action);  // the word used in keys.ini
+--- a/host/main.cpp
++++ b/host/main.cpp
+@@ -741,6 +741,10 @@ int main(int argc, char **argv) {
+         argc = wide_argc;
+         argv = utf8_argv.data();
+     }
++#endif
++#ifdef PS2_WINDOW
++    // the settings before the start: no disc, no game, only keys.ini
++    if (argc == 3 && std::string(argv[1]) == "--settings") return settings_window(argv[2]);
+ #endif
+     // A game packed into this very file (tools/ps2_disc_toolkit bundle) starts with no program: the disc comes from
+     // the file itself and the saves go beside it. Any option after the name still works (--frames, --window, ...).
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -1,7 +1,9 @@
+ #include "quickmenu.hpp"
++#include "option_list.hpp"
+ 
+ #include <algorithm>
+ #include <cstring>
++#include <iterator>
+ 
+ namespace quickmenu {
+ namespace {
+@@ -107,11 +109,24 @@ constexpr const char *kFont[95] = {
+     "..... ..... .#... #.#.# ...#. ..... ..... .....",  // ~
+ };
+ 
+-constexpr int kEntries = 12;
+-constexpr Command kCommands[kEntries] = {Command::resume,   Command::save,       Command::load, Command::look,        Command::scale,
+-                                         Command::sharp_2d, Command::reset_picture, Command::fullscreen, Command::headroom, Command::keys, Command::change_keys, Command::quit};
+-// the program's key for the same thing, shown dim at the right end of the entry
+-constexpr const char *kKeys[kEntries] = {"F1", "F5", "F8", "F2", "", "", "", "F11", "", "", "", ""};
++struct Entry {
++    Command command;
++    const char *key;  // the program's key for the same thing, shown dim at the right end of the entry
++};
++constexpr Entry kInGame[] = {{Command::resume, "F1"}, {Command::save, "F5"}, {Command::load, "F8"}, {Command::camera, ""}, {Command::look, "F2"},
++                             {Command::scale, ""}, {Command::sharp_2d, ""}, {Command::reset_picture, ""}, {Command::fullscreen, "F11"},
++                             {Command::headroom, ""}, {Command::more, ""}, {Command::keys, ""}, {Command::change_keys, ""}, {Command::quit, ""}};
++constexpr Entry kBeforeStart[] = {{Command::resume, ""}, {Command::camera, ""}, {Command::look, ""}, {Command::scale, ""}, {Command::sharp_2d, ""},
++                                  {Command::reset_picture, ""}, {Command::fullscreen, ""}, {Command::headroom, ""}, {Command::more, ""},
++                                  {Command::change_keys, ""}, {Command::quit, ""}};
++struct Entries {
++    const Entry *list;
++    int count;
++};
++Entries entries(bool before_start) {
++    if (before_start) return {kBeforeStart, static_cast<int>(std::size(kBeforeStart))};
++    return {kInGame, static_cast<int>(std::size(kInGame))};
++}
+ constexpr int kVisibleRows = 11;  // lines of the keys page shown at once; the page scrolls
+ constexpr int kKeysPageChars = 58;
+ 
+@@ -140,35 +155,48 @@ struct Canvas {
+     }
+ };
+ 
+-std::string entry_text(int i, const Values &v, bool quit_armed, bool confirm_picture) {
+-    switch (kCommands[i]) {
+-    case Command::resume: return "Resume";
++// The labels come from the same list as the start window's and RecompLauncher's
++const char *label(const char *key) {
++    for (const options::Option &o : options::kAll)
++        if (!std::strcmp(o.key, key)) return o.label;
++    return key;
++}
++
++std::string row(const char *name, const std::string &value) { return std::string(name) + ":  < " + value + " >"; }
++
++std::string entry_text(Command c, const Values &v, bool before_start, bool quit_armed, bool confirm_picture) {
++    switch (c) {
++    case Command::resume: return before_start ? "Play" : "Resume";
+     case Command::save: return "Quick save";
+     case Command::load: return "Quick load";
+-    case Command::look: return "Picture look:  < " + v.look + " >";
+-    case Command::scale: {
+-        return "Internal scale:  < " + std::to_string(v.scale_next) + "x >" +
+-               (v.scale_next != v.scale_now ? " on resume" : "");
+-    }
++    case Command::camera: return row(label("camera_distance"), v.camera);
++    case Command::look: return row(label("look"), v.look);
++    case Command::scale:
++        return row(label("scale"), v.scale) + (before_start ? "" : v.scale_waits ? "  at the next start" : v.scale_changed ? "  on resume" : "");
+     case Command::sharp_2d: {
+-        static const char *const kNames[] = {"soft", "sharp", "sharpest"};
+-        const auto name = [](int n) { return kNames[n >= 0 && n <= 2 ? n : 1]; };
+-        if (v.sharp_locked) return std::string("Text and menus: ") + name(v.sharp_now) + " (set by PS2_SHARP_2D)";
+-        return std::string("Text and menus:  < ") + name(v.sharp_next) + " >" + (v.sharp_next != v.sharp_now ? "  at the next start" : "");
++        const auto name = [](int n) { return options::k_sharp_2d[n >= 0 && n <= 2 ? n : 1].label; };
++        if (v.sharp_locked) return std::string(label("sharp_2d")) + ": " + name(v.sharp_now) + " (set at launch)";
++        return row(label("sharp_2d"), name(v.sharp_next)) + (!before_start && v.sharp_next != v.sharp_now ? "  at the next start" : "");
+     }
+     case Command::reset_picture: return confirm_picture ? "Reset filters?  Enter / Cross again" : "Reset picture filters";
+-    case Command::fullscreen: return std::string("Full screen: ") + (v.fullscreen ? "on" : "off");
+-    case Command::headroom: return "Mix headroom:  < " + std::to_string(v.headroom_db) + " dB >";
++    case Command::fullscreen: return row(label("display"), options::k_display[v.fullscreen ? 1 : 0].label);
++    case Command::headroom:
++        for (const options::Choice &choice : options::k_mix_headroom_db)
++            if (choice.word == std::to_string(v.headroom_db)) return row(label("mix_headroom_db"), choice.label);
++        return row(label("mix_headroom_db"), std::to_string(v.headroom_db));
++    case Command::more: return "More settings";
+     case Command::keys: return "Show keys";
+     case Command::change_keys: return "Change keys";
+-    case Command::quit: return quit_armed ? "Really quit?  Enter / Cross again" : "Quit the game";
++    case Command::quit:
++        if (before_start) return "Close";
++        return quit_armed ? "Really quit?  Enter / Cross again" : "Quit the game";
+     default: return "";
+     }
+ }
+ 
+ }  // namespace
+ 
+-int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : kEntries; }
++int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : page_ == Page::more ? more_rows_ + 1 : entries(before_start_).count; }
+ 
+ void Menu::fit() {
+     const int shown = std::min(key_rows_, kVisibleRows);
+@@ -180,6 +208,11 @@ void Menu::fit() {
+ }
+ 
+ bool Menu::back() {
++    if (page_ == Page::more) {
++        page_ = Page::main;
++        selected_ = main_selected_;
++        return true;
++    }
+     if (page_ != Page::keys) return false;
+     if (pad_page_) {
+         if (first_ >= 0) {
+@@ -198,8 +231,9 @@ bool Menu::back() {
+     return true;
+ }
+ 
+-void Menu::open() {
++void Menu::open(bool before_start) {
+     open_ = true;
++    before_start_ = before_start;
+     pad_page_ = false;
+     finish_swap();
+     quit_armed_ = false;
+@@ -246,7 +280,18 @@ Command Menu::choose() {
+         back();
+         return Command::none;
+     }
+-    const Command c = kCommands[selected_];
++    if (page_ == Page::more) {
++        if (selected_ < more_rows_) return Command::option;
++        back();
++        return Command::none;
++    }
++    const Command c = entries(before_start_).list[selected_].command;
++    if (c == Command::more) {
++        main_selected_ = selected_;
++        page_ = Page::more;
++        selected_ = 0;
++        return Command::none;
++    }
+     if (c == Command::change_keys) {
+         main_selected_ = selected_;
+         page_ = Page::keys;
+@@ -260,7 +305,7 @@ Command Menu::choose() {
+         defaults_armed_ = !defaults_armed_;
+         return defaults_armed_ ? Command::none : c;
+     }
+-    if (c != Command::quit) return c;
++    if (c != Command::quit || before_start_) return c;
+     if (quit_armed_) return c;
+     quit_armed_ = true;  // asks once
+     return Command::none;
+@@ -268,8 +313,9 @@ Command Menu::choose() {
+ 
+ Command Menu::side() const {
+     if (page_ == Page::keys) return Command::none;
+-    const Command c = kCommands[selected_];
+-    return c == Command::look || c == Command::scale || c == Command::sharp_2d || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
++    if (page_ == Page::more) return selected_ < more_rows_ ? Command::option : Command::none;
++    const Command c = entries(before_start_).list[selected_].command;
++    return c == Command::camera || c == Command::look || c == Command::scale || c == Command::sharp_2d || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
+ }
+ 
+ bool Menu::select_at(int x, int y) {
+@@ -283,7 +329,7 @@ bool Menu::select_at(int x, int y) {
+         selected_ = now;
+         return true;
+     }
+-    if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + kEntries * entry_h_) return false;
++    if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + count() * entry_h_) return false;
+     const int now = (y - entry_y_) / entry_h_;
+     if (now != selected_) quit_armed_ = defaults_armed_ = false;
+     selected_ = now;
+@@ -362,11 +408,17 @@ void Menu::draw(int window_width, int window_height, const Values &values, Pictu
+         draw_keys(window_width, window_height, values, out);
+         return;
+     }
+-    static const std::string kTitleText = "Quick menu - the game waits", kHint = "Enter / Cross: OK     F1 / Esc / Circle: back";
+-    std::string lines[kEntries];
++    const bool more = page_ == Page::more;
++    more_rows_ = static_cast<int>(values.more_rows.size());
++    const std::string kTitleText = more ? (before_start_ ? "More settings" : "More settings - used at the next start") : before_start_ ? "Settings before the start" : "Quick menu - the game waits";
++    const std::string kHint = more || before_start_ ? "Left / right: change     Esc / Circle: back" : "Enter / Cross: OK     F1 / Esc / Circle: back";
++    const Entries shown = entries(before_start_);
++    const int kEntries = count();
++    std::vector<std::string> lines(static_cast<std::size_t>(kEntries));
+     std::size_t chars = std::max(kTitleText.size(), kHint.size());
+     for (int i = 0; i < kEntries; ++i) {
+-        lines[i] = entry_text(i, values, quit_armed_, defaults_armed_);
++        if (more) lines[i] = i < more_rows_ ? row(values.more_rows[i].label.c_str(), values.more_rows[i].keys) : "Back";
++        else lines[i] = entry_text(shown.list[i].command, values, before_start_, quit_armed_, defaults_armed_);
+         chars = std::max(chars, lines[i].size() + 5);  // room for the dim key at the right end
+     }
+     // everything in font pixels first; one font pixel is `s` window pixels, as big as fits in about 80 % of the window
+@@ -398,7 +450,7 @@ void Menu::draw(int window_width, int window_height, const Values &values, Pictu
+         const bool lit = i == selected_;
+         if (lit) c.fill(pad * s, y, out.width - 2 * pad * s, bar_h * s, kBar);
+         c.text((pad + bar_pad) * s, y + 3 * s, s, lines[i], lit ? kBarText : kText);
+-        const std::string key = kKeys[i];
++        const std::string key = more ? "" : shown.list[i].key;
+         c.text(out.width - (pad + bar_pad) * s - static_cast<int>(key.size()) * 6 * s + s, y + 3 * s, s, key, lit ? kBarDim : kDim);
+         y += bar_h * s;
+     }
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -13,7 +13,9 @@
+ namespace quickmenu {
+ 
+ enum class Command {
+-    none, resume, save, load, look, scale, sharp_2d, reset_picture, fullscreen, headroom, keys, quit,
++    none, resume, save, load, camera, look, scale, sharp_2d, reset_picture, fullscreen, headroom, keys, quit,
++    more,          // the main menu's entry that opens the page of settings for the next start
++    option,        // that page: another value for the highlighted setting (option_row())
+     change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
+     key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
+     pad_swap, pad_defaults,
+@@ -23,9 +25,9 @@ enum class Command {
+ // What the entries show; the window fills it in before each drawing.
+ struct Values {
+     std::string look;       // "Sharp + smooth edges"
+-    int scale_now = 1;      // the inner resolution the game runs at
+-    int scale_next = 1;     // the one written in keys.ini for the next start
+-    bool scale_locked = false;  // PS2_SCALE is set: keys.ini does not count
++    std::string scale, camera;  // values as the option list words them
++    bool scale_waits = false;   // counts from the next start
++    bool scale_changed = false; // counts when the menu closes
+     int sharp_now = 1, sharp_next = 1;  // the 2D art filter (0 soft, 1 sharp, 2 sharpest): this run's, and keys.ini's for the next start
+     bool sharp_locked = false;  // PS2_SHARP_2D is set
+     int headroom_db = 0;
+@@ -35,6 +37,7 @@ struct Values {
+         std::string label, keys;
+     };
+     std::vector<KeyRow> key_rows;
++    std::vector<KeyRow> more_rows;  // the settings for the next start: label and value
+     std::string key_note;
+ };
+ 
+@@ -47,7 +50,8 @@ struct Picture {
+ class Menu {
+ public:
+     bool is_open() const { return open_; }
+-    void open();
++    void open(bool before_start = false);      // before_start: no game runs yet, the first entry starts it
++    bool before_start() const { return before_start_; }
+     void close() { open_ = false; }
+     void move(int delta);                      // up (-1) and down (+1), round at the ends
+     Command choose();                          // Enter, Cross, a click: what the highlighted entry does (Quit asks once: the first time it only arms itself)
+@@ -56,6 +60,8 @@ public:
+     bool select_at(int x, int y);
+     // --- the keys page (Change keys): the same panel, one line per button ---
+     bool on_keys_page() const { return page_ == Page::keys; }
++    void set_more_rows(int count) { more_rows_ = count; }
++    int option_row() const { return page_ == Page::more && selected_ < more_rows_ ? selected_ : -1; }
+     bool on_pad_page() const { return on_keys_page() && pad_page_; }
+     int pad_first() const { return first_; }
+     int pad_second() const { return selected_; }
+@@ -73,7 +79,9 @@ private:
+     bool open_ = false;
+     int selected_ = 0;
+     bool quit_armed_ = false;  // Quit was chosen once; the next Enter ends the game, anything else takes it back
+-    enum class Page { main, keys } page_ = Page::main;
++    enum class Page { main, more, keys } page_ = Page::main;
++    bool before_start_ = false;
++    int more_rows_ = 0;
+     int main_selected_ = 0;    // the main page's highlight while the keys page is shown
+     int key_rows_ = 0, top_ = 0;  // keys page: number of lines, first line shown
+     int keys_shown_ = 0;       // lines the last drawing showed
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -4,6 +4,7 @@
+ #include "stick_map.hpp"
+ 
+ #include "ps2/wide.hpp"
++#include "option_list.hpp"
+ #include "ps2/system.hpp"
+ 
+ #ifdef _WIN32
+@@ -145,6 +146,10 @@ int g_last_dx = 0, g_last_dy = -1;  // the last direction the walk keys gave, fo
+ // change). The choice sits in keys.ini ('look = ...'); PS2_LOOK=0..5 or a look word overrides it for a run and is not written.
+ int g_look = keymap::kDefaultLook;
+ bool g_look_forced = false;
++// The other settings of keys.ini that a launch option can override for one run, which then does not change the saved one
++bool g_camera_forced = false, g_headroom_forced = false, g_pad_forced = false;
++bool g_settings_play = false;   // there: Play was chosen
++bool g_settings_only = false;  // ps2run --settings: the menu before the start, no game
+ 
+ // The title shows the speed; for a few seconds after F5, F8 or F9 a message is put in front of it.
+ std::string g_speed_title = "ps2-native-recomp";
+@@ -175,8 +180,8 @@ int g_stick_step[2] = {};  // the left stick moving the highlight: -1 up, 1 down
+ // The inner resolution (PS2_SCALE): the one of this run, and the one keys.ini holds for the next start (the menu changes that one).
+ int g_scale_now = 1, g_scale_next = 1;
+ AutoScale g_auto_scale;
+-bool g_scale_transient = false;
+-int g_menu_scale = 0;
++bool g_scale_transient = false;  // Auto Scale went down to 1x by itself: not the player's choice
++std::string g_menu_scale_word;     // the resolution chosen in the open menu, applied when it closes
+ bool g_scale_locked = false;  // PS2_SCALE was set before the start: keys.ini does not count
+ // The filter of upscaled 2D art (PS2_SHARP_2D: 0 soft, 1 sharp, 2 sharpest), the same way: this run's and keys.ini's for the next start.
+ int g_sharp_now = 1, g_sharp_next = 1;
+@@ -189,6 +194,7 @@ bool g_overlay_on = false;  // g_menu_picture is laid over the game's picture (t
+ std::uint64_t g_script_extra = 0;  // the pad script's clock goes on while the menu is open (the game's frames stand still)
+ 
+ void refresh_title() {
++    if (g_settings_only) return;  // that window keeps its name
+     std::string title = g_speed_title;
+     if (!g_notice_text.empty()) title = g_notice_text + "   |   " + title;
+     if (!g_game_title.empty()) title = g_game_title + "   |   " + title;
+@@ -528,6 +534,12 @@ void apply_mouse_mode() {
+     g_mouse_vx = g_mouse_vy = 0.0;
+ }
+ 
++void apply_camera(const std::string &word) {
++    const int step = keymap::option_index("camera_distance", word);
++    static_assert(std::size(ps2::chase::steps) == std::size(options::k_camera_distance));
++    ps2::chase::factor.store(ps2::chase::steps[step < 0 ? 0 : step], std::memory_order_relaxed);
++}
++
+ void remember_keys_time() {
+     std::error_code error;
+     const auto t = std::filesystem::last_write_time(ps2::os::path(g_keys_path), error);
+@@ -552,13 +564,24 @@ void load_keys() {
+     } else {
+         std::fprintf(stderr, "[keys] cannot write %s: the default keys are used and cannot be changed\n", g_keys_path.c_str());
+     }
++    if (have && !keymap::has_keys(text)) {
++        // made by the start window or RecompLauncher, which only write settings: add the keys and the explanations
++        text = keymap::complete_file_text(text);
++        if (std::FILE *out = ps2::os::open(g_keys_path, "wb")) {
++            std::fwrite(text.data(), 1, text.size(), out);
++            std::fclose(out);
++        }
++    }
+     keymap::Config config = keymap::defaults();
+     std::vector<std::string> problems;
+     if (have) keymap::parse(text, config, problems);
++    if (g_headroom_forced) config.headroom_db = g_keys.headroom_db;
++    if (g_pad_forced) config.pad = g_keys.pad;
+     for (const std::string &p : problems) std::fprintf(stderr, "[keys] %s, %s\n", g_keys_path.c_str(), p.c_str());
+     g_keys = config;
+     ps2::mix::headroom_db.store(config.headroom_db, std::memory_order_relaxed);
+     if (!g_look_forced && config.look >= 0) g_look = config.look;
++    if (!g_camera_forced) apply_camera(keymap::option_word(config, "camera_distance"));
+     g_keys.look = g_look;
+     ps2::set_video_options(static_cast<std::uint32_t>(g_look));
+     remember_keys_time();
+@@ -907,6 +930,29 @@ void rewrite_keys_file(const std::function<std::string(const std::string &)> &ch
+     }
+ }
+ 
++// One setting of the option list into keys.ini, where the start window and RecompLauncher read it
++void save_option(const char *key, const std::string &word) {
++    g_keys.saved[key] = word;
++    rewrite_keys_file([&](const std::string &text) { return keymap::with_option(text, key, word); }, key);
++}
++
++// the next or previous word of a setting, round at the ends
++std::string option_step(const char *key, const std::string &word, int step) {
++    for (const options::Option &o : options::kAll)
++        if (!std::strcmp(o.key, key)) {
++            const int at = keymap::option_index(key, word);
++            return o.choices[at < 0 ? (step > 0 ? 0 : o.count - 1) : (at + step + o.count) % o.count].word;
++        }
++    return word;
++}
++
++// the settings that wait for the next start, in the order of the list
++const options::Option *later_option(int row) {
++    for (const options::Option &o : options::kAll)
++        if (o.place == options::Place::more && row-- == 0) return &o;
++    return nullptr;
++}
++
+ // F2: the next look (step -1: the one before, from the quick menu). The title says which one, and the choice goes into keys.ini (the
+ // other lines of the file stay as they are).
+ void cycle_look(int step = 1) {
+@@ -918,14 +964,48 @@ void cycle_look(int step = 1) {
+     refresh_title();
+     std::fprintf(stderr, "[video] picture look %d: %s\n", g_look, keymap::look_name(g_look));
+     if (g_look_forced) return;
+-    rewrite_keys_file([](const std::string &t) { return keymap::with_look(t, g_look); }, "look");
++    save_option("look", keymap::look_word(g_look));
++}
++
++// Launch options for this run. They win over keys.ini and are not written there.
++void read_launch_settings() {
++    if (const std::string word = ps2::os::env("PS2_LOOK"); !word.empty()) {
++        for (int i = 0; i < keymap::kLookCount; ++i)
++            if (word == keymap::look_word(i) || word == std::to_string(i)) g_look = i, g_look_forced = true;
++        if (!g_look_forced) std::fprintf(stderr, "[video] PS2_LOOK=%s is not crisp, crisp_edges, soft, soft_edges, sharp, sharp_edges or 0 to 5, ignored\n", word.c_str());
++    }
++    if (const std::string word = ps2::os::env("PS2_CAMERA_DISTANCE"); !word.empty()) {
++        g_camera_forced = true;
++        std::fprintf(stderr, "[video] chase camera %s (%.2f times the standard distance)\n", word.c_str(), ps2::chase::factor.load());
++    }
++    if (const int at = keymap::option_index("mix_headroom_db", ps2::os::env("PS2_MIX_HEADROOM")); at >= 0) {
++        g_headroom_forced = true;
++        g_keys.headroom_db = std::atoi(options::k_mix_headroom_db[at].word);
++    }
++    if (const std::string list = ps2::os::env("PS2_PAD_BUTTONS"); !list.empty()) g_pad_forced = g_keys.pad.parse(list);
+ }
+ 
+ // --- the quick menu ---
+ 
++bool shown_fullscreen() {
++    if (g_settings_only) return keymap::option_word(g_keys, "display") == "fullscreen";
++    return SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
++}
++
+ void toggle_fullscreen() {
+-    const bool full = SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
+-    SDL_SetWindowFullscreen(g_window, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
++    const bool full = shown_fullscreen();
++    if (!g_settings_only) SDL_SetWindowFullscreen(g_window, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
++    static const bool fixed = ps2::os::env("PS2_DISPLAY_FIXED") == "1";  // --fullscreen or --windowed was given for this start
++    if (!fixed) save_option("display", options::k_display[full ? 0 : 1].word);
++}
++
++// The resolution as the option list words it. Auto and Low Spec look like 2x and 1x from the inside, so the saved word tells them apart.
++std::string scale_word() {
++    const std::string kept = keymap::option_word(g_keys, "scale");
++    if (g_settings_only) return kept;
++    if (g_auto_scale.enabled || g_scale_transient) return "auto";
++    if (!g_scale_locked && g_scale_now == 1 && kept.rfind("low-spec", 0) == 0) return kept;
++    return std::to_string(g_scale_now);
+ }
+ 
+ void window_pixels(int &w, int &h) {
+@@ -934,6 +1014,11 @@ void window_pixels(int &w, int &h) {
+     else SDL_GetWindowSizeInPixels(g_window, &w, &h);
+ }
+ 
++bool scale_is_live(const std::string &word) {
++    const int at = keymap::option_index("scale", word);
++    return at >= 0 && options::k_scale[at].live;
++}
++
+ // Makes the panel (the menu, or the note after it) for the window's size and hands it to the one who draws (or takes it away).
+ void menu_paint(bool show_again = true) {
+     if (show_again) g_menu_redraw = true;
+@@ -947,17 +1032,23 @@ void menu_paint(bool show_again = true) {
+     int w = 0, h = 0;
+     window_pixels(w, h);
+     if (g_menu.is_open()) {
+-        g_scale_now = g_scale_next = static_cast<int>(ps2::video_scale());
++        if (!g_settings_only) g_scale_now = g_scale_next = static_cast<int>(ps2::video_scale());
+         quickmenu::Values v;
+         v.look = keymap::look_name(g_look);
+-        v.scale_now = g_scale_now;
+-        v.scale_next = g_menu_scale ? g_menu_scale : g_scale_next;
+-        v.scale_locked = false;
++        const std::string scale = g_menu_scale_word.empty() ? scale_word() : g_menu_scale_word;
++        v.scale = keymap::option_label("scale", scale);
++        v.scale_changed = !g_menu_scale_word.empty() && scale != scale_word();
++        v.scale_waits = v.scale_changed && !scale_is_live(scale);
++        int step = 0;
++        while (step + 1 < static_cast<int>(std::size(ps2::chase::steps)) && ps2::chase::factor.load() != ps2::chase::steps[step]) ++step;
++        v.camera = options::k_camera_distance[step].label;
++        for (int i = 0; const options::Option *o = later_option(i); ++i)
++            v.more_rows.push_back({o->label, keymap::option_label(o->key, keymap::option_word(g_keys, o->key))});
+         v.sharp_now = g_sharp_now;
+         v.sharp_next = g_sharp_next;
+         v.sharp_locked = g_sharp_locked;
+         v.headroom_db = g_keys.headroom_db;
+-    v.fullscreen = SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
++        v.fullscreen = shown_fullscreen();
+         if (g_menu.on_keys_page()) {
+             for (int a = 0; a < keymap::kChangeableCount; ++a) v.key_rows.push_back({keymap::action_label(a), keymap::keys_text(g_keys, a)});
+             if (g_menu.on_pad_page()) {
+@@ -1030,7 +1121,7 @@ void open_menu(const char *why) {
+     reload_keys_if_changed();
+     g_note_text.clear();
+     g_key_note.clear();
+-    g_menu.open();
++    g_menu.open(g_settings_only);
+     g_menu.set_key_rows(keymap::kChangeableCount);
+     g_menu_hold.store(true, std::memory_order_release);
+     g_menu_opened_ticks = SDL_GetTicks();
+@@ -1040,23 +1131,26 @@ void open_menu(const char *why) {
+         g_notice_text.clear();
+         refresh_title();
+     }
+-    std::fprintf(stderr, "[menu] the quick menu opens (%s) at frame %llu; the game waits\n", why, static_cast<unsigned long long>(ps2::frames_run()));
++    if (!g_settings_only) std::fprintf(stderr, "[menu] the quick menu opens (%s) at frame %llu; the game waits\n", why, static_cast<unsigned long long>(ps2::frames_run()));
+     menu_paint();
+ }
+ 
+ void close_menu(const char *why) {
+     if (!g_menu.is_open()) return;
+     // Apply just the final choice. Intermediate F1 values can each trigger a shader build.
+-    if (g_menu_scale) {
+-        g_auto_scale.enabled = false;
+-        g_scale_transient = g_menu_scale > 4;
+-        g_scale_now = g_scale_next = g_menu_scale;
+-        if (!g_scale_transient) g_keys.scale = g_menu_scale;
+-        g_menu_scale = 0;
+-        if (static_cast<int>(ps2::video_scale()) != g_scale_next)
+-            ps2::set_video_scale(static_cast<std::uint32_t>(g_scale_next));
+-        if (!g_scale_transient) rewrite_keys_file([](const std::string &t) { return keymap::with_scale(t, g_scale_next); }, "resolution");
+-        std::fprintf(stderr, "[menu] applied final resolution %dx\n", g_scale_next);
++    if (!g_menu_scale_word.empty()) {
++        const std::string word = g_menu_scale_word;
++        g_menu_scale_word.clear();
++        if (word != scale_word()) {
++            save_option("scale", word);
++            if (scale_is_live(word)) {
++                g_auto_scale.enabled = false;
++                g_scale_transient = false;
++                g_scale_now = g_scale_next = g_keys.scale = std::atoi(word.c_str());
++                if (static_cast<int>(ps2::video_scale()) != g_scale_next) ps2::set_video_scale(static_cast<std::uint32_t>(g_scale_next));
++            }
++            std::fprintf(stderr, "[menu] resolution %s%s\n", word.c_str(), scale_is_live(word) ? "" : " from the next start");
++        }
+     }
+     g_menu.close();
+     g_block_input[0] = g_block_input[1] = true;
+@@ -1144,8 +1238,12 @@ bool capture_event(const SDL_Event &e) {
+ void menu_command(quickmenu::Command c, int step) {
+     using quickmenu::Command;
+     switch (c) {
++    case Command::more:
+     case Command::none: menu_paint(); return;  // (Quit asked once: the entry shows the question)
+-    case Command::resume: close_menu("Resume"); return;
++    case Command::resume:
++        g_settings_play = true;
++        close_menu("Resume");
++        return;
+     case Command::save:
+         close_menu("Quick save");
+         g_note_wanted = true;  // the answer ("Saved") is shown over the picture
+@@ -1157,16 +1255,27 @@ void menu_command(quickmenu::Command c, int step) {
+         ps2::quick_request(ps2::QuickKey::load);
+         return;
+     case Command::look: cycle_look(step); break;
++    case Command::camera: {
++        const float now = ps2::chase::factor.load();
++        int at = 0;
++        while (at + 1 < static_cast<int>(std::size(ps2::chase::steps)) && now != ps2::chase::steps[at]) ++at;
++        const std::string word = option_step("camera_distance", options::k_camera_distance[at].word, step);
++        apply_camera(word);
++        if (!g_camera_forced) save_option("camera_distance", word);
++        break;
++    }
++    case Command::option:
++        if (const options::Option *o = later_option(g_menu.option_row())) save_option(o->key, option_step(o->key, keymap::option_word(g_keys, o->key), step));
++        break;
+     case Command::scale:
+-        {
+-            const int scales[] = {1, 2, 3, 4, 6, 8};
+-            const int current = g_menu_scale ? g_menu_scale : static_cast<int>(ps2::video_scale());
+-            int index = 0;
+-            while (index < 5 && scales[index] != current) ++index;
+-            g_menu_scale = scales[(index + step + 6) % 6];
++        g_menu_scale_word = option_step("scale", g_menu_scale_word.empty() ? scale_word() : g_menu_scale_word, step);
++        if (g_settings_only) {
++            save_option("scale", g_menu_scale_word);
++            g_menu_scale_word.clear();
++        } else {
++            set_notice("Resolution " + keymap::option_label("scale", g_menu_scale_word) + (scale_is_live(g_menu_scale_word) ? " on menu close" : " at the next start") +
++                       (g_scale_locked ? " (launch settings still apply next time)" : ""));
+         }
+-        set_notice("Resolution " + std::to_string(g_menu_scale) + "x on menu close" +
+-                   (g_scale_locked ? " (launch settings still apply next time)" : ""));
+         break;
+     case Command::sharp_2d:
+         if (g_sharp_locked) {
+@@ -1175,7 +1284,7 @@ void menu_command(quickmenu::Command c, int step) {
+         }
+         g_sharp_next = (g_sharp_next + step + 3) % 3;
+         g_keys.sharp_2d = g_sharp_next;
+-        rewrite_keys_file([](const std::string &t) { return keymap::with_sharp_2d(t, g_sharp_next); }, "2D art filter");
++        save_option("sharp_2d", keymap::sharp_2d_word(g_sharp_next));
+         set_notice(std::string("Text and menus: ") + keymap::sharp_2d_word(g_sharp_next) + (g_sharp_next == g_sharp_now ? "" : ", used when the game starts the next time"));
+         std::fprintf(stderr, "[menu] 2D art %s for the next start (this run: %s)\n", keymap::sharp_2d_word(g_sharp_next), keymap::sharp_2d_word(g_sharp_now));
+         break;
+@@ -1190,12 +1299,8 @@ void menu_command(quickmenu::Command c, int step) {
+             ps2::set_video_options(static_cast<std::uint32_t>(g_look));
+         }
+         if (!g_sharp_locked) g_keys.sharp_2d = g_sharp_next = 1;
+-        rewrite_keys_file([](const std::string &text) {
+-            std::string out = text;
+-            if (!g_look_forced) out = keymap::with_look(out, g_look);
+-            if (!g_sharp_locked) out = keymap::with_sharp_2d(out, g_sharp_next);
+-            return out;
+-        }, "picture filters");
++        if (!g_look_forced) save_option("look", keymap::look_word(g_look));
++        if (!g_sharp_locked) save_option("sharp_2d", keymap::sharp_2d_word(g_sharp_next));
+         set_notice(!g_sharp_locked && g_sharp_next != g_sharp_now
+                    ? "Filters reset. Text changes on restart" : "Picture filters reset");
+         break;
+@@ -1204,7 +1309,7 @@ void menu_command(quickmenu::Command c, int step) {
+     case Command::headroom:
+         g_keys.headroom_db = (g_keys.headroom_db + step * 3 + 15) % 15;
+         ps2::mix::headroom_db.store(g_keys.headroom_db, std::memory_order_relaxed);
+-        rewrite_keys_file([](const std::string &text) { return keymap::with_headroom(text, g_keys.headroom_db); }, "mix headroom");
++        if (!g_headroom_forced) save_option("mix_headroom_db", std::to_string(g_keys.headroom_db));
+         set_notice(g_keys.headroom_db ? "Quieter mix to protect loud peaks" : "Original mix volume");
+         break;
+     case Command::change_keys: g_key_note.clear(); break;  // (the menu has switched to its keys page)
+@@ -1220,7 +1325,7 @@ void menu_command(quickmenu::Command c, int step) {
+             pad = {};
+             g_key_note = "Gamepad buttons restored.";
+         }
+-        rewrite_keys_file([&](const std::string &text) { return pad.save(text); }, "gamepad layout");
++        if (!g_pad_forced) rewrite_keys_file([&](const std::string &text) { return pad.save(text); }, "gamepad layout");
+         break;
+     }
+     case Command::key_defaults: {
+@@ -1236,6 +1341,10 @@ void menu_command(quickmenu::Command c, int step) {
+         show_key_card("Keys in the quick menu");
+         break;
+     case Command::quit:
++        if (g_settings_only) {
++            close_menu("Close");
++            return;
++        }
+         std::fprintf(stderr, "[menu] Quit the game: the memory card is written, the game ends\n");
+         ps2::flush_memory_card();  // right away, as when the window is closed
+         ps2::halt("quit from the quick menu");
+@@ -1315,17 +1424,17 @@ bool menu_event(const SDL_Event &e) {
+             break;
+         // the program's keys keep working; those that need the game running close the menu first
+         case SDL_SCANCODE_F2: if (!e.key.repeat) menu_command(Command::look, 1); break;
+-        case SDL_SCANCODE_F5: if (!e.key.repeat) menu_command(Command::save, 1); break;
+-        case SDL_SCANCODE_F8: if (!e.key.repeat) menu_command(Command::load, 1); break;
++        case SDL_SCANCODE_F5: if (!e.key.repeat && !g_settings_only) menu_command(Command::save, 1); break;
++        case SDL_SCANCODE_F8: if (!e.key.repeat && !g_settings_only) menu_command(Command::load, 1); break;
+         case SDL_SCANCODE_F9:
+-            if (!e.key.repeat) {
++            if (!e.key.repeat && !g_settings_only) {
+                 close_menu("F9");
+                 ps2::quick_request(ps2::QuickKey::report);
+             }
+             break;
+         case SDL_SCANCODE_F11: if (!e.key.repeat) menu_command(Command::fullscreen, 1); break;
+         default:
+-            if (!e.key.repeat && is_help_key(k)) menu_command(Command::keys, 1);
++            if (!e.key.repeat && !g_settings_only && is_help_key(k)) menu_command(Command::keys, 1);
+             break;
+         }
+         return true;
+@@ -1759,8 +1868,8 @@ void show_speed() {
+     if (cur_scale != g_scale_now && g_scale_transient) {
+         g_scale_now = g_scale_next = cur_scale;
+     } else if (cur_scale != g_scale_now) {
+-        g_scale_now = g_scale_next = g_keys.scale = cur_scale;
+-        rewrite_keys_file([cur_scale](const std::string &t) { return keymap::with_scale(t, cur_scale); }, "resolution");
++        // The picture memory of a high scale was refused and the backend fell back. The saved choice stays for the next start.
++        g_scale_now = g_scale_next = cur_scale;
+     }
+     if (!start) {
+         start = now;
+@@ -2130,17 +2239,14 @@ bool open_window(bool fullscreen) {
+         wheel::load(ps2::os::path(g_keys_path).parent_path() / "wheel.ini");
+         wheel::scan();
+     }
+-    if (const std::string word = ps2::os::env("PS2_LOOK"); !word.empty()) {
+-        for (int i = 0; i < keymap::kLookCount; ++i)
+-            if (word == keymap::look_word(i) || word == std::to_string(i)) g_look = i, g_look_forced = true;
+-        if (!g_look_forced) std::fprintf(stderr, "[video] PS2_LOOK=%s is not crisp, crisp_edges, soft, soft_edges, sharp, sharp_edges or 0 to 5, ignored\n", word.c_str());
+-    }
++    read_launch_settings();
+     load_keys();
+     // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else 1. It is read
+     // when the graphics start (run_window, after this), so setting it here is in time.
+     g_scale_locked = !ps2::os::env("PS2_SCALE").empty();
+-    if (!g_scale_locked && g_keys.scale >= 1 && g_keys.scale <= 4) {
++    if (!g_scale_locked && g_keys.scale >= 1) {
+         ps2::os::set_env("PS2_SCALE", std::to_string(g_keys.scale));
++        if (keymap::option_word(g_keys, "scale") == "auto" && ps2::os::env("PS2_AUTO_SCALE").empty()) ps2::os::set_env("PS2_AUTO_SCALE", "1");
+         std::fprintf(stderr, "[video] resolution %dx from %s (scale = %d)\n", g_keys.scale, g_keys_path.c_str(), g_keys.scale);
+     }
+     // The picture pace (ps2/pace.hpp): the 'pace' line of keys.ini, unless PS2_PACE is set. The runtime reads it at boot, after this.
+@@ -2150,7 +2256,6 @@ bool open_window(bool fullscreen) {
+     }
+     const int requested_scale = std::atoi(ps2::os::env("PS2_SCALE").c_str());
+     g_scale_now = requested_scale == 6 || requested_scale == 8 ? requested_scale : std::clamp(requested_scale, 1, 4);
+-    if (g_scale_now > 4) g_scale_transient = true;
+     g_scale_next = g_scale_now;
+     g_auto_scale.enabled = g_scale_now == 2 && ps2::os::env("PS2_AUTO_SCALE") == "1";
+     if (g_auto_scale.enabled) std::fprintf(stderr, "[video] Auto scale starts at 2x\n");
+@@ -2260,6 +2365,55 @@ bool open_window(bool fullscreen) {
+     return true;
+ }
+ 
++// ps2run --settings KEYS.INI: the quick menu in a small window, before the game starts and without a disc. The same entries, the same file.
++// Returns 0 when the player chose Play and 10 when the window was closed.
++int settings_window(const std::string &keys_path) {
++    g_settings_only = true;
++    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
++        std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
++        return 1;
++    }
++    g_keys_path = keys_path;
++    load_keys();
++    g_sharp_now = g_sharp_next = g_keys.sharp_2d >= 0 ? g_keys.sharp_2d : 1;
++    const std::string title = ps2::os::env("PS2_WINDOW_TITLE");
++    g_window = SDL_CreateWindow(title.empty() ? "Settings" : title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 960, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
++    if (!g_window || !create_renderer()) {
++        std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
++        return 1;
++    }
++    for (int i = 0; i < SDL_NumJoysticks(); ++i)
++        if (SDL_IsGameController(i)) open_pad(i);
++    open_menu("before the start");
++    int shots = 0;
++    const std::string pictures = ps2::os::env("PS2_SETTINGS_SHOTS");  // a test aid: every drawn page into this folder
++    while (g_menu.is_open()) {
++        SDL_SetRenderDrawColor(g_renderer, 24, 27, 36, 255);
++        SDL_RenderClear(g_renderer);
++        draw_menu_sdl();
++        if (!pictures.empty()) {
++            int w = 0, h = 0;
++            SDL_GetRendererOutputSize(g_renderer, &w, &h);
++            if (SDL_Surface *shot = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888)) {
++                if (SDL_RenderReadPixels(g_renderer, nullptr, SDL_PIXELFORMAT_ARGB8888, shot->pixels, shot->pitch) == 0)
++                    SDL_SaveBMP(shot, (pictures + "/menu_" + std::to_string(shots++) + ".bmp").c_str());
++                SDL_FreeSurface(shot);
++            }
++        }
++        SDL_RenderPresent(g_renderer);
++        SDL_Event e;
++        if (!SDL_WaitEvent(&e)) break;
++        do {
++            if (e.type == SDL_QUIT) g_settings_play = false, close_menu("the window was closed");
++            else if (e.type == SDL_CONTROLLERDEVICEADDED) open_pad(e.cdevice.which);
++            else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) menu_paint();
++            else menu_event(e);
++        } while (g_menu.is_open() && SDL_PollEvent(&e));
++    }
++    SDL_Quit();
++    return g_settings_play ? 0 : 10;
++}
++
+ #ifdef __linux__
+ // A window run whose game stops (no new frame) used to stay silent: the owner closed the window, nothing answered, the compositor's
+ // "not responding" window killed the process, and the log ended without a word about where the threads were. This watches the frame
+--- a/host/window.hpp
++++ b/host/window.hpp
+@@ -1,9 +1,12 @@
+ #pragma once
+ 
+ #include <functional>
++#include <string>
+ 
+ bool open_window(bool fullscreen);
+ int run_window(const std::function<int()> &emulate);
++// the quick menu in a small window before the game starts; writes the given keys.ini (0 play, 10 closed)
++int settings_window(const std::string &keys_path);
+ // reads SDL's events, the keyboard and the game controllers into the console's two controller ports (once a frame in a window
+ // run); host/pad_test.cpp calls it without a window
+ void poll_input();
+--- a/recomp/codegen.cpp
++++ b/recomp/codegen.cpp
+@@ -713,6 +713,31 @@ private:
+         return (pc >= 12 && match(pc - 12)) || (pc >= 100 && match(pc - 100));
+     }
+ 
++    // The chase camera of R: Racing copies its offset from the car (metres
++    // behind and above, kept from the start of the race) and falls back to the
++    // offset's length when the road would cover the lens. Recognize those reads
++    // by their data flow, as above. 1: the copied offset ends at pc, 2: the
++    // length was loaded, 3: the second copy ended with its last word pair.
++    int chase_read(std::uint32_t pc) const {
++        auto match = [&](std::uint32_t start) {
++            auto word = [&](unsigned at) { return image_.word(start + at).value_or(0u); };
++            const unsigned cam = (word(0x18) >> 21) & 31;
++            auto is = [&](unsigned at, unsigned op, unsigned base, unsigned value, unsigned offset) {
++                return word(at) == (op << 26 | base << 21 | value << 16 | offset);
++            };
++            constexpr unsigned ld = 55, sd = 63, lwc1 = 49;
++            return is(0x00, ld, cam, 3, 0x278) && is(0x08, ld, cam, 2, 0x270) &&
++                   is(0x10, sd, cam, 3, 0x2f8) && is(0x18, sd, cam, 2, 0x2f0) &&
++                   is(0xb0, lwc1, cam, 0, 0x280) && is(0xd8, lwc1, cam, 1, 0x284) &&
++                   is(0xdc, ld, cam, 3, 0x270) && is(0xf8, ld, cam, 2, 0x278) &&
++                   word(0xf4) >> 26 == sd && word(0xfc) >> 26 == sd;
++        };
++        if (pc >= 0x18 && match(pc - 0x18)) return 1;
++        if (pc >= 0xb0 && match(pc - 0xb0)) return 2;
++        if (pc >= 0xfc && match(pc - 0xfc)) return 3;
++        return 0;
++    }
++
+     void simple(const Insn &i) {
+         const std::uint32_t rs = i.rs(), rt = i.rt(), rd = i.rd(), sa = i.sa();
+         const std::uint32_t fsf = (i.word >> 21) & 3u, ftf = (i.word >> 23) & 3u;
+@@ -824,8 +849,18 @@ private:
+         case Sb: line(std::format("st8({}, static_cast<std::uint8_t>({}));", address(i), w(rt))); break;
+         case Sh: line(std::format("st16({}, static_cast<std::uint16_t>({}));", address(i), w(rt))); break;
+         case Sw: line(std::format("st32({}, {});", address(i), w(rt))); break;
+-        case Sd: line(std::format("st64({}, {});", address(i), d(rt))); break;
+-        case Lwc1: line(std::format("{} = ld32({});", f(i.ft()), address(i))); break;
++        case Sd: {
++            line(std::format("st64({}, {});", address(i), d(rt)));
++            // the second copy stores its last word pair here, eight bytes in
++            if (const int read = relocatable_ ? 0 : chase_read(i.pc); read == 1 || read == 3)
++                line(std::format("if (ps2::chase::moved()) for (std::uint32_t at = {} - {}u, n = 0; n < 12; n += 4) st32(at + n, ps2::chase::scaled(ld32(at + n)));",
++                                 address(i), read == 3 ? 8 : 0));
++            break;
++        }
++        case Lwc1:
++            line(std::format("{} = ld32({});", f(i.ft()), address(i)));
++            if (!relocatable_ && chase_read(i.pc) == 2) line(std::format("{} = ps2::chase::scaled({});", f(i.ft()), f(i.ft())));
++            break;
+         case Swc1: line(std::format("st32({}, {});", address(i), f(i.ft()))); break;
+         case Lqc2:
+             if (i.ft()) line(std::format("ld128({} & ~15u, {});", address(i), vf(i.ft())));
+--- a/runtime/include/ps2/wide.hpp
++++ b/runtime/include/ps2/wide.hpp
+@@ -76,3 +76,33 @@ inline bool instruments(Vertex *out, const Vertex *in, int count, unsigned attr,
+     return true;
+ }
+ }  // namespace ps2::wide
++
++// How far the chase camera stands from the car. The generated code scales the
++// offset each time the game copies it, never the game's own value, so a
++// change shows at once, never adds up and is not part of a save state.
++namespace ps2::chase {
++constexpr float steps[] = {1.f, 1.35f, 1.7f};  // standard, farther, farthest
++
++inline float from_environment() {
++    const char *value = std::getenv("PS2_CAMERA_DISTANCE");
++    if (!value) return steps[0];
++    if (!std::strcmp(value, "farther")) return steps[1];
++    if (!std::strcmp(value, "farthest")) return steps[2];
++    const float number = static_cast<float>(std::atof(value));  // for comparisons: any factor from 1 to 3
++    return number > 1.f && number <= 3.f ? number : steps[0];
++}
++
++inline std::atomic<float> factor{from_environment()};
++
++inline bool moved() { return factor.load(std::memory_order_relaxed) != 1.f; }
++
++inline std::uint32_t scaled(std::uint32_t bits) {
++    const float by = factor.load(std::memory_order_relaxed);
++    if (by == 1.f) return bits;
++    float x;
++    std::memcpy(&x, &bits, sizeof(x));
++    x *= by;
++    std::memcpy(&bits, &x, sizeof(x));
++    return bits;
++}
++}  // namespace ps2::chase

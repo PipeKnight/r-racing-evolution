@@ -19,6 +19,7 @@ BACKEND_REVISION = "157e1781de61c1b338986a8f6350024838c048f1"
 RUNNER_REVISION = "setup-24"
 PREPARE_FIRST = "Run --prepare with this disc before using --direct."
 INSPECTOR = Path(__file__).with_name("Inspect-Disc.py")
+OPTIONS = runpy.run_path(str(Path(__file__).with_name("options.py")))
 
 
 def ensure_pthread_runtime(compiler, runner):
@@ -198,47 +199,19 @@ def launch(args, disc, backend, identity, slot):
                PS2_EE_CXX=str(compiler), PS2_EE_LIVE_REPEATED_INTERPRET="1")
     if not env.get("PS2_LANGUAGE"):
         env["PS2_LANGUAGE"] = "1"
-    if not args.Headless and args.VSync != "auto":
-        env["PS2_PRESENT_MODE"] = "fifo" if args.VSync == "on" else "immediate"
-    presentation = getattr(args, "Presentation", None)
-    if not args.Headless and presentation == "sdl":
-        env["PS2_SDL_RENDERER"] = "1"
-    elif presentation == "standard":
-        env.pop("PS2_SDL_RENDERER", None)
-    if args.RenderScale in ("low-spec", "low-spec-single"):
-        if args.RenderScale == "low-spec-single" and not args.Headless:
-            env["PS2_ONE_THREAD"] = "1"
-        env.update(PS2_AUTO_SCALE="0", PS2_SCALE="1", PS2_HW_CHECK_THREADS="0", PS2_NO_VU_THREAD="1",
-                   PS2_VU_LIVE_JOBS="1", PS2_EE_LIVE_JOBS="1")
-        if not (args.WindowSize or args.Fullscreen or args.Headless):
-            env["PS2_WINDOW_SIZE"] = "640x480"
-    elif args.RenderScale:
-        env["PS2_AUTO_SCALE"] = "1" if args.RenderScale == "auto" else "0"
-        env["PS2_SCALE"] = "2" if args.RenderScale == "auto" else args.RenderScale
-    if args.ControllerLayout:
-        env["PS2_PAD_PROFILE"] = args.ControllerLayout
-    if not args.Headless and presentation == "sdl" and getattr(args, "VSync", "auto") != "auto":
-        env["SDL_RENDER_VSYNC"] = "1" if args.VSync == "on" else "0"
-    if not args.Headless and args.RenderScale in ("3", "4", "6", "8"):
-        env.setdefault("PS2_TILE_THREAD", "1")
-        env.setdefault("PS2_GPU_SUBMIT_THREAD", "1")
-    if getattr(args, "RoadFilter", None):
-        env["PS2_ROAD_AF"] = "0" if args.RoadFilter == "off" else args.RoadFilter
-    if getattr(args, "MipFilter", None):
-        env["PS2_MIP_FILTER"] = args.MipFilter
-    if args.WindowSize:
-        env["PS2_WINDOW_SIZE"] = args.WindowSize
+    # The saved settings of keys.ini and this command line's own, as the runner's switches.
+    table = OPTIONS["load"]()
+    given, kept = OPTIONS["parse_given"](args.Options, table), OPTIONS["saved"](player, table)
+    switches, remove, arguments = OPTIONS["environment"](given, kept, args.Headless, env)
+    for name in remove:
+        env.pop(name, None)
+    env.update(switches)
 
     command = [str(runner), "--disc", disc.as_posix(), "--game-dir", str(player), "--no-record",
                "--pal" if identity["video"] == "PAL" else "--ntsc"]
     if not args.Headless:
         command.append("--window")
-    if args.Fullscreen:
-        command.append("--fullscreen")
-    if getattr(args, "WideCamera", False):
-        env["PS2_WIDE_CAMERA"] = "1"
-    if args.Widescreen or getattr(args, "WideCamera", False):
-        command.append("--widescreen")
+    command.extend(arguments)
     if not args.NoSave:
         command.extend(("--memcard", str(player / f"rre-{identity['serial'].lower()}.ps2")))
     if args.FrameLimit:
@@ -252,7 +225,7 @@ def launch(args, disc, backend, identity, slot):
     with stderr_path.open("wb") as errors, (logs / f"runner-{stamp}.stdout.log").open("wb") as output:
         status = subprocess.run(command, cwd=player, env=env, stdout=output, stderr=errors,
                                 creationflags=subprocess.CREATE_NO_WINDOW, check=False).returncode
-    report_video(stderr_path, args.RenderScale)
+    report_video(stderr_path, given.get("render-scale", kept.get("render-scale")))
     if status:
         print(f"The runner stopped with exit code {status}. See {stderr_path}.", file=sys.stderr)
         return 3
@@ -263,19 +236,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for path in ("Disc", "DataDirectory", "SetupDirectory"):
         parser.add_argument(f"-{path}", required=True, type=Path)
-    for flag in ("Fullscreen", "Widescreen", "WideCamera", "Headless", "NoSave"):
+    for flag in ("Headless", "NoSave"):
         parser.add_argument(f"-{flag}", action="store_true")
-    parser.add_argument("-WindowSize")
-    parser.add_argument("-VSync", type=str.lower, choices=("auto", "on", "off"), default="auto")
-    parser.add_argument("-Presentation", type=str.lower, choices=("standard", "sdl"))
-    parser.add_argument("-RoadFilter", choices=("off", "2", "4"))
-    parser.add_argument("-MipFilter", choices=("guest", "base", "blend"))
-    parser.add_argument("-RenderScale", choices=("1", "2", "3", "4", "6", "8", "auto", "low-spec", "low-spec-single"))
-    parser.add_argument("-ControllerLayout", choices=("classic", "racing-triggers", "wheel"))
+    parser.add_argument("-Options", default="", help="id=value;id=value, see options.json")
     parser.add_argument("-FrameLimit", type=int, default=0)
     args = parser.parse_args()
-    if args.WindowSize and not re.fullmatch(r"[0-9]{3,4}x[0-9]{3,4}", args.WindowSize):
-        parser.error("Use a window size such as 1920x1080.")
+    try:
+        OPTIONS["parse_given"](args.Options, OPTIONS["load"]())
+    except ValueError as error:
+        parser.error(str(error))
     if not 0 <= args.FrameLimit <= 100000:
         parser.error("Frame limit must be between 0 and 100000.")
 
