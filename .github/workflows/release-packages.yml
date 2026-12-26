@@ -63,6 +63,20 @@ jobs:
               throw "Checksum mismatch for $($asset.Name)."
             }
           }
+      - name: Test the update from the last release in the PowerShell that players have
+        shell: powershell
+        run: |
+          ./scripts/Test-WindowsUpdate.ps1 -BackendArchive build/ci/backend.zip
+          # The test has to see the fault that it is for: this commit changed a patch of v0.1.20.
+          $seen = ''
+          try {
+            ./scripts/Test-WindowsUpdate.ps1 -BackendArchive build/ci/backend.zip -Released v0.1.20 -Candidate 32b252647afaa026898bfffa5c94c8d99732c18e
+          } catch {
+            $seen = $_.Exception.Message
+          }
+          if ($seen -notlike 'Could not apply * to the pinned backend.') { throw "The faulty update was not refused as expected: $seen" }
+          Write-Host "The faulty update is refused: $seen"
+          exit 0
       - name: Upload Windows release files
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
