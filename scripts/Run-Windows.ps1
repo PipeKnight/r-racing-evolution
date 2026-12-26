@@ -25,7 +25,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $local = Join-Path $root 'local'
 $setup = if ($SetupDirectory) { [IO.Path]::GetFullPath($SetupDirectory) } else { Join-Path $local 'setup' }
 $backendRevision = '157e1781de61c1b338986a8f6350024838c048f1'
-$runnerRevision = 'setup-25'
+$runnerRevision = 'setup-26'
 $backend = Join-Path $setup "ps2-native-recomp-$backendRevision"
 $toolchain = Join-Path $setup 'portable'
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
@@ -210,7 +210,8 @@ try {
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-option-list.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-settings-camera.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-pad-layout.patch',
-        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-card-snapshot.patch')
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-card-snapshot.patch',
+        'ps2-native-recomp-zz-vu0-sums.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.
