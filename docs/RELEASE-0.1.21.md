@@ -29,8 +29,10 @@ Use your own PlayStation 2 disc image. Keep the existing data folder and saves w
 
 Automated runs on Linux used the American disc (SLUS-20721). With the standard camera, 230 pictures from Motegi, Monaco and Waterbridge are identical to the previous build. The farthest camera was checked in short drives on ten courses. Frame rates were not measured.
 
+On Linux, the full setup ran from the disc in an empty folder and as an update over v0.1.20. The memory card, keys and settings stayed as they were.
+
 The Windows start window was tested under Wine. The console window was also checked under Wine, with a stand-in for the game. The new settings have not been tried on a real Windows PC or a Mac. The controller change was tested with virtual controllers, not with a real one.
 
-[GitHub Actions](https://github.com/PipeKnight/r-racing-evolution/actions/workflows/release-packages.yml) builds the packages and tests their launchers on all three platforms. [SHA-256 checksums](https://github.com/PipeKnight/r-racing-evolution/releases/download/v0.1.21/SHA256SUMS) are included.
+[GitHub Actions](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52002305533) built the packages and tested their launchers on all three platforms. [SHA-256 checksums](https://github.com/PipeKnight/r-racing-evolution/releases/download/v0.1.21/SHA256SUMS) are included.
 
 On Apple Silicon, install the Xcode command line tools and Homebrew under `/opt/homebrew`, then run `brew install bash coreutils gnu-sed cmake ninja sdl2 pkgconf python`. The app uses ad hoc signing without Apple notarization.
