@@ -4,7 +4,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 
 [assembly: AssemblyTitle("R: Racing Evolution Recomp")]
 [assembly: AssemblyDescription("Portable launcher for R: Racing Evolution Recomp")]
@@ -28,6 +30,12 @@ internal static class RRacingRecomp
         "Use --version to print the launcher version.\n\n" +
         "Settings are saved in keys.ini in the data folder, where the F1 menu keeps them too.\n" +
         "On the command line they count for this start only:\n";
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetConsoleProcessList(uint[] list, uint size);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool FreeConsole();
 
     [STAThread]
     private static int Main(string[] args)
@@ -81,6 +89,11 @@ internal static class RRacingRecomp
             }
         }
 
+        // A launcher starts the finished game: no empty console window of our own beside it. One that somebody else
+        // uses, such as a terminal, stays. (Taken from our Wangan Midnight launcher.)
+        bool quiet = direct && GetConsoleProcessList(new uint[2], 2) < 2;
+        if (quiet) FreeConsole();
+
         data = Path.GetFullPath(String.IsNullOrEmpty(data)
             ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RRacingRecompData") : data);
         setup = Path.GetFullPath(String.IsNullOrEmpty(setup) ? Path.Combine(data, "cache", "setup") : setup);
@@ -116,7 +129,7 @@ internal static class RRacingRecomp
                 "-Disc", Path.GetFullPath(disc), "-DataDirectory", data, "-SetupDirectory", setup
             };
             prepared.AddRange(options);
-            return RunProcess(python, prepared, data);
+            return RunProcess(python, prepared, data, quiet);
         }
 
         var command = new List<string> {
@@ -131,17 +144,27 @@ internal static class RRacingRecomp
         return RunProcess(powershell, command, data) == 0 ? 0 : 3;
     }
 
-    private static int RunProcess(string program, List<string> command, string data)
+    private static int RunProcess(string program, List<string> command, string data, bool quiet = false)
     {
         var start = new ProcessStartInfo(program) {
             UseShellExecute = false,
             Arguments = String.Join(" ", command.ConvertAll(Quote)),
-            WorkingDirectory = data
+            WorkingDirectory = data,
+            CreateNoWindow = quiet, RedirectStandardOutput = quiet, RedirectStandardError = quiet
         };
         // Let Windows PowerShell construct its module path even when launched from PowerShell 7.
         start.EnvironmentVariables.Remove("PSModulePath");
         using (var process = Process.Start(start))
         {
+            if (quiet)
+            {
+                // Without a console the messages have to be passed on to whoever started this program.
+                var said = new[] {
+                    process.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput()),
+                    process.StandardError.BaseStream.CopyToAsync(Console.OpenStandardError())
+                };
+                try { Task.WaitAll(said); } catch (AggregateException) { }
+            }
             process.WaitForExit();
             return process.ExitCode;
         }
