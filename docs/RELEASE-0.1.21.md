@@ -23,6 +23,8 @@ Use your own PlayStation 2 disc image. Keep the existing data folder and saves w
 
 **Saving.** After a save, the memory card is now copied in small steps instead of all at once. This can remove a short hitch on slower computers.
 
+**Linux.** In v0.1.20, the first start from RecompLauncher after the setup could stop with "Linux tools are missing, outdated or damaged". This is fixed, and the update repairs an affected installation by itself.
+
 ## Checks and limitations
 
 Automated runs on Linux used the American disc (SLUS-20721). With the standard camera, 230 pictures from Motegi, Monaco and Waterbridge are identical to the previous build. The farthest camera was checked in short drives on ten courses. Frame rates were not measured.

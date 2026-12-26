@@ -21,7 +21,7 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)
 
-All settings of the F1 menu can be chosen before the start, and the camera behind the car can stand farther back. After a save, the memory card is copied in small steps instead of all at once, which can remove a short hitch on slower computers. A controller without a known layout, such as an 8BitDo pad in its D-input mode on Windows, now joins when you press a button on it. On Windows, no empty console window stays beside the game when RecompLauncher starts it. Setup runs once more after the update. RecompLauncher players should check their settings once, because earlier choices there are not carried over.
+All settings of the F1 menu can be chosen before the start, and the camera behind the car can stand farther back. After a save, the memory card is copied in small steps instead of all at once, which can remove a short hitch on slower computers. A controller without a known layout, such as an 8BitDo pad in its D-input mode on Windows, now joins when you press a button on it. On Windows, no empty console window stays beside the game when RecompLauncher starts it. On Linux, the first start from RecompLauncher after the setup no longer stops with a message about damaged tools. Setup runs once more after the update. RecompLauncher players should check their settings once, because earlier choices there are not carried over.
 
 ## Changes in v0.1.20
 
