@@ -17,6 +17,12 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
+## Changes in v0.1.21
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)
+
+All settings of the F1 menu can be chosen before the start, and the camera behind the car can stand farther back. After a save, the memory card is copied in small steps instead of all at once, which can remove a short hitch on slower computers. A controller without a known layout, such as an 8BitDo pad in its D-input mode on Windows, now joins when you press a button on it. On Windows, no empty console window stays beside the game when RecompLauncher starts it. Setup runs once more after the update. RecompLauncher players should check their settings once, because earlier choices there are not carried over.
+
 ## Changes in v0.1.20
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.20)
