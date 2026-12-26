@@ -38,7 +38,8 @@
       "--setup-dir",
       "{data}/cache/setup",
       "--direct"
-    ]
+    ],
+    "opens": "game"
   },
   "prepare": {
     "program": [

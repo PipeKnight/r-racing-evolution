@@ -44,6 +44,15 @@ class ListInStep(unittest.TestCase):
                     self.assertEqual(M["take_argument"](line + ["--no-save"], TABLE), (name, choice["word"], len(line)))
         self.assertEqual(set(settings) - set(OPTIONS), {"keyboard"})
 
+    def test_launcher_goes_straight_to_the_game(self):
+        start = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
+        self.assertEqual(start["opens"], "game")
+        # true only while a start with these arguments skips our own windows, on Windows and in AppRun
+        self.assertIn("--direct", start["args"])
+        self.assertIn("bool portable = !direct &&", (ROOT / "scripts" / "RRacingRecomp.cs").read_text(encoding="utf-8"))
+        apprun = (ROOT / "scripts" / "AppRun").read_text(encoding="utf-8")
+        self.assertIn("settings=ask\n[[ $# == 0 && -z ${RECOMPLAUNCHER:-} ]] || settings=skip", apprun)
+
     def test_menu_shows_every_option(self):
         """The hand-written half of the menu: an option on its first page needs an entry there."""
         menu = "".join(line[1:] for line in (ROOT / "patches" / (M["RUNNER_PATCH"].replace("z-option-list", "zz-settings-camera")))
