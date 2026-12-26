@@ -1,5 +1,15 @@
 # R: Racing Evolution Recomp
 
+## ps2nr SDK build
+
+Keep a local checkout of `PipeKnight/ps2nr` beside this repository or set
+`PIPEKNIGHT_PS2_SOURCE` to its path. Git and Python 3.10+ are required to export the SDK.
+Run `python scripts/ps2nr_sdk.py local/backend.zip` to create and check the archive for this game.
+The helper pins `6753caa7e348e86d3a47f1337602522bc476d17e` and verifies SHA-256. The SDK includes the game profile;
+skip the historical patch series. Original PS2 runtime by exoteric33 and contributors,
+adapted for this game by PipeKnight. Earlier release and gameplay notes refer to their
+respective builds.
+
 ## Settings before the start
 
 Every setting of the F1 menu can be chosen before the game runs. All of them are saved in one file, `keys.ini` in the data folder, so the start window, RecompLauncher and F1 always show the same choice.
@@ -179,7 +189,7 @@ Setup checks the cached libraries again after a failed repair, including empty f
 
 The reference disc is SLUS-20721 version 1.00. Other editions are unverified.
 
-This launcher builds a native executable from your own PlayStation 2 DVD image using [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). It keeps the original game data on your disc. No game code, assets or memory cards are distributed.
+This launcher builds a native executable from your own PlayStation 2 DVD image using [PipeKnight/ps2nr](https://github.com/PipeKnight/ps2nr). It keeps the original game data on your disc. No game code, assets or memory cards are distributed.
 
 See the [acceptance checklist](PLAN.md) for what has actually been tested. Identification checks SYSTEM.CNF, a PS2 executable and the game files. A recognized serial alone does not establish playability.
 
@@ -230,7 +240,7 @@ Classic is the default. The optional --controller-layout racing-triggers maps RT
 
 ## Build
 
-The [release workflow](.github/workflows/release-packages.yml) verifies the upstream archive and builds the Windows EXE, Easy Setup ZIP, Linux AppImage and tarball. Only the player's local setup step needs a disc.
+The [release workflow](.github/workflows/release-packages.yml) verifies the ps2nr SDK and builds the Windows EXE, Easy Setup ZIP, Linux AppImage and tarball. Only the player's local setup step needs a disc.
 
 ## Low Spec settings
 

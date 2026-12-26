@@ -20,7 +20,7 @@ internal static class RRacingRecomp
 {
     internal const string Version = "0.1.21";
     internal const string RunnerRevision = "setup-25";
-    private const string Backend = "ps2-native-recomp-157e1781de61c1b338986a8f6350024838c048f1.zip";
+    private const string Backend = "ps2-native-recomp-6753caa7e348e86d3a47f1337602522bc476d17e.zip";
     private const string Help =
         "R: Racing Evolution Recomp\n\n" +
         "RRacingRecomp.exe [--disc PATH] [--data-dir PATH] [--setup-dir PATH]\n" +
