@@ -209,7 +209,8 @@ try {
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-audio-pace.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-option-list.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-settings-camera.patch',
-        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-pad-layout.patch')
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-pad-layout.patch',
+        'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-card-snapshot.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.
