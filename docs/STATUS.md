@@ -11,6 +11,7 @@ Not released. The checks used the American disc (SLUS-20721) on Linux, with the 
 - [x] Source folders named after their patches, on Linux: setup over the folder of a v0.1.21 setup (540 s on a busy server), the old folder removed, other folders, links, memory card, keys and settings left as they were, two starts with `--direct`, a second setup of 2 s.
 - [x] The same on Windows: `scripts/Test-WindowsUpdate.ps1` passes in Windows PowerShell 5.1, and the EXE under Wine finds the new folder.
 - [x] The start window of the EXE under Wine opens the keys and gamepad page, and the game gets the list of layouts. The game was a stand-in window.
+- [x] The end of setup on Linux, with a game built before: when the preparation of the code caches runs out of time or is killed, setup ends with 0 and says so, the old folders go and the game starts. When it leaves no game, setup fails and keeps the old folders. A normal preparation ends with "Ready to play" (87 s; the last relink was left out, it is in the complete setups above). The same three endings of the Windows step in PowerShell 5.1.
 - [ ] Real controllers. The whole setup on a real Windows PC. The Mac package, which needs a build on GitHub.
 
 ## Release v0.1.21

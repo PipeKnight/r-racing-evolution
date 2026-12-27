@@ -157,16 +157,23 @@ try {
     $compiler = Join-Path $toolchain 'llvm-mingw/bin/clang++.exe'
     & (Join-Path $toolchain 'python/python.exe') -B -I (Join-Path $PSScriptRoot 'Run-PreparedWindows.py') --stage-runtime $compiler $runner
     if ($LASTEXITCODE) { throw 'Could not stage the Windows runner dependencies. Run setup again.' }
+    $readyMessage = 'progress 1.0 Ready to play'
     if (!$Direct) {
         $warmOptions = @('--disc', $discPath, '--runner', $runner, '--compiler', $compiler,
             '--cache', $runtime, '--serial', $identity.serial, '--version', $identity.version)
         if ($Mode -eq 'Prepare') { $warmOptions += '--progress' }
         & $python -B -I (Join-Path $PSScriptRoot 'Warm-Stage.py') @warmOptions
-        if ($LASTEXITCODE) { Write-Warning 'RRE warm-up did not finish. Live compilation remains available.' }
+        if ($LASTEXITCODE) {
+            $readyMessage = 'progress 1.0 Setup complete. Cache preparation failed. First launch will compile during play.'
+            Write-Warning 'RRE warm-up did not finish. Live compilation remains available.'
+            $global:LASTEXITCODE = 0
+        }
+        # The preparation can link the game once more. Killed at the wrong moment, it leaves none.
+        if (![IO.File]::Exists($runner)) { throw 'The game was not built completely. Run setup again.' }
         Remove-OldBackends $setup $backend
     }
     if ($Mode -eq 'Prepare') {
-        Write-Output 'progress 1.0 Ready to play'
+        Write-Output $readyMessage
         Write-Output $runner
         return
     }

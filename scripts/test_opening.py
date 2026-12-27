@@ -3,6 +3,8 @@
 import importlib.util
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -124,6 +126,14 @@ class OpeningCache(unittest.TestCase):
             stage.warm(self.args)
             run.assert_not_called()
         self.assertFalse(self.args.cache.exists())
+
+    def test_setup_hears_of_a_failed_preparation(self):
+        words = ["Warm-Stage.py", "--serial", self.args.serial, "--version", self.args.version]
+        for path in ("disc", "runner", "compiler", "cache"):
+            words += ["--" + path, str(self.args.cache)]
+        for failure, code in ((None, 0), (OSError("no space"), 1), (subprocess.TimeoutExpired("ps2run", 900), 1)):
+            with patch.object(stage, "warm", side_effect=failure), patch.object(sys, "argv", words), patch("sys.stderr"):
+                self.assertEqual(stage.main() or 0, code)
 
     def test_incomplete_run_never_marks_cache_ready(self):
         def incomplete(command, work, env, log):

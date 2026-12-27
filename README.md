@@ -27,6 +27,8 @@ More controllers get the right button layout by themselves. If the game does not
 
 Setup builds each version in a folder of its own and removes the ones of older versions when the new one is ready. Updates no longer pile up on the disk, and an update can no longer fail over the files of the version before. If the new build fails, the old files are still there. Your disc and saves are not in these folders.
 
+If setup cannot prepare the code caches, for example on a slow or busy PC, it still finishes and says so. The game then compiles during the first launch. Until now setup said "Ready to play" in that case, or stopped with an error if the preparation itself was closed.
+
 ## Changes in v0.1.21
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)
