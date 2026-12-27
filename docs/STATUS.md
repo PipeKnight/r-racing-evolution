@@ -5,6 +5,8 @@
 The checks used the American disc (SLUS-20721) on Linux, with the runner of a complete setup.
 
 - [x] The faster VU0 sums (`b5b1ac7`): `scripts/check_vu0_add.py` passes, and 54 pictures from power-on to the Monaco start are the same as in v0.1.21.
+- [x] The later VU0 flags (`4be5bcb`): `scripts/check_vu0_add.py` passes on the whole patch stack.
+- [ ] The game with these VU0 flags, a complete setup, the update over v0.1.21 with a saved game, own keys and a quick save, and pictures against v0.1.21: with the finished files.
 - [x] This game does not pause when controller 1 is lost, not even with port 1 empty for 300 frames: the lap time runs on. The starts set `PS2_PAD_EMPTY=0`, so the game never sees the port empty. With that, all 75 pictures of a race that loses the controller for a second are the same as in v0.1.21.
 - [x] The pad test of the final sources with native SDL2: 192 checks classic, 185 with the trigger layout, 22 for the wheel, 148 for the list of layouts, none failed. With the `sdl2-compat` of the setup's own tools, "game stops the motors" fails for the test's virtual controllers only.
 - [x] Two controllers of one model that only the list knows, connected in the same frame, join as players 1 and 2 in the running game.
@@ -16,6 +18,7 @@ The checks used the American disc (SLUS-20721) on Linux, with the runner of a co
 - [x] The game's own controller page and a try of every button in the menus and in a race. In the standard layout only the left stick steers, Cross and Square are throttle and brake, L2 and R2 change gear, Circle is the handbrake, R1 changes the view, L1 looks back, the D-pad changes the display at the lower left. In the menus only the D-pad moves. Triangle, Select, L3, R3 and the right stick do nothing in a race.
 - [x] The new default keys, pressed as real keys in the window: each gives the button it should. Esc (Start and Triangle together) pauses and goes on in a race and goes back one step in the Arcade, Options and Racing Life menus. An untouched `keys.ini` of v0.1.21 gets the new keys, one with a changed key stays byte for byte, and one line written by RecompLauncher before the first start counts together with the new keys.
 - [x] "F1: menu and quit" at the start, looked at in 1280x720 and 640x480: once, for five seconds, clear of the texts below it. Not with `PS2_START_HINT=0`.
+- [x] Sounds are not started again and again, as they were in the port of Tourist Trophy: 0 to 14 starts a second in 35 seconds of a race at Monaco, 17 to 43 in the five seconds before the start with spinning wheels, 0 to 4 in the menus. The game itself repeats sounds there every three pictures, never closer, and at full level.
 - [x] A slow second leaves its line in the log, with the graphics card and without one.
 - [ ] Driving with the new keys by hand.
 - [ ] The start without a usable graphics card on Windows with Microsoft's Basic Render Driver. Only Enthusia's runner with this patch was started there; the crash itself was not reproduced. Without a usable card, the preparation of the code caches took longer than its limit of 900 s on a busy server, before and after this change. Setup then says so and finishes.
