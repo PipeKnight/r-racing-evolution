@@ -29,6 +29,8 @@ Setup builds each version in a folder of its own and removes the ones of older v
 
 If setup cannot prepare the code caches, for example on a slow or busy PC, it still finishes and says so. The game then compiles during the first launch. Until now setup said "Ready to play" in that case, or stopped with an error if the preparation itself was closed.
 
+The game no longer picks a graphics card that is only simulated, such as Microsoft's Basic Render Driver. Another game with the same choice crashed there at the start, on a PC whose graphics chip has neither Direct3D 12 nor Vulkan. Now the processor draws the picture, and a note on the screen names the cause. That is usually too slow to play.
+
 ## Changes in v0.1.21
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)
@@ -202,6 +204,8 @@ Choose **Wheel and pedals** under Controller layout or launch with
 See the [calibration guide](docs/wheel.md) for separate USB pedals, shared axes and testing.
 
 ## Windows
+
+The game needs a graphics card with Direct3D 12 or Vulkan (Linux: Vulkan, macOS: Metal). Intel graphics of the 4th Core generation (2013, such as HD Graphics 4400) and older have neither on Windows. From the next version on, the game starts there too, but the processor has to draw the picture, and that is usually too slow to play.
 
 Use the portable EXE or the Easy Setup ZIP in RecompLauncher. First setup downloads build tools and compiles locally. Use a writable directory and keep it when updating.
 
