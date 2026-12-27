@@ -6,9 +6,11 @@ Not released. The checks used the American disc (SLUS-20721) on Linux, with the 
 
 - [x] The faster VU0 sums (`b5b1ac7`): `scripts/check_vu0_add.py` passes, and 54 pictures from power-on to the Monaco start are the same as in v0.1.21.
 - [x] This game does not pause when controller 1 is lost, not even with port 1 empty for 300 frames: the lap time runs on. The starts set `PS2_PAD_EMPTY=0`, so the game never sees the port empty. With that, all 75 pictures of a race that loses the controller for a second are the same as in v0.1.21.
-- [x] The update of the patched sources from v0.1.21, replayed with git.
+- [x] The pad test of the final sources with native SDL2: 174 checks classic, 167 with the trigger layout, 22 for the wheel, 146 for the list of layouts, none failed. With the `sdl2-compat` of the setup's own tools, "game stops the motors" fails for the test's virtual controllers only.
+- [x] Source folders named after their patches, on Linux: setup over the folder of a v0.1.21 setup (540 s on a busy server), the old folder removed, other folders, links, memory card, keys and settings left as they were, two starts with `--direct`, a second setup of 2 s.
+- [x] The same on Windows: `scripts/Test-WindowsUpdate.ps1` passes in Windows PowerShell 5.1, and the EXE under Wine finds the new folder.
 - [x] The start window of the EXE under Wine opens the keys and gamepad page, and the game gets the list of layouts. The game was a stand-in window.
-- [ ] Real controllers.
+- [ ] Real controllers. The whole setup on a real Windows PC. The Mac package, which needs a build on GitHub.
 
 ## Release v0.1.21
 
