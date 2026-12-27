@@ -104,7 +104,7 @@ try {
     $env:PS2_JOBS = [string]$Jobs
     & $environment -Quiet -Keep 'MSYSTEM', 'PS2_JOBS', 'PS2_GS', 'PS2_GPU_BACKEND', 'PS2_EE_LIVE_BG', 'PS2_LANGUAGE',
         'PS2_SCALE', 'PS2_ROAD_AF', 'PS2_MIP_FILTER', 'PS2_PREWARM_ULTRA', 'PS2_INTERP_RANGE', 'PS2_TILE_THREAD', 'PS2_GPU_SUBMIT_THREAD', 'PS2_GPU_LOW_POWER', 'PS2_PAD_PROFILE',
-        'PS2_WHEEL_FFB', 'PS2_WHEEL_FFB_INVERT',
+        'PS2_WHEEL_FFB', 'PS2_WHEEL_FFB_INVERT', 'PS2_START_HINT',
         'PS2_GS_NATIVE32', 'PS2_GS_NATIVE_TRIANGLES', 'PS2_GS_DECODE_SPRITE', 'PS2_GS_TILE_BOUNDS'
     $runnerDirectory = Join-Path $backend "build/native-$game"
     $runner = Join-Path $runnerDirectory 'ps2run.exe'
