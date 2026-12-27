@@ -17,6 +17,12 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
+## Changes in the next version
+
+Not released yet.
+
+A controller that comes back after an empty battery or a loose cable belongs to the same player as before. A message says whose controller is gone or back. The last line under **F1 → Change keys → Gamepad buttons**, Controllers, lets the players swap.
+
 ## Changes in v0.1.21
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)

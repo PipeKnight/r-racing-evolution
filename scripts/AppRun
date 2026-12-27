@@ -5,7 +5,7 @@ install=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 support="$install/support"
 version=$(<"$support/version.txt")
 revision=157e1781de61c1b338986a8f6350024838c048f1
-runner_revision=setup-26
+runner_revision=setup-27
 
 fail() { local code=$1; shift; printf '%s\n' "$*" >&2; exit "$code"; }
 progress() { printf 'progress %s %s\n' "$1" "$2"; }
@@ -137,6 +137,8 @@ mkdir -p -- "$data/logs"
 export PS2_EE_LIVE="$cache/ee" PS2_VU_LIVE="$cache/vu"
 export PS2_EE_LIVE_REPEATED_INTERPRET=1 PS2_LANGUAGE=${PS2_LANGUAGE:-1}
 export PS2_EE_CXX="${PS2_EE_CXX:-$CXX}" PS2_VU_CXX="${PS2_VU_CXX:-$CXX}"
+# This game does not pause when controller 1 is lost, so it need not see an empty port.
+export PS2_PAD_EMPTY="${PS2_PAD_EMPTY:-0}"
 export PS2_WINDOW_TITLE=${PS2_WINDOW_TITLE:-R: Racing Evolution}
 # The settings before the start: the F1 menu in a window of its own. "Window before the start" under
 # More settings skips it, here and in the game.

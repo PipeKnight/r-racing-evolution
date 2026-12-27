@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 BACKEND_REVISION = "157e1781de61c1b338986a8f6350024838c048f1"
-RUNNER_REVISION = "setup-26"
+RUNNER_REVISION = "setup-27"
 PREPARE_FIRST = "Run --prepare with this disc before using --direct."
 INSPECTOR = Path(__file__).with_name("Inspect-Disc.py")
 OPTIONS = runpy.run_path(str(Path(__file__).with_name("options.py")))
@@ -199,6 +199,8 @@ def launch(args, disc, backend, identity, slot):
                PS2_EE_CXX=str(compiler), PS2_EE_LIVE_REPEATED_INTERPRET="1")
     if not env.get("PS2_LANGUAGE"):
         env["PS2_LANGUAGE"] = "1"
+    # This game does not pause when controller 1 is lost, so it need not see an empty port.
+    env.setdefault("PS2_PAD_EMPTY", "0")
     # The saved settings of keys.ini and this command line's own, as the runner's switches.
     table = OPTIONS["load"]()
     given, kept = OPTIONS["parse_given"](args.Options, table), OPTIONS["saved"](player, table)
