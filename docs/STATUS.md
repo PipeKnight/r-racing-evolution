@@ -29,4 +29,4 @@ Published on 26 December 2026 from `7b39344`, built in [run 52002305533](https:/
 
 RecompLauncher counts four features since December 2026. v0.1.21 adds the last one, "Straight to Game" (`"opens": "game"`).
 
-- [ ] Read the score of v0.1.21 on the Developer Hub card once RecompLauncher has taken the version.
+- [x] The Developer Hub card on 27 December 2026 at 07:20: v0.1.21 with 4 of 4 Launcher Features, none missing.
