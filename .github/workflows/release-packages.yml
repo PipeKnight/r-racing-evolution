@@ -123,6 +123,7 @@ jobs:
         run: |
           python3 -B scripts/test_linux_tools.py
           python3 -B scripts/test_backend_name.py
+          python3 -B scripts/test_macos_package.py
       - name: Build and verify the AppImage and tarball
         shell: bash
         run: bash scripts/Package-Linux.sh build/ci/backend.zip build/ci/release build/ci/appimagetool build/ci/runtime-x86_64
