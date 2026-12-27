@@ -5,7 +5,8 @@ resort, and it crashed inside d3d10warp.dll while the draw programs were built, 
 a missing one, also when an API is asked for with PS2_GPU_BACKEND. The software renderer draws, and a note over the picture names the cause for 12 s.
 PS2_GPU_SOFTWARE_ADAPTER=1 or PS2_GPU_FALLBACK takes a software adapter again, for tests.
 
-From Enthusia Professional Racing Recomp (1cda224), with one more #include in host/window.cpp: the other games have it from
+From Enthusia Professional Racing Recomp (1cda224) in the form of Wangan Midnight Recomp (8f391f6), where the note goes after its 12 s,
+with one more #include in host/window.cpp: the other games have it from
 menu-scale.patch.
 
 --- a/host/quickmenu.cpp
@@ -45,14 +46,16 @@ menu-scale.patch.
  #include "../runtime/src/gs/gpu/overlay.hpp"  // the quick menu's panel in the WebGPU present pass
  #endif
  
-@@ -1638,6 +1639,30 @@ void show_notice() {
+@@ -1638,6 +1639,32 @@ void show_notice() {
          g_note_text.clear();
          if (!g_menu.is_open()) menu_paint(false);
      }
 +#ifdef PS2_GPU
 +    // No usable graphics card: say so for 12 s in all. Another note may stand in between; then this one comes back.
++    // Its last moment counts too, although the note is already cleared above: otherwise some time is always left and it never goes.
 +    static Uint32 card_shown = 0, card_seen = 0;
-+    if (card_shown < 12000 && ps2::gs::gpu::g_no_card.load() && g_window && !g_menu.is_open()) {
++    static bool card_up = false;
++    if (card_shown < 12000 && ps2::gs::gpu::g_no_card.load() && g_window) {
 +#if defined(_WIN32)
 +        static const std::string card_note = "No graphics card with Direct3D 12 or Vulkan could be used.\nThe processor draws the picture. That is usually too slow to play.";
 +#elif defined(__APPLE__)
@@ -61,14 +64,14 @@ menu-scale.patch.
 +        static const std::string card_note = "No graphics card with Vulkan could be used.\nThe processor draws the picture. That is usually too slow to play.";
 +#endif
 +        const Uint32 now = SDL_GetTicks();
-+        if (g_note_text == card_note) {
-+            card_shown += now - card_seen;
-+            card_seen = now;
-+        } else if (g_note_text.empty()) {
++        if (card_up) card_shown += now - card_seen;
++        card_seen = now;
++        card_up = g_note_text == card_note;
++        if (g_note_text.empty() && card_shown < 12000 && !g_menu.is_open()) {
 +            if (!card_shown) std::fprintf(stderr, "[window] the player is told that no graphics card could be used\n");
 +            g_note_text = card_note;
 +            g_note_until = now + 12000 - card_shown;
-+            card_seen = now;
++            card_up = true;
 +            menu_paint(false);
 +        }
 +    }
