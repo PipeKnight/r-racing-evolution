@@ -1,19 +1,24 @@
 # Status
 
-## Next version
+## Version 1.0.0
 
-Not released. The checks used the American disc (SLUS-20721) on Linux, with the runner of a complete setup.
+Planned for 31 December 2026. The checks used the American disc (SLUS-20721) on Linux, with the runner of a complete setup.
 
 - [x] The faster VU0 sums (`b5b1ac7`): `scripts/check_vu0_add.py` passes, and 54 pictures from power-on to the Monaco start are the same as in v0.1.21.
 - [x] This game does not pause when controller 1 is lost, not even with port 1 empty for 300 frames: the lap time runs on. The starts set `PS2_PAD_EMPTY=0`, so the game never sees the port empty. With that, all 75 pictures of a race that loses the controller for a second are the same as in v0.1.21.
-- [x] The pad test of the final sources with native SDL2: 174 checks classic, 167 with the trigger layout, 22 for the wheel, 148 for the list of layouts, none failed. With the `sdl2-compat` of the setup's own tools, "game stops the motors" fails for the test's virtual controllers only.
+- [x] The pad test of the final sources with native SDL2: 192 checks classic, 185 with the trigger layout, 22 for the wheel, 148 for the list of layouts, none failed. With the `sdl2-compat` of the setup's own tools, "game stops the motors" fails for the test's virtual controllers only.
 - [x] Two controllers of one model that only the list knows, connected in the same frame, join as players 1 and 2 in the running game.
 - [x] Source folders named after their patches, on Linux: setup over the folder of a v0.1.21 setup (540 s on a busy server), the old folder removed, other folders, links, memory card, keys and settings left as they were, two starts with `--direct`, a second setup of 2 s.
 - [x] The same on Windows: `scripts/Test-WindowsUpdate.ps1` passes in Windows PowerShell 5.1, and the EXE under Wine finds the new folder.
 - [x] The start window of the EXE under Wine opens the keys and gamepad page, and the game gets the list of layouts. The game was a stand-in window.
 - [x] The end of setup on Linux, with a game built before: when the preparation of the code caches runs out of time or is killed, setup ends with 0 and says so, the old folders go and the game starts. When it leaves no game, setup fails and keeps the old folders. A normal preparation ends with "Ready to play" (87 s; the last relink was left out, it is in the complete setups above). The same three endings of the Windows step in PowerShell 5.1.
 - [x] A computer without a usable graphics card, on Linux in a window: without any driver, with a software driver (lavapipe), with the same asked for by name, and with a controller connected at the same moment, the processor draws and the note names the cause. The seven pictures compared are the same as those of the older runner without a driver. The note goes after 12 s, with a picture every second for 40 s; when a controller's message comes in between, it returns for the rest of its time. `PS2_GPU_SOFTWARE_ADAPTER=1` takes the software driver again. With an NVIDIA card nothing changes: no note, seven of seven pictures the same.
-- [ ] The same on Windows with Microsoft's Basic Render Driver. Only Enthusia's runner with this patch was started there; the crash itself was not reproduced. Without a usable card, the preparation of the code caches took longer than its limit of 900 s on a busy server, before and after this change. Setup then says so and finishes.
+- [x] The game's own controller page and a try of every button in the menus and in a race. In the standard layout only the left stick steers, Cross and Square are throttle and brake, L2 and R2 change gear, Circle is the handbrake, R1 changes the view, L1 looks back, the D-pad changes the display at the lower left. In the menus only the D-pad moves. Triangle, Select, L3, R3 and the right stick do nothing in a race.
+- [x] The new default keys, pressed as real keys in the window: each gives the button it should. Esc (Start and Triangle together) pauses and goes on in a race and goes back one step in the Arcade, Options and Racing Life menus. An untouched `keys.ini` of v0.1.21 gets the new keys, one with a changed key stays byte for byte, and one line written by RecompLauncher before the first start counts together with the new keys.
+- [x] "F1: menu and quit" at the start, looked at in 1280x720 and 640x480: once, for five seconds, clear of the texts below it. Not with `PS2_START_HINT=0`.
+- [x] A slow second leaves its line in the log, with the graphics card and without one.
+- [ ] Driving with the new keys by hand.
+- [ ] The start without a usable graphics card on Windows with Microsoft's Basic Render Driver. Only Enthusia's runner with this patch was started there; the crash itself was not reproduced. Without a usable card, the preparation of the code caches took longer than its limit of 900 s on a busy server, before and after this change. Setup then says so and finishes.
 - [ ] Real controllers. The whole setup on a real Windows PC. The Mac package, which needs a build on GitHub.
 
 ## Release v0.1.21

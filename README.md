@@ -17,9 +17,15 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
-## Changes in the next version
+## Changes in v1.0.0
 
-Not released yet.
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.0) · [Release notes](docs/RELEASE-1.0.0.md)
+
+The keyboard has new default keys, made for driving. W A S D drive, and the brake is no longer on the mouse. The table is under [Controls and display](#controls-and-display). If you have changed keys, your `keys.ini` stays as it is. Otherwise the new keys replace the old ones at the next start.
+
+At the start the game says for five seconds how to leave it: **F1: menu and quit**.
+
+When the game is too slow, the log now says how busy the processor was and how long the game waited for the graphics card.
 
 A controller that comes back after an empty battery or a loose cable belongs to the same player as before. A message says whose controller is gone or back. The last line under **F1 → Change keys → Gamepad buttons**, Controllers, lets the players swap.
 
@@ -205,7 +211,7 @@ See the [calibration guide](docs/wheel.md) for separate USB pedals, shared axes 
 
 ## Windows
 
-The game needs a graphics card with Direct3D 12 or Vulkan (Linux: Vulkan, macOS: Metal). Intel graphics of the 4th Core generation (2013, such as HD Graphics 4400) and older have neither on Windows. From the next version on, the game starts there too, but the processor has to draw the picture, and that is usually too slow to play.
+The game needs a graphics card with Direct3D 12 or Vulkan (Linux: Vulkan, macOS: Metal). Intel graphics of the 4th Core generation (2013, such as HD Graphics 4400) and older have neither on Windows. The game starts there too, but the processor has to draw the picture, and that is usually too slow to play.
 
 Use the portable EXE or the Easy Setup ZIP in RecompLauncher. First setup downloads build tools and compiles locally. Use a writable directory and keep it when updating.
 
@@ -242,7 +248,21 @@ Use the launcher setting or pass `--vsync auto`, `--vsync on` or `--vsync off`. 
 
 ## Controls and display
 
-Classic is the default. The optional --controller-layout racing-triggers maps RT to Cross and LT to Square with analog pressure on compatible controllers. Both face buttons remain available. Game settings determine whether these actions control throttle and brakes. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
+| Keys | In a race | In the menus |
+| --- | --- | --- |
+| W, S | Throttle, brake | W chooses |
+| A, D | Steer | |
+| Arrow keys | The display at the lower left | Move |
+| Space | Handbrake | |
+| Q, E | Gear down, gear up | |
+| C | Change view | |
+| B | Look back | |
+| Enter | Throttle | Choose |
+| Esc | Pause and go on | Back |
+
+The keys fit the standard layout in the game's own controller menu. There only the left stick steers, and Cross is the throttle and also chooses in every menu. So the arrow keys do not drive. **F1 → Change keys** changes them.
+
+Classic is the default controller layout. The optional --controller-layout racing-triggers maps RT to Cross and LT to Square with analog pressure on compatible controllers. Both face buttons remain available. Game settings determine whether these actions control throttle and brakes. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
 
 ## Build
 
