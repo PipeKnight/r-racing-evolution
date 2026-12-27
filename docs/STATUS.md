@@ -7,7 +7,7 @@ Not released. The checks used the American disc (SLUS-20721) on Linux, with the 
 - [x] The faster VU0 sums (`b5b1ac7`): `scripts/check_vu0_add.py` passes, and 54 pictures from power-on to the Monaco start are the same as in v0.1.21.
 - [x] This game does not pause when controller 1 is lost, not even with port 1 empty for 300 frames: the lap time runs on. The starts set `PS2_PAD_EMPTY=0`, so the game never sees the port empty. With that, all 75 pictures of a race that loses the controller for a second are the same as in v0.1.21.
 - [x] The update of the patched sources from v0.1.21, replayed with git.
-- [x] The start window of the EXE under Wine opens the keys and gamepad page. The game was a stand-in window.
+- [x] The start window of the EXE under Wine opens the keys and gamepad page, and the game gets the list of layouts. The game was a stand-in window.
 - [ ] Real controllers.
 
 ## Release v0.1.21

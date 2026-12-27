@@ -183,7 +183,7 @@ internal static class RRacingRecomp
         args.Add(value);
     }
 
-    private static string InstallSupport(string data)
+    internal static string InstallSupport(string data)
     {
         Assembly assembly = typeof(RRacingRecomp).Assembly;
         // Resolve short Windows names before comparing the root with full resource paths.

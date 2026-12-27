@@ -201,6 +201,8 @@ def launch(args, disc, backend, identity, slot):
         env["PS2_LANGUAGE"] = "1"
     # This game does not pause when controller 1 is lost, so it need not see an empty port.
     env.setdefault("PS2_PAD_EMPTY", "0")
+    # button layouts of controllers that SDL does not know
+    env.setdefault("PS2_PAD_LIST", str(Path(__file__).resolve().parents[1] / "third_party/gamecontrollerdb/gamecontrollerdb.txt"))
     # The saved settings of keys.ini and this command line's own, as the runner's switches.
     table = OPTIONS["load"]()
     given, kept = OPTIONS["parse_given"](args.Options, table), OPTIONS["saved"](player, table)

@@ -139,6 +139,8 @@ export PS2_EE_LIVE_REPEATED_INTERPRET=1 PS2_LANGUAGE=${PS2_LANGUAGE:-1}
 export PS2_EE_CXX="${PS2_EE_CXX:-$CXX}" PS2_VU_CXX="${PS2_VU_CXX:-$CXX}"
 # This game does not pause when controller 1 is lost, so it need not see an empty port.
 export PS2_PAD_EMPTY="${PS2_PAD_EMPTY:-0}"
+# button layouts of controllers that SDL does not know
+export PS2_PAD_LIST="${PS2_PAD_LIST:-$support/third_party/gamecontrollerdb/gamecontrollerdb.txt}"
 export PS2_WINDOW_TITLE=${PS2_WINDOW_TITLE:-R: Racing Evolution}
 # The settings before the start: the F1 menu in a window of its own. "Window before the start" under
 # More settings skips it, here and in the game.

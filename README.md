@@ -23,6 +23,8 @@ Not released yet.
 
 A controller that comes back after an empty battery or a loose cable belongs to the same player as before. A message says whose controller is gone or back. The last line under **F1 → Change keys → Gamepad buttons**, Controllers, lets the players swap.
 
+More controllers get the right button layout by themselves. If the game does not know a model, it now asks the community's list before it uses the usual layout for the pad's shape.
+
 ## Changes in v0.1.21
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)
@@ -241,6 +243,10 @@ The [release workflow](.github/workflows/release-packages.yml) verifies the upst
 ## Low Spec settings
 
 See [Low Spec and single-core settings](docs/low-spec.md) for the two optional CPU profiles and a comparison procedure.
+
+## Controller layouts
+
+The button layouts of controllers that SDL does not know come from the community's [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
 
 ## Gamepad button swaps
 

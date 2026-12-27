@@ -289,6 +289,7 @@ internal sealed class StartWindow
             Arguments = "--settings \"" + KeysFile + "\""
         };
         start.EnvironmentVariables["PS2_WINDOW_TITLE"] = form.Text;
+        start.EnvironmentVariables["PS2_PAD_LIST"] = Path.Combine(RRacingRecomp.InstallSupport(data), "third_party", "gamecontrollerdb", "gamecontrollerdb.txt");
         form.Enabled = false;
         try
         {

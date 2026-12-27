@@ -45,7 +45,8 @@ class PatchListTests(unittest.TestCase):
     def test_every_start_sets_up_the_controllers(self):
         for name in "AppRun", "Run-Windows.ps1", "Run-PreparedWindows.py":
             text = (ROOT / "scripts" / name).read_text(encoding="utf-8-sig")
-            self.assertIn("PS2_PAD_EMPTY", text, name)
+            for setting in "PS2_PAD_EMPTY", "PS2_PAD_LIST":
+                self.assertIn(setting, text, name)
 
 
 if __name__ == "__main__":

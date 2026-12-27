@@ -212,7 +212,8 @@ try {
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-pad-layout.patch',
         'ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-card-snapshot.patch',
         'ps2-native-recomp-zz-vu0-sums.patch',
-        'ps2-native-recomp-zzz-pad-ports.patch')
+        'ps2-native-recomp-zzz-pad-ports.patch',
+        'ps2-native-recomp-zzzz-pad-list.patch')
 
     # Later patches edit lines added by earlier ones. Check the stack in reverse
     # on private copies, leaving the installed sources intact even on failure.
@@ -393,6 +394,8 @@ try {
     if (!$env:PS2_LANGUAGE) { $env:PS2_LANGUAGE = '1' }
     # This game does not pause when controller 1 is lost, so it need not see an empty port.
     if (!$env:PS2_PAD_EMPTY) { $env:PS2_PAD_EMPTY = '0' }
+    # button layouts of controllers that SDL does not know
+    if (!$env:PS2_PAD_LIST) { $env:PS2_PAD_LIST = Join-Path $root 'third_party/gamecontrollerdb/gamecontrollerdb.txt' }
     foreach ($name in $settings.remove) { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
     foreach ($entry in $settings.set.PSObject.Properties) { [Environment]::SetEnvironmentVariable($entry.Name, $entry.Value, 'Process') }
     $runnerArgs = @('--disc', $discUnix, '--game-dir', $player, '--no-record')
