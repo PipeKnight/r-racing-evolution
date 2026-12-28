@@ -28,7 +28,8 @@
   "start": {
     "program": [
       "RRacingRecomp-Windows-x64.exe",
-      "RRacingRecomp-Linux-x64.AppImage"
+      "RRacingRecomp-Linux-x64.AppImage",
+      "RRacingRecomp.app"
     ],
     "args": [
       "--disc",
@@ -44,7 +45,8 @@
   "prepare": {
     "program": [
       "RRacingRecomp-Windows-x64.exe",
-      "RRacingRecomp-Linux-x64.AppImage"
+      "RRacingRecomp-Linux-x64.AppImage",
+      "RRacingRecomp.app"
     ],
     "args": [
       "--prepare",
