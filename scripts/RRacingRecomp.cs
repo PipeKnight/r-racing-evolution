@@ -18,8 +18,8 @@ using System.Threading.Tasks;
 
 internal static class RRacingRecomp
 {
-    internal const string Version = "0.1.21";
-    internal const string RunnerRevision = "setup-25";
+    internal const string Version = "1.0.0";
+    internal const string RunnerRevision = "setup-29";
     private const string Backend = "ps2-native-recomp-ead305f033643cf9d3239cf90acc2fb676a5052e.zip";
     private const string Help =
         "R: Racing Evolution Recomp\n\n" +
@@ -183,7 +183,7 @@ internal static class RRacingRecomp
         args.Add(value);
     }
 
-    private static string InstallSupport(string data)
+    internal static string InstallSupport(string data)
     {
         Assembly assembly = typeof(RRacingRecomp).Assembly;
         // Resolve short Windows names before comparing the root with full resource paths.

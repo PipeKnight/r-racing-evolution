@@ -229,7 +229,7 @@ internal sealed class StartWindow
     {
         if (!Directory.Exists(setup)) return null;
         string newest = null;
-        foreach (string backend in Directory.GetDirectories(setup, "ps2-native-recomp-*"))
+        foreach (string backend in Directory.GetDirectories(setup, "ps2-native-recomp-ead305f033643cf9d3239cf90acc2fb676a5052e-ff031ab29dde"))
         {
             string build = Path.Combine(backend, "build");
             if (!Directory.Exists(build)) continue;
@@ -289,6 +289,7 @@ internal sealed class StartWindow
             Arguments = "--settings \"" + KeysFile + "\""
         };
         start.EnvironmentVariables["PS2_WINDOW_TITLE"] = form.Text;
+        start.EnvironmentVariables["PS2_PAD_LIST"] = Path.Combine(RRacingRecomp.InstallSupport(data), "third_party", "gamecontrollerdb", "gamecontrollerdb.txt");
         form.Enabled = false;
         try
         {

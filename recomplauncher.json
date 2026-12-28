@@ -607,11 +607,11 @@
             "key": "left_down"
           },
           {
-            "label": "Left stick Left",
+            "label": "Steer left (left stick)",
             "key": "left_left"
           },
           {
-            "label": "Left stick Right",
+            "label": "Steer right (left stick)",
             "key": "left_right"
           },
           {
@@ -631,35 +631,35 @@
             "key": "right_right"
           },
           {
-            "label": "Cross",
+            "label": "Cross (throttle, OK)",
             "key": "cross"
           },
           {
-            "label": "Circle",
+            "label": "Circle (handbrake)",
             "key": "circle"
           },
           {
-            "label": "Square",
+            "label": "Square (brake)",
             "key": "square"
           },
           {
-            "label": "Triangle",
+            "label": "Triangle (back)",
             "key": "triangle"
           },
           {
-            "label": "L1",
+            "label": "L1 (look back)",
             "key": "l1"
           },
           {
-            "label": "R1",
+            "label": "R1 (change view)",
             "key": "r1"
           },
           {
-            "label": "L2",
+            "label": "L2 (gear down)",
             "key": "l2"
           },
           {
-            "label": "R2",
+            "label": "R2 (gear up)",
             "key": "r2"
           },
           {
@@ -671,7 +671,7 @@
             "key": "r3"
           },
           {
-            "label": "Start",
+            "label": "Start (pause)",
             "key": "start"
           },
           {
@@ -705,28 +705,28 @@
         "dpad_down": "Down",
         "dpad_left": "Left",
         "dpad_right": "Right",
-        "left_up": "W",
-        "left_down": "S",
+        "left_up": "",
+        "left_down": "",
         "left_left": "A",
         "left_right": "D",
-        "right_up": "I",
-        "right_down": "K",
-        "right_left": "J",
-        "right_right": "L",
-        "cross": "Space, Enter, Keypad Enter",
-        "circle": "E, Middle Mouse",
-        "square": "Left Mouse",
-        "triangle": "Right Mouse",
-        "l1": "Left Shift, Mouse X2",
-        "r1": "F",
+        "right_up": "",
+        "right_down": "",
+        "right_left": "",
+        "right_right": "",
+        "cross": "W, Enter, Keypad Enter",
+        "circle": "Space",
+        "square": "S",
+        "triangle": "Backspace, Esc",
+        "l1": "B",
+        "r1": "C",
         "l2": "Q",
-        "r2": "R",
+        "r2": "E",
         "l3": "X",
-        "r3": "C",
-        "start": "Esc",
-        "select": "Tab, Backspace",
-        "roll": "Left Ctrl, Mouse X1",
-        "rage": "V"
+        "r3": "V",
+        "start": "Esc, P",
+        "select": "Tab",
+        "roll": "",
+        "rage": ""
       }
     }
   ],

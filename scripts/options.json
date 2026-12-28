@@ -164,12 +164,12 @@
     "help": "Up to three keys for each button of the PS2 controller.",
     "actions": [
       ["dpad_up", "D-pad Up", "Up"], ["dpad_down", "D-pad Down", "Down"], ["dpad_left", "D-pad Left", "Left"], ["dpad_right", "D-pad Right", "Right"],
-      ["left_up", "Left stick Up", "W"], ["left_down", "Left stick Down", "S"], ["left_left", "Left stick Left", "A"], ["left_right", "Left stick Right", "D"],
-      ["right_up", "Right stick Up", "I"], ["right_down", "Right stick Down", "K"], ["right_left", "Right stick Left", "J"], ["right_right", "Right stick Right", "L"],
-      ["cross", "Cross", "Space, Enter, Keypad Enter"], ["circle", "Circle", "E, Middle Mouse"], ["square", "Square", "Left Mouse"], ["triangle", "Triangle", "Right Mouse"],
-      ["l1", "L1", "Left Shift, Mouse X2"], ["r1", "R1", "F"], ["l2", "L2", "Q"], ["r2", "R2", "R"], ["l3", "L3", "X"], ["r3", "R3", "C"],
-      ["start", "Start", "Esc"], ["select", "Select", "Tab, Backspace"],
-      ["roll", "Mirror to right stick", "Left Ctrl, Mouse X1"], ["rage", "L3 + R3", "V"]
+      ["left_up", "Left stick Up", ""], ["left_down", "Left stick Down", ""], ["left_left", "Steer left (left stick)", "A"], ["left_right", "Steer right (left stick)", "D"],
+      ["right_up", "Right stick Up", ""], ["right_down", "Right stick Down", ""], ["right_left", "Right stick Left", ""], ["right_right", "Right stick Right", ""],
+      ["cross", "Cross (throttle, OK)", "W, Enter, Keypad Enter"], ["circle", "Circle (handbrake)", "Space"], ["square", "Square (brake)", "S"], ["triangle", "Triangle (back)", "Backspace, Esc"],
+      ["l1", "L1 (look back)", "B"], ["r1", "R1 (change view)", "C"], ["l2", "L2 (gear down)", "Q"], ["r2", "R2 (gear up)", "E"], ["l3", "L3", "X"], ["r3", "R3", "V"],
+      ["start", "Start (pause)", "Esc, P"], ["select", "Select", "Tab"],
+      ["roll", "Mirror to right stick", ""], ["rage", "L3 + R3", ""]
     ],
     "names": {
       "Return": "Enter", "Escape": "Esc", "Shift": "Left Shift", "Ctrl": "Left Ctrl", "Alt": "Left Alt",

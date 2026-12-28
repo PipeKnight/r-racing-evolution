@@ -183,7 +183,8 @@ def main():
         warm(parser.parse_args())
     except (OSError, UnicodeError, subprocess.SubprocessError) as error:
         print(f"RRE warm-up did not finish. Live compilation remains available. {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

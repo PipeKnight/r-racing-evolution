@@ -27,6 +27,7 @@ $stage = [IO.Directory]::CreateDirectory((Join-Path $output ('.rre-build-' + [Gu
 $candidate = Join-Path $stage $exeName
 $response = Join-Path $stage 'compile.rsp'
 $resources = [ordered]@{
+    'support/scripts/Backend.ps1' = (Join-Path $PSScriptRoot 'Backend.ps1')
     'support/scripts/VerifiedTools.ps1' = (Join-Path $PSScriptRoot 'VerifiedTools.ps1')
     'support/scripts/Run-Windows.ps1' = (Join-Path $PSScriptRoot 'Run-Windows.ps1')
     'support/scripts/Inspect-Disc.py' = (Join-Path $PSScriptRoot 'Inspect-Disc.py')
@@ -39,6 +40,9 @@ $resources = [ordered]@{
     "support/sources/$backend" = $archive
 }
 $resources['support/patches/LICENSE'] = Join-Path $root 'patches/LICENSE'
+foreach ($name in 'gamecontrollerdb.txt', 'LICENSE', 'COMMIT') {
+    $resources["support/third_party/gamecontrollerdb/$name"] = Join-Path $root "third_party/gamecontrollerdb/$name"
+}
 $options = @('/nologo', '/optimize+', '/target:exe', '/platform:x64', '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', "/out:`"$candidate`"", "/win32icon:`"$(Join-Path $root 'store-art/icon.ico')`"")
 foreach ($resource in $resources.GetEnumerator()) {
     $options += "/resource:`"$($resource.Value)`",$($resource.Key),private"

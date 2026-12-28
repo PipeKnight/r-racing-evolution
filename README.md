@@ -27,11 +27,31 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
+## Changes in v1.0.0
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.0) · [Release notes](docs/RELEASE-1.0.0.md)
+
+The keyboard has new default keys, made for driving. W A S D drive, and the brake is no longer on the mouse. The table is under [Controls and display](#controls-and-display). If you have changed keys, your `keys.ini` stays as it is. Otherwise the new keys replace the old ones at the next start.
+
+At the start the game says for five seconds how to leave it: **F1: menu and quit**.
+
+When the game is too slow, the log now says how busy the processor was and how long the game waited for the graphics card.
+
+A controller that comes back after an empty battery or a loose cable belongs to the same player as before. A message says whose controller is gone or back. The last line under **F1 → Change keys → Gamepad buttons**, Controllers, lets the players swap.
+
+More controllers get the right button layout by themselves. If the game does not know a model, it now asks the community's list before it uses the usual layout for the pad's shape.
+
+Setup builds each version in its own folder. Once it is ready, setup removes older SDK folders marked for this game. It leaves unmarked folders from previous releases alone. Updates no longer pile up on the disk, and an update can no longer fail over the files of the version before. If the new build fails, the old files are still there. Your disc and saves are not in these folders.
+
+If setup cannot prepare the code caches, for example on a slow or busy PC, it still finishes and says so. The game then compiles during the first launch. Until now setup said "Ready to play" in that case, or stopped with an error if the preparation itself was closed.
+
+The game no longer picks a graphics card that is only simulated, such as Microsoft's Basic Render Driver. Another game with the same choice crashed there at the start, on a PC whose graphics chip has neither Direct3D 12 nor Vulkan. Now the processor draws the picture, and a note on the screen names the cause. That is usually too slow to play.
+
 ## Changes in v0.1.21
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v0.1.21) · [Release notes](docs/RELEASE-0.1.21.md)
 
-All settings of the F1 menu can be chosen before the start, and the camera behind the car can stand farther back. After a save, the memory card is copied in small steps instead of all at once, which can remove a short hitch on slower computers. A controller without a known layout, such as an 8BitDo pad in its D-input mode on Windows, now joins when you press a button on it. On Windows, no empty console window stays beside the game when RecompLauncher starts it. Setup runs once more after the update. RecompLauncher players should check their settings once, because earlier choices there are not carried over.
+All settings of the F1 menu can be chosen before the start, and the camera behind the car can stand farther back. After a save, the memory card is copied in small steps instead of all at once, which can remove a short hitch on slower computers. A controller without a known layout, such as an 8BitDo pad in its D-input mode on Windows, now joins when you press a button on it. On Windows, no empty console window stays beside the game when RecompLauncher starts it. On Linux, the first start from RecompLauncher after the setup no longer stops with a message about damaged tools, and the setup works without binutils. Setup runs once more after the update. RecompLauncher players should check their settings once, because earlier choices there are not carried over.
 
 ## Changes in v0.1.20
 
@@ -201,6 +221,8 @@ See the [calibration guide](docs/wheel.md) for separate USB pedals, shared axes 
 
 ## Windows
 
+The game needs a graphics card with Direct3D 12 or Vulkan (Linux: Vulkan, macOS: Metal). Intel graphics of the 4th Core generation (2013, such as HD Graphics 4400) and older have neither on Windows. The game starts there too, but the processor has to draw the picture, and that is usually too slow to play.
+
 Use the portable EXE or the Easy Setup ZIP in RecompLauncher. First setup downloads build tools and compiles locally. Use a writable directory and keep it when updating.
 
 ```powershell
@@ -236,7 +258,21 @@ Use the launcher setting or pass `--vsync auto`, `--vsync on` or `--vsync off`. 
 
 ## Controls and display
 
-Classic is the default. The optional --controller-layout racing-triggers maps RT to Cross and LT to Square with analog pressure on compatible controllers. Both face buttons remain available. Game settings determine whether these actions control throttle and brakes. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
+| Keys | In a race | In the menus |
+| --- | --- | --- |
+| W, S | Throttle, brake | W chooses |
+| A, D | Steer | |
+| Arrow keys | The display at the lower left | Move |
+| Space | Handbrake | |
+| Q, E | Gear down, gear up | |
+| C | Change view | |
+| B | Look back | |
+| Enter | Throttle | Choose |
+| Esc | Pause and go on | Back |
+
+The keys fit the standard layout in the game's own controller menu. There only the left stick steers, and Cross is the throttle and also chooses in every menu. So the arrow keys do not drive. **F1 → Change keys** changes them.
+
+Classic is the default controller layout. The optional --controller-layout racing-triggers maps RT to Cross and LT to Square with analog pressure on compatible controllers. Both face buttons remain available. Game settings determine whether these actions control throttle and brakes. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
 
 ## Build
 
@@ -245,6 +281,10 @@ The [release workflow](.github/workflows/release-packages.yml) verifies the ps2n
 ## Low Spec settings
 
 See [Low Spec and single-core settings](docs/low-spec.md) for the two optional CPU profiles and a comparison procedure.
+
+## Controller layouts
+
+The button layouts of controllers that SDL does not know come from the community's [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the [zlib licence](third_party/gamecontrollerdb/LICENSE).
 
 ## Gamepad button swaps
 
@@ -257,5 +297,7 @@ The four face buttons, both shoulders and both stick clicks share one layout acr
 ### Windows setup recovery
 
 Setup checks the pinned backend archive before unpacking it in a temporary directory. If Windows tar fails, setup retries with .NET. A previously interrupted backend missing required files is moved aside as `incomplete-*` in the same setup folder once the replacement is ready. This recovery leaves your game image and saves in place.
+
+The source folder includes the ps2nr commit and the first twelve digits of the game SDK checksum. Linux and macOS also include the runner revision. Setup removes other folders with such a name once the new build is ready. Under a link it touches nothing.
 
 [RetroAchievements sign-in and race startup](docs/retroachievements.md)
