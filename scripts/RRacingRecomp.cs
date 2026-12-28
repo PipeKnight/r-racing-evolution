@@ -18,7 +18,7 @@ using System.Threading.Tasks;
 
 internal static class RRacingRecomp
 {
-    internal const string Version = "1.0.0";
+    internal const string Version = "1.0.1";
     internal const string RunnerRevision = "setup-29";
     private const string Backend = "ps2-native-recomp-66b45270e204a3ab83f134ead6c286b1915c12f9.zip";
     private const string Help =
