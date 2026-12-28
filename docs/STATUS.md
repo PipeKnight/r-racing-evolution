@@ -6,7 +6,14 @@ The checks used the American disc (SLUS-20721) on Linux, with the runner of a co
 
 - [x] The faster VU0 sums (`b5b1ac7`): `scripts/check_vu0_add.py` passes, and 54 pictures from power-on to the Monaco start are the same as in v0.1.21.
 - [x] The later VU0 flags (`4be5bcb`): `scripts/check_vu0_add.py` passes on the whole patch stack.
-- [ ] The game with these VU0 flags, a complete setup, the update over v0.1.21 with a saved game, own keys and a quick save, and pictures against v0.1.21: with the finished files.
+- [x] The finished files, built from `f96028c` in [run 52183254977](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52183254977), checked on 28 December 2026:
+  - All five checksums are right. The AppImage and the tarball hold the files of the commit, and the EXE in the ZIP is the single EXE.
+  - The EXE under Wine takes the real disc, refuses the disc of another game and a file that is no disc, and begins the setup. The game itself was a stand-in window there.
+  - A complete Linux setup in an empty folder (696 s on a busy server), two starts, and a second setup of 3 s.
+  - The update over the published v0.1.21 (586 s): saved game, changed keys, settings and quick save stay as they were, and the old build folder goes. The new version loads the saved game and the quick save.
+  - With the VU0 flags, all 226 pictures compared are the same as in v0.1.21: from power-on into a race at Monaco, and on the way through saving a game. The memory cards are the same too.
+  - 61 starts, one with each choice of each launcher setting and two with changed keys. The hint about F1, looked at in the window.
+- [x] Speed against v0.1.21: the same place in a race needs about the same number of processor instructions. On a server with other heavy work, some starts stay at about one picture a second to their end: 3 of 59 with v0.1.21, 1 of 60 with v1.0.0. This is an older fault. Its cause is not known.
 - [x] This game does not pause when controller 1 is lost, not even with port 1 empty for 300 frames: the lap time runs on. The starts set `PS2_PAD_EMPTY=0`, so the game never sees the port empty. With that, all 75 pictures of a race that loses the controller for a second are the same as in v0.1.21.
 - [x] The pad test of the final sources with native SDL2: 192 checks classic, 185 with the trigger layout, 22 for the wheel, 148 for the list of layouts, none failed. With the `sdl2-compat` of the setup's own tools, "game stops the motors" fails for the test's virtual controllers only.
 - [x] Two controllers of one model that only the list knows, connected in the same frame, join as players 1 and 2 in the running game.
@@ -22,7 +29,7 @@ The checks used the American disc (SLUS-20721) on Linux, with the runner of a co
 - [x] A slow second leaves its line in the log, with the graphics card and without one.
 - [ ] Driving with the new keys by hand.
 - [ ] The start without a usable graphics card on Windows with Microsoft's Basic Render Driver. Only Enthusia's runner with this patch was started there; the crash itself was not reproduced. Without a usable card, the preparation of the code caches took longer than its limit of 900 s on a busy server, before and after this change. Setup then says so and finishes.
-- [ ] Real controllers. The whole setup on a real Windows PC. The Mac package, which needs a build on GitHub.
+- [ ] Real controllers. The whole setup on a real Windows PC. The game on a Mac: its package is built and passes the checks on GitHub.
 
 ## Release v0.1.21
 
