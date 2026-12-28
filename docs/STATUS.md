@@ -1,5 +1,12 @@
 # Status
 
+## Next version
+
+- [x] Slow starts on Linux with an NVIDIA card (Vulkan): the driver can lose the fast way into the card's memory, and the game then showed about one picture a second until it was started again (3 of 59 starts with v0.1.21, 1 of 60 with 1.0.0, two at a time on a busy server). The game now measures its uploads and changes over to ordinary memory by itself (`patches/ps2-native-recomp-zzzzzzzzz-host-uploads.patch`, from Battle Gear 3 Recomp).
+  - With the fault imitated from the start, for textures only (both at 1x and 2x) and later in the race (1x), it changes over and finishes. With the change forbidden it stays slow.
+  - The 15 race pictures of every variant are the same as in 1.0.0, at 1x and 2x.
+  - 24 normal starts, four at a time: none slow, none changed over, all 360 pictures the same as in 1.0.0. That is too few to show how much rarer slow starts are: the real fault did not come up in these runs.
+
 ## Version 1.0.0
 
 The checks used the American disc (SLUS-20721) on Linux, with the runner of a complete setup.
