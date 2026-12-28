@@ -7,6 +7,10 @@
   - The 15 race pictures of every variant are the same as in 1.0.0, at 1x and 2x.
   - 24 normal starts, four at a time: none slow, none changed over, all 360 pictures the same as in 1.0.0. That is too few to show how much rarer slow starts are: the real fault did not come up in these runs.
 - [x] A disc image that ends before the game does is refused with a clear message, whichever file is cut. The real disc passes, also without its empty `DUMMY.BIN`. After a finding by João Alano in [moesuito/gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (`516e58a`); no code taken.
+- [x] Alarms that the game's sound and controller drivers cancel are forgotten at once (`patches/ps2-native-recomp-zzzzzzzzzz-alarm-cancel.patch`, from Kaido Racer Recomp with a corrected test). They were kept for ever before, which makes a driver that cancels one in every picture slower and slower and its quick saves larger. After a finding and its correction by João Alano in [moesuito/gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (`3254ddb`, MIT).
+  - `ps2alarmtest`: after 10,000 cancelled alarms the saved state holds 140 bytes instead of 202,160, and 1,000 more pairs take 0.1 ms instead of 150 ms. It fails without the patch.
+  - The 15 race pictures at 1x and 2x and 40 pictures from power-on, with the controller and with a virtual wheel, are the same as before the patch.
+  - This game shows no gain in those 3,000 pictures: its quick saves were as large as before the patch.
 
 ## Version 1.0.0
 
