@@ -6,6 +6,7 @@
   - With the fault imitated from the start, for textures only (both at 1x and 2x) and later in the race (1x), it changes over and finishes. With the change forbidden it stays slow.
   - The 15 race pictures of every variant are the same as in 1.0.0, at 1x and 2x.
   - 24 normal starts, four at a time: none slow, none changed over, all 360 pictures the same as in 1.0.0. That is too few to show how much rarer slow starts are: the real fault did not come up in these runs.
+- [x] A disc image that ends before the game does is refused with a clear message, whichever file is cut. The real disc passes, also without its empty `DUMMY.BIN`. After a finding by João Alano in [moesuito/gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (`516e58a`); no code taken.
 
 ## Version 1.0.0
 
