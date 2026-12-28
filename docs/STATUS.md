@@ -11,6 +11,9 @@
   - `ps2alarmtest`: after 10,000 cancelled alarms the saved state holds 140 bytes instead of 202,160, and 1,000 more pairs take 0.1 ms instead of 150 ms. It fails without the patch.
   - The 15 race pictures at 1x and 2x and 40 pictures from power-on, with the controller and with a virtual wheel, are the same as before the patch.
   - This game shows no gain in those 3,000 pictures: its quick saves were as large as before the patch.
+- [x] A voice's level is worked out for the moment the game asks for it (`patches/ps2-native-recomp-zzzzzzzzzz-spu2-start-level.patch`, from Tourist Trophy Recomp `9ab1e10`; two places moved to fit). A driver that finds 0 right after the start takes the sound for ended and starts it again and again.
+  - `ps2soundstarttest`: 0 of 16,184 checks fail with the patch, 12,380 without it.
+  - This game does not have the fault: 25 seconds of a race (at 1x and 2x) and 9,000 pictures from power-on give the same pictures, the same number of cycles and the same sound, byte for byte, with and without the patch.
 
 ## Version 1.0.0
 
