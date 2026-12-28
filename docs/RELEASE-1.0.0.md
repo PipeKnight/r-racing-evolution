@@ -62,4 +62,4 @@ If something is wrong, please [open an issue](https://github.com/PipeKnight/r-ra
 
 I use AI coding tools to help implement and test the port.
 
-[Setup and controls](https://github.com/PipeKnight/r-racing-evolution/blob/v1.0.0/README.md) · [What was tested](https://github.com/PipeKnight/r-racing-evolution/blob/v1.0.0/docs/STATUS.md) · [Checksums](https://github.com/PipeKnight/r-racing-evolution/releases/download/v1.0.0/SHA256SUMS)
+[Setup and controls](https://github.com/PipeKnight/r-racing-evolution/blob/v1.0.0/README.md) · [What was tested](https://github.com/PipeKnight/r-racing-evolution/blob/main/docs/STATUS.md) · [Checksums](https://github.com/PipeKnight/r-racing-evolution/releases/download/v1.0.0/SHA256SUMS)
