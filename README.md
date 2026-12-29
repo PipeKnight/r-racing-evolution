@@ -19,6 +19,8 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 ## Upcoming v1.0.3
 
+Setup now prepares the graphics and physics programs of every scene, for every disc edition it accepts. It reads them out of the boot program on your own disc. Until now it prepared only those of the first race on the American disc, and other scenes could stutter or stand still for a moment the first time. Setup takes a few minutes longer for this. I could only test it with the American disc (SLUS-20721). If it finds nothing on the European, Japanese or Asian disc, the game compiles its programs while you play, as before.
+
 On Windows, when Direct3D 12 uses the older FXC shader compiler, startup now skips shaders for unused resolutions. Switching to another scale manually for the first time may take longer. Auto still prepares its fallback to 1×. DXC, Vulkan and Metal keep their existing behavior.
 
 ## Changes in v1.0.2
@@ -227,7 +229,7 @@ Setup checks the cached libraries again after a failed repair, including empty f
 
 The reference disc is SLUS-20721 version 1.00. Other editions are unverified.
 
-Setup prepares the game's graphics and physics programs only for that American disc. With the European (SLES-52309), Japanese (SLPS-25300) and Asian (SCAJ-20048) editions the game compiles its graphics programs while you play for the first time, so it can stutter or stand still for a while in new scenes, above all on slow computers. Its physics programs run in a slower way there, every time. Preparing them for every edition is planned for a later version.
+Setup reads the game's graphics and physics programs out of the boot program on your own disc and prepares all of them, so that new scenes do not have to wait for the compiler. This makes the setup a few minutes longer. It works without fixed addresses, so it should also serve the European (SLES-52309), Japanese (SLPS-25300) and Asian (SCAJ-20048) editions, but I could only try it with the American disc. If the programs of another edition cannot be found, the game compiles its graphics programs while you play for the first time, as before, and runs its physics programs in a slower way.
 
 This launcher builds a native executable from your own PlayStation 2 DVD image using [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). It keeps the original game data on your disc. No game code, assets or memory cards are distributed.
 
@@ -256,7 +258,7 @@ The default data folder is RRacingRecompData next to the executable. Use --data-
 
 Choose Racing Life, then New Game. In the first chapter, move down to Start Race to enter Twin Ring Motegi. Choose the visible menu item even if Free Practice is unavailable.
 
-Easy Setup runs the opening sequence on a temporary memory card to cache VU1 programs. Starting with v0.1.1, setup also compiles supported VU0 programs on your machine. Setup may take longer the first time. If the optional compilation fails, setup keeps the previous executable and reports a warning. The warm-up script is enabled only for the tested disc revision. A different revision still goes through normal disc inspection and live compilation. No ISO checksum is required. If the boot program changes, setup allocates a separate build directory. Repacked resources alone do not require a different runner.
+Easy Setup runs the opening sequence on a temporary memory card to cache VU1 programs. Starting with v0.1.1, setup also compiles supported VU0 programs on your machine. Setup may take longer the first time. If the optional compilation fails, setup keeps the previous executable and reports a warning. The opening sequence is played only for the tested disc revision. For every accepted edition setup also prepares the programs that it finds in the boot program. No ISO checksum is required. If the boot program changes, setup allocates a separate build directory. Repacked resources alone do not require a different runner.
 
 ## Checking the render size
 

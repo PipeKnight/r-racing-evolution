@@ -1,5 +1,15 @@
 # Status
 
+## Version 1.0.3, in preparation
+
+- [ ] Setup prepares the vector programs of every accepted edition from the player's boot program (`scripts/Vector-Programs.py`, second step of `scripts/Warm-Stage.py`, `patches/ps2-native-recomp-zzzzzzzzzzzz-vu1-prepare-programs.patch` from Kaido Battle 2 Recomp).
+  - [x] The reader names no address. On the boot program of SLUS-20721 it finds 182 different programs of the drawing unit and 26 of the physics unit, among them all that any run of this game has ever compiled (42 and 15). Unit tests read a made-up boot program at three addresses.
+  - [x] A complete setup on Linux with the American disc treated as an unknown edition, so without the opening sequence: 1,149 s on a busy server, 111 s of them for these programs. All 182 were compiled.
+  - [x] With what that setup made, a race on the oval with its replay (17,500 pictures of the game): nothing is compiled while playing, and all 119 compared pictures are those of the published build.
+  - [x] The physics programs were missing in that setup: the translator left all of them out because their file names did not hold its key, and the pictures did not show it. The names hold the key now, a unit test compares it with the runner's own code. The corrected step on the same installation: 25 of the 26 are in the runner, among them all 15 of the published build; the translator leaves the last one (at 0410) to the interpreter. The first 8,000 pictures of the same drive: all 40 compared ones are the same, nothing compiled while playing.
+  - Cannot be shown without their discs: that SLES-52309, SLPS-25300 and SCAJ-20048 keep their programs in the same kind of tables. If not, the game compiles while it runs, as before.
+  - [ ] The normal way of SLUS-20721, opening sequence and then the other programs, in a complete setup of the finished files, and a complete setup on Windows.
+
 ## Version 1.0.2
 
 Published on 29 December 2026 from `837a1f5`, built in [run 52476461548](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52476461548). The six public files have the checksums of the ones checked here.
@@ -31,8 +41,7 @@ Published on 29 December 2026 from `837a1f5`, built in [run 52476461548](https:/
 - [x] The Windows game starts when the launcher leaves an input handle that Windows cannot pass on ("[WinError 50] The request is not supported", reported by a player for two sibling ports, not for this game). `scripts/test_starts.py` on Windows 11: with such a handle, and with a number that belongs to nothing (error 6), the start as it was fails and the new one runs. A small program stood in for the game.
 - [x] Complete Linux setups in an empty folder on a busy server: `40ebed6` in 1,428 s and `9df4135` in 832 s, the first with 66 lines of progress, never backwards; each with two starts with `--direct` and a second setup of 1 to 3 s. After `9df4135` only texts changed.
 - [x] The runner of that setup against the one of v1.0.0, whose game sources v1.0.1 kept: the same pictures, sound and memory cards, byte for byte, in a race from power-on (198 pictures), saving (86), loading that save (108) and a race continued from a quick save of the old version (20).
-- [ ] Known gap, named in the README: setup prepares the vector programs only for SLUS-20721 1.00. The other three accepted editions compile those of the drawing unit during play and leave the 15 of the physics unit to the interpreter. None of the three could be tried, no image is there.
-  - Reading the programs out of the player's boot program finds none of the 40 that the setup's route compiles when it looks for upload commands: this game keeps them raw. A reader for raw code finds all 40, but with 327 other places, 7.5 times as much code to compile. It needs a shorter list first.
+- [ ] Known gap, named in the README of that version: setup prepares the vector programs only for SLUS-20721 1.00. See 1.0.3 above.
 - [ ] Setup shows each download and the steps of the build (`patches/ps2-native-recomp-zzzzzzzzzz-setup-progress.patch`, from Drift 2 Recomp). The compile jobs follow the processor's threads and the memory. Unit tests: eight computers from 1 to 125 GB, unknown threads or memory, a given number stays, the progress never goes back on Linux, there also in a complete setup. Open: a complete setup on Windows.
 
 - [x] Slow starts on Linux with an NVIDIA card (Vulkan): the driver can lose the fast way into the card's memory, and the game then showed about one picture a second until it was started again (3 of 59 starts with v0.1.21, 1 of 60 with 1.0.0, two at a time on a busy server). The game now measures its uploads and changes over to ordinary memory by itself (`patches/ps2-native-recomp-zzzzzzzzz-host-uploads.patch`, from Battle Gear 3 Recomp).
