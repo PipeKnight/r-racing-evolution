@@ -2,8 +2,9 @@
 
 The optional **Wheel and pedals** layout reads raw SDL2 joystick axes on Windows and Linux.
 It feeds a DualShock 2 on port 1. Steering uses the left stick. Gas and brake press Cross
-and Square with pressure from 0 to 255. The game decides how it responds to pressure and
-can apply its own steering assist. Keep the original in-game pad bindings for this mapping.
+and Square with pressure from 0 to 255. With its standard controls the game does not use
+that pressure: the pedals work as switches, and a light press is already full throttle or
+full braking. The game can apply its own steering assist. Keep the original in-game pad bindings for this mapping.
 
 ## First drive
 
@@ -21,8 +22,8 @@ can apply its own steering assist. Keep the original in-game pad bindings for th
    The targets are L1, R1, Circle, Cross and Start. The first two suit paddles if the
    game uses those buttons to shift. Esc cancels calibration and retains the old settings.
 6. Release both pedals to enable driving. Reconnect any missing devices. If a device
-   change interrupts calibration, start again with F6. Turn gradually and test light
-   throttle, full throttle and braking before starting a race.
+   change interrupts calibration, start again with F6. Turn gradually and test
+   throttle and braking before starting a race.
 
 Wheel mode reserves SDL joystick input for the wheel profile. Use **Classic** or **Racing
 triggers** to play with a normal gamepad. Keyboard buttons remain available. A digital

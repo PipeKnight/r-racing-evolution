@@ -6,6 +6,10 @@
   - [x] `scripts/test_windows_end.py` on Windows 11 with a made-up setup and game: two of two programs went on after the EXE of 1.0.3, none after the new one. An editor stays open after a normal end; without letting go it was closed.
   - [ ] On GitHub's Windows machine, and with the real setup and game.
 
+- [ ] The racing triggers and the pedals of the wheel layout work as switches. The finished 1.0.3 with the American disc in an arcade race, one constant pressure per run from the same state (30 December 2026): from 1 to 255 on Cross, and on Square while braking, the picture and the whole memory were the same except for the four words that hold the pressure. Runs that reached their time limit are not counted; 0 and 255 differed clearly. So a range of pressures as in Enthusia Professional Racing would change nothing here.
+  - [x] README and `docs/wheel.md` say so.
+  - [ ] An analog way for throttle and brake: the game's own button page, and the USB wheel that it recognizes.
+
 ## Version 1.0.3, in preparation
 
 - [ ] Setup prepares the vector programs of every accepted edition from the player's boot program (`scripts/Vector-Programs.py`, second step of `scripts/Warm-Stage.py`, `patches/ps2-native-recomp-zzzzzzzzzzzz-vu1-prepare-programs.patch` from Kaido Battle 2 Recomp).

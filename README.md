@@ -298,7 +298,7 @@ Use the launcher setting or pass `--vsync auto`, `--vsync on` or `--vsync off`. 
 
 The keys fit the standard layout in the game's own controller menu. There only the left stick steers, and Cross is the throttle and also chooses in every menu. So the arrow keys do not drive. **F1 → Change keys** changes them.
 
-Classic is the default controller layout. The optional --controller-layout racing-triggers maps RT to Cross and LT to Square with analog pressure on compatible controllers. Both face buttons remain available. Game settings determine whether these actions control throttle and brakes. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
+Classic is the default controller layout. The optional --controller-layout racing-triggers puts Cross on RT and Square on LT, which are throttle and brake in the game's standard controls. Both face buttons remain available. **The triggers work as switches:** the game gets their pressure, but with its standard controls it does not use it. In my tests a light press gave full throttle or full braking. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
 
 ## Build
 
