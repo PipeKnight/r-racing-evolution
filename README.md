@@ -29,6 +29,8 @@ A disc image that ends too early, for example after an interrupted copy, is refu
 
 On Linux with an NVIDIA card, the game could now and then stay at about one picture a second until it was started again. The game now measures how fast its pictures reach the card and changes over to another way by itself. The real fault never came up in the test runs of this version; the change was tested only with an imitated one.
 
+When the sound device goes away while you play, for example a headset that switches off or a sound system that restarts, the game goes on and the sound comes back by itself. Until now it stayed silent until the next start. The fix comes from Kaido Racer Recomp, after a report and a correction by João Alano in [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (MIT, commit `32001af`; no code taken).
+
 ## Changes in v1.0.1
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.1)
