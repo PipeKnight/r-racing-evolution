@@ -151,8 +151,10 @@ def compile_programs(command, work, env, cache, news):
         text = log.read_text(encoding="utf-8", errors="replace")
         asked = re.search(r"(\d+) vector programs to prepare from .*, (\d+) known already", text)
         if asked:
-            total = max(int(asked[1]) - int(asked[2]), 1)
-            shown = max(shown, min(programs_made(cache / "vu", text, known), total))  # a library is uncounted for a moment
+            total = max(int(asked[1]), 1)
+            ready = re.search(r"loaded (\d+) compiled vector programs", text)  # those of the opening
+            made = programs_made(cache / "vu", text, known) + (int(ready[1]) if ready else 0)
+            shown = max(shown, min(made, total))  # a library is uncounted for a moment
             if shown:
                 news.say(0.94 + 0.04 * shown / total, f"Preparing the graphics programs of all scenes, {shown} of {total}", now=False)
 

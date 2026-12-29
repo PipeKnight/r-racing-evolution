@@ -211,7 +211,7 @@ vu = pathlib.Path(os.environ["PS2_VU_LIVE"])
 vu.mkdir(exist_ok=True)
 (vu / ("0000000%d-x%s" % (frames == 2, ".dll" if os.name == "nt" else ".so"))).write_bytes(b"test")
 if frames == 2:
-    print("[vu] 7 vector programs to prepare from x, 1 known already", flush=True)
+    print("[vu-live +0.0s] loaded 1 compiled vector programs from 1 files in x\n[vu] 7 vector programs to prepare from x, 0 known already", flush=True)
     source = vu / "work-1" / "src"
     source.mkdir(parents=True)
     (source / "vu1_0.cpp").write_text("void a(Vu0Regs &r, std::uint8_t *mem) {\n}\n" * 2)
@@ -241,8 +241,8 @@ print("stopped after %d frames" % frames)
             "progress 0.90 Playing the opening unseen, picture 200 of 6600",
             "progress 0.92 Playing the opening unseen, picture 3300 of 6600",
             "progress 0.94 Preparing the graphics programs of all scenes",
-            "progress 0.95 Preparing the graphics programs of all scenes, 2 of 6",
-            "progress 0.98 Preparing the graphics programs of all scenes, 6 of 6"])
+            "progress 0.96 Preparing the graphics programs of all scenes, 3 of 7",
+            "progress 0.98 Preparing the graphics programs of all scenes, 7 of 7"])
 
     @unittest.skipIf(os.name == "nt", "taskkill does it there")
     def test_the_time_limit_ends_compilers_in_groups_of_their_own(self):

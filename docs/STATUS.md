@@ -8,10 +8,11 @@
   - [x] With what that setup made, a race on the oval with its replay (17,500 pictures of the game): nothing is compiled while playing, and all 119 compared pictures are those of the published build.
   - [x] The physics programs were missing in that setup: the translator left all of them out because their file names did not hold its key, and the pictures did not show it. The names hold the key now, a unit test compares it with the runner's own code. The corrected step on the same installation: 25 of the 26 are in the runner, among them all 15 of the published build; the translator leaves the last one (at 0410) to the interpreter. The first 8,000 pictures of the same drive: all 40 compared ones are the same, nothing compiled while playing.
   - Cannot be shown without their discs: that SLES-52309, SLPS-25300 and SCAJ-20048 keep their programs in the same kind of tables. If not, the game compiles while it runs, as before.
-  - [ ] The normal way of SLUS-20721, opening sequence and then the other programs, in a complete setup of the finished files, and a complete setup on Windows.
+  - [x] The normal way of SLUS-20721 in that setup of `5fb4f5c`: 40 programs from the opening sequence, then the 142 others, and 25 for the physics unit.
+  - [ ] The same with the finished files, and a complete setup on Windows.
 - [ ] The setup's progress counts every long step: the translator and the runtime (`patches/ps2-native-recomp-zzzzzzzzzzzzz-setup-counts-everything.patch`, after WRC: Rally Evolved Recomp `e34ac73`), the opening played unseen and the vector programs (`scripts/Warm-Stage.py`, after Initial D Recomp `7733ea5`). After five seconds without news every finished step is reported. Before, the runtime took 111 to 205 s in four setups while the line still said "Translating the program of the game".
   - [x] Unit tests, those of the unseen steps on Linux and Windows.
-  - [ ] A complete setup with two compile jobs: no pause of more than 45 s.
+  - [x] A complete setup of `5fb4f5c` on Linux with two compile jobs, 1,441 s on a busy server: 234 lines, never backwards, no pause longer than 18.9 s. The count of the graphics programs left out those of the opening there and ended at 137 of 184; it has them now.
 - [ ] On Linux and macOS a closed setup leaves no compiler behind (`scripts/Together.py` from the first WRC's Recomp, `e7a758f`, unchanged): `AppRun` starts its two long parts through it.
   - [x] Unit tests on Linux: a killed setup, a part that ends by the broken pipe, the time limit of the unseen steps.
   - Windows is as before: whoever ends only the EXE may leave compilers running until they are done.
