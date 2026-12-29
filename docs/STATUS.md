@@ -1,6 +1,11 @@
 # Status
 
-## Next version
+## Version 1.0.2, in preparation
+
+- [ ] A setup that was closed while it unpacked wgpu-native no longer blocks every later one (`patches/ps2-native-recomp-zzzzzzzzzz-setup-complete-downloads.patch`, from Drift 2 Recomp).
+  - The fault, with the published 1.0.1 for Linux: stopped with 4 of 52 MB unpacked, the next start fails while linking after 14.5 minutes, the one after it again after 24 s. Only a fresh build folder helped there. Windows has the same check in its script; the fault was not provoked there.
+  - Open: the same interruption with this version, and an update over a stuck 1.0.1, on Linux and Windows.
+- [ ] Setup shows each download and the steps of the build (`patches/ps2-native-recomp-zzzzzzzzzz-setup-progress.patch`, from Drift 2 Recomp). The compile jobs follow the processor's threads and the memory. Unit tests: eight computers from 1 to 125 GB, unknown threads or memory, a given number stays, the progress never goes back on Linux. Open: a complete setup.
 
 - [x] Slow starts on Linux with an NVIDIA card (Vulkan): the driver can lose the fast way into the card's memory, and the game then showed about one picture a second until it was started again (3 of 59 starts with v0.1.21, 1 of 60 with 1.0.0, two at a time on a busy server). The game now measures its uploads and changes over to ordinary memory by itself (`patches/ps2-native-recomp-zzzzzzzzz-host-uploads.patch`, from Battle Gear 3 Recomp).
   - With the fault imitated from the start, for textures only (both at 1x and 2x) and later in the race (1x), it changes over and finishes. With the change forbidden it stays slow.

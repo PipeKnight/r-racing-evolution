@@ -17,6 +17,18 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
+## Changes in v1.0.2
+
+[Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.2)
+
+If the first setup was closed at the wrong moment, while it unpacked the graphics library, every later setup failed. That can no longer happen, and this version starts with a fresh build folder, so a setup that was stuck works again. Your disc and saves are not touched.
+
+Setup now shows what it is doing: which tool it downloads, and which step of the build it is at. It starts one compiler for each processor thread and at most one for every 2 GB of memory, up to eight. Until now it always started eight, on most computers. Downloaded libraries are kept for the next version.
+
+A disc image that ends too early, for example after an interrupted copy, is refused with a clear message.
+
+On Linux with an NVIDIA card, the game could now and then stay at about one picture a second until it was started again. It now notices the cause and changes over by itself.
+
 ## Changes in v1.0.1
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.1)
