@@ -217,6 +217,8 @@ Setup checks the cached libraries again after a failed repair, including empty f
 
 The reference disc is SLUS-20721 version 1.00. Other editions are unverified.
 
+Setup prepares the game's graphics and physics programs only for that American disc. With the European (SLES-52309), Japanese (SLPS-25300) and Asian (SCAJ-20048) editions the game compiles its graphics programs while you play for the first time, so it can stutter or stand still for a while in new scenes, above all on slow computers. Its physics programs run in a slower way there, every time. Preparing them for every edition is planned for a later version.
+
 This launcher builds a native executable from your own PlayStation 2 DVD image using [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1). It keeps the original game data on your disc. No game code, assets or memory cards are distributed.
 
 See the [acceptance checklist](PLAN.md) for what has actually been tested. Identification checks SYSTEM.CNF, a PS2 executable and the game files. A recognized serial alone does not establish playability.
