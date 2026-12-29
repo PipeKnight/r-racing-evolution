@@ -14,6 +14,9 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("warm_stage", Path(__file__).with_name("Warm-Stage.py"))
 stage = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stage)
+spec = importlib.util.spec_from_file_location("made_up", Path(__file__).with_name("test_vector_programs.py"))
+made_up = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(made_up)
 
 
 class OpeningCache(unittest.TestCase):
@@ -119,6 +122,62 @@ class OpeningCache(unittest.TestCase):
                 stage.warm(self.args)
                 self.assertEqual(run.call_count, 2)
                 translate.assert_not_called()
+
+    def with_boot_program(self):
+        """A build folder as the setup makes it, with a boot program that names one module."""
+        backend = self.base / "backend"
+        self.args.runner = backend / "build" / "native-slot" / "ps2run"
+        self.args.runner.parent.mkdir(parents=True)
+        self.args.runner.write_bytes(b"runner")
+        disc = backend / "games" / "slot" / "disc"
+        disc.mkdir(parents=True)
+        (disc / "SYSTEM.CNF").write_bytes(b"BOOT2")
+        (disc / "SLES_523.09").write_bytes(made_up.boot(0x200000)[0])
+
+    def prepare(self, command, work, env, log, limit=900):
+        self.assertEqual(command[-2:], ["--frames", "2"])
+        self.assertNotIn("--press", command)
+        self.assertNotIn("PS2_VU0_RECORD", env)
+        self.assertEqual(Path(env["PS2_VU_LIVE"]), self.args.cache / "vu")
+        self.assertEqual(len(list(Path(env["PS2_VU_PREPARE"]).glob("*.bin"))), 7)
+        self.assertEqual(len(list((work / "vu0").glob("*.bin"))), 2)
+        (self.args.cache / "vu" / ("00000001-rest" + self.suffix)).write_bytes(b"test")
+        if self.late:
+            raise subprocess.TimeoutExpired("ps2run", limit)
+        log.write_text("[vu] 7 vector programs to prepare from x, 0 known already\nstopped after 2 frames", encoding="ascii")
+
+    def test_every_edition_gets_the_programs_of_its_boot_program(self):
+        self.with_boot_program()
+        self.args.serial = "SLES-52309"
+        for self.late in (False, True):
+            self.args.version = f"1.0{self.late:d}"
+            with patch.object(stage, "run_bounded", side_effect=self.prepare) as run, patch.object(stage, "compile_vu0") as physics:
+                with patch("sys.stdout"):
+                    stage.warm(self.args)
+                    stage.warm(self.args)  # nothing left to do, also when the time was up
+                self.assertEqual(run.call_count, 1)
+                physics.assert_called_once()
+
+    def test_the_known_edition_plays_its_opening_first(self):
+        self.with_boot_program()
+        self.late = False
+        steps = []
+
+        def both(command, work, env, log, limit=900):
+            steps.append("PS2_VU_PREPARE" in env)
+            (self.prepare if steps[-1] else self.compile)(command, work, env, log)
+
+        with patch.object(stage, "run_bounded", side_effect=both), patch.object(stage, "compile_vu0"):
+            stage.warm(self.args)
+        self.assertEqual(steps, [False, True])
+        self.assertEqual(len(list((self.args.cache / "vu").glob("*" + self.suffix))), 2)
+
+    def test_a_boot_program_that_cannot_be_read_stops_nothing(self):
+        self.with_boot_program()
+        next(self.base.rglob("SLES_523.09")).write_bytes(b"damaged")
+        with patch.object(stage, "run_bounded", side_effect=self.compile) as run, patch("sys.stderr"):
+            stage.warm(self.args)
+        self.assertEqual(run.call_count, 1)
 
     def test_unknown_revision_skips_automated_input(self):
         self.args.version = "7.93"

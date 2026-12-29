@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+import runpy
 import shutil
 import signal
 import subprocess
@@ -11,7 +12,11 @@ import tempfile
 from pathlib import Path
 
 
-def run_bounded(command, work, env, log):
+# Next to this file in every package.
+VECTORS = Path(__file__).with_name("Vector-Programs.py")
+
+
+def run_bounded(command, work, env, log, limit=900):
     windows = os.name == "nt"
     with log.open("wb") as output, subprocess.Popen(
         command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=output,
@@ -19,7 +24,7 @@ def run_bounded(command, work, env, log):
         creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
     ) as process:
         try:
-            status = process.wait(timeout=900)
+            status = process.wait(timeout=limit)
         except subprocess.TimeoutExpired:
             if windows:
                 subprocess.run(
@@ -52,8 +57,56 @@ SETUP_INPUT = {
 }
 
 
+def boot_program(runner):
+    """The boot program that the build took from the player's disc; None if it is not where it should be."""
+    build = runner.parent
+    folder = build.parent.parent / "games" / build.name.removeprefix("native-") / "disc"
+    if folder.is_dir():
+        for file in sorted(folder.iterdir()):
+            if re.fullmatch(r"[A-Z]{4}_\d{3}\.\d{2}", file.name.upper()):
+                return file.read_bytes()
+    return None
+
+
+def write_programs(runner, work):
+    """Write the vector programs of the boot program into work/programs (VU1) and work/vu0. How many of the first there are; 0 if it cannot be read:
+    the game then compiles them while it runs, as it always did."""
+    (work / "programs").mkdir()
+    try:
+        program = boot_program(runner)
+        if program is None:
+            return 0
+        vectors = runpy.run_path(str(VECTORS))
+        vectors["write"](program, 0, work / "vu0")
+        return vectors["write"](program, 1, work / "programs")
+    except (OSError, ValueError, IndexError) as error:
+        print(f"The vector programs could not be read from the boot program. {error}", file=sys.stderr)
+        return 0
+
+
+def compile_programs(command, work, env, cache):
+    """Compile the programs of work/programs that the cache does not hold yet, whatever scene needs them. The game itself shows only two pictures.
+    What is finished stays if the time is up."""
+    jobs = min(4, os.cpu_count() or 1)
+    log = cache / "easy-setup-programs.log"
+    (cache / "vu").mkdir(exist_ok=True)
+    env = {**env, "PS2_VU_PREPARE": str(work / "programs"), "PS2_VU_LIVE": str(cache / "vu"), "PS2_VU_LIVE_PRIORITY": "normal",
+           "PS2_VU_LIVE_JOBS": str(jobs), "PS2_VU_LIVE_CHUNK": str(16 * jobs)}
+    env.pop("PS2_VU0_RECORD", None)
+    try:
+        run_bounded([*command, "--frames", "2"], work, env, log, 2700)
+    except subprocess.TimeoutExpired:
+        print("Not all graphics programs were prepared in time. The game compiles the others while you play.", flush=True)
+        return
+    text = log.read_text(encoding="utf-8", errors="replace")
+    if "stopped after 2 frames" not in text or "vector programs to prepare" not in text:
+        raise OSError("The preparation of the graphics programs did not finish.")
+    if "building failed" in text or "did not finish compiling" in text:
+        print("Some graphics programs could not be prepared. The game compiles them while you play.", flush=True)
+
+
 def compile_vu0(runner, work, env, cache):
-    """Compile only VU0 entries recorded during this isolated setup run."""
+    """Compile the VU0 entries of the boot program and those recorded during this isolated setup run."""
     recordings = work / "vu0"
     if not any(recordings.glob("*.bin")):
         return
@@ -91,10 +144,11 @@ def runner_stamp(runner):
 
 
 def warm(args):
-    if (args.serial, args.version) not in SETUP_INPUT:
+    route = SETUP_INPUT.get((args.serial, args.version))
+    if not route and boot_program(args.runner) is None:
         return
     cache = args.cache
-    marker = cache / f".easy-setup-opening-v2-{args.version}"
+    marker = cache / f".easy-setup-opening-v3-{args.version}"
     if marker.is_file():
         try:
             files = marker.read_text(encoding="ascii").splitlines()
@@ -134,20 +188,23 @@ def warm(args):
             PS2_LANGUAGE="1", PS2_THREADS="0", TEMP=directory, TMP=directory, TMPDIR=directory,
         )
 
-        # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
-        limit, mode, presses = SETUP_INPUT[args.serial, args.version]
-        command = [str(args.runner), "--disc", str(args.disc), "--game-dir", directory,
-                   "--no-record", "--memcard", str(work / "temporary.ps2"),
-                   mode, "--frames", str(limit)]
-        for press in presses:
-            command.extend(("--press", press))
-        run_bounded(command, work, env, log)
         suffix = ".dll" if os.name == "nt" else ".so"
-        libraries = {kind: sorted((work / kind).glob(f"????????-*{suffix}")) for kind in ("ee", "vu")}
-        output = log.read_text(encoding="utf-8", errors="replace")
-        if (not libraries["vu"] or any(not item.stat().st_size for batch in libraries.values() for item in batch)
-                or f"stopped after {limit} frames" not in output):
-            raise OSError("The setup run did not produce a complete VU cache.")
+        programs = write_programs(args.runner, work)
+        base = [str(args.runner), "--disc", str(args.disc), "--game-dir", directory,
+                "--no-record", "--memcard", str(work / "temporary.ps2")]
+        libraries, output = {}, ""
+        if route:
+            # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
+            limit, mode, presses = route
+            command = [*base, mode, "--frames", str(limit)]
+            for press in presses:
+                command.extend(("--press", press))
+            run_bounded(command, work, env, log)
+            libraries = {kind: sorted((work / kind).glob(f"????????-*{suffix}")) for kind in ("ee", "vu")}
+            output = log.read_text(encoding="utf-8", errors="replace")
+            if (not libraries["vu"] or any(not item.stat().st_size for batch in libraries.values() for item in batch)
+                    or f"stopped after {limit} frames" not in output):
+                raise OSError("The setup run did not produce a complete VU cache.")
 
         written = []
         for kind, generated in libraries.items():
@@ -161,6 +218,13 @@ def warm(args):
                 if not target.is_file() or target.stat().st_size == 0:
                     file.replace(target)
                 written.append(target.relative_to(cache).as_posix())
+        if programs:
+            if args.progress:
+                print("progress 0.94 Preparing the graphics programs of all scenes", flush=True)
+            compile_programs(base, work, env, cache)
+            files = (item.relative_to(cache).as_posix() for item in sorted((cache / "vu").glob(f"????????-*{suffix}")) if item.stat().st_size)
+            written.extend(file for file in files if file not in written)
+            output += (cache / "easy-setup-programs.log").read_text(encoding="utf-8", errors="replace")
         # A rebuilt cache or another player profile can share a compiled runner.
         # Only unknown entries are recorded, so replacing its table would lose
         # all previously compiled programs.
