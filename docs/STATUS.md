@@ -5,12 +5,14 @@
 - [ ] A setup that was closed while it unpacked wgpu-native no longer blocks every later one (`patches/ps2-native-recomp-zzzzzzzzzz-setup-complete-downloads.patch`, from Drift 2 Recomp).
   - The fault, with the published 1.0.1 for Linux: stopped with 4 of 52 MB unpacked, the next start fails while linking after 14.5 minutes, the one after it again after 24 s. Only a fresh build folder helped there. Windows has the same check in its script; the fault was not provoked there.
   - Open: the same interruption with this version, and an update over a stuck 1.0.1, on Linux and Windows.
-- [ ] The sound comes back after its device was lost (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-device-back.patch`, from Kaido Racer Recomp `eacab98`).
+- [x] The sound comes back after its device was lost (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-device-back.patch`, from Kaido Racer Recomp `eacab98`).
   - [x] On Linux, in a race in a window with a sound server of its own: killed and started again, the server has the game's sound again within two seconds, without the patch never. Frozen for five seconds, or with its device removed beside a second one, the sound goes on with and without the patch. That was on a build that also held changes which are not in this version.
   - [x] 15 pictures of a race are the same with and without the patch, at 1x and at 2x.
-  - [ ] The same scenes with the finished setup. A real headset, on any system.
+  - [x] The same scenes with the runner of a complete setup of `40ebed6`: killed, the sound is back within a second of the server's return; frozen and removed as before. The pictures at 1x and 2x are the same as without the patch.
+  - [ ] A real headset, on any system.
 - [ ] The game starts without a usable sound driver (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-driver.patch`, from Battle Gear 3 Recomp `c58e2d3`). Without the patch it ends after a second, seen on Linux without any sound server.
-  - [ ] No sound at all: in a window, with the package's normal start, and on Windows under Wine without a sound driver. A sound server that appears later.
+  - [x] On Linux without any sound server, in a window: 1,500 pictures of a race with the runner of that setup, and 900 pictures from the AppImage, with and without `--direct`. When a sound server appears later, the game's sound arrives there within two seconds.
+  - [ ] The same after the settings window of the AppImage, and on Windows under Wine without a sound driver.
 - [ ] The game keeps its speed without a sound device (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-silent-clock.patch`, from Battle Gear 3 Recomp `1156b53`): light scenes such as menus could run a few percent too fast. With sound nothing changes. Test: `ps2frameclocktest`.
 - [x] The Windows game starts when the launcher leaves an input handle that Windows cannot pass on ("[WinError 50] The request is not supported", reported by a player for two sibling ports, not for this game). `scripts/test_starts.py` on Windows 11: with such a handle, and with a number that belongs to nothing (error 6), the start as it was fails and the new one runs. A small program stood in for the game.
 - [ ] Known gap, named in the README: setup prepares the vector programs only for SLUS-20721 1.00. The other three accepted editions compile those of the drawing unit during play and leave the 15 of the physics unit to the interpreter. None of the three could be tried, no image is there.
