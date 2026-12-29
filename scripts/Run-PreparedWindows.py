@@ -25,6 +25,13 @@ INSPECTOR = Path(__file__).with_name("Inspect-Disc.py")
 OPTIONS = runpy.run_path(str(Path(__file__).with_name("options.py")))
 
 
+def start_runner(command, folder, env, output, errors):
+    """Run the game to its end. Its input is named, because a launcher without a console can leave a number there that Windows
+    cannot pass on. Python tries to as soon as the output is redirected, and the start fails with WinError 50 or 6."""
+    return subprocess.run(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=errors,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=False).returncode
+
+
 def ensure_pthread_runtime(compiler, runner):
     """Retry transient Windows file locks, including a concurrent first launch."""
     for pause in (0.05, 0.1, 0.2, 0.4, 0.8):
@@ -238,8 +245,7 @@ def launch(args, disc, backend, identity, slot):
     print(f"R: Racing Evolution {identity['serial']} {identity['version']} ({identity['video']})")
     print(f"Runner log: logs/{stderr_path.name}", flush=True)
     with stderr_path.open("wb") as errors, (logs / f"runner-{stamp}.stdout.log").open("wb") as output:
-        status = subprocess.run(command, cwd=player, env=env, stdout=output, stderr=errors,
-                                creationflags=subprocess.CREATE_NO_WINDOW, check=False).returncode
+        status = start_runner(command, player, env, output, errors)
     report_video(stderr_path, given.get("render-scale", kept.get("render-scale")))
     if status:
         print(f"The runner stopped with exit code {status}. See {stderr_path}.", file=sys.stderr)

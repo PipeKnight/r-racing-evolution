@@ -25,6 +25,8 @@ If the first setup was closed at the wrong moment, while it unpacked the graphic
 
 Setup now shows what it is doing: which tool it downloads, and which step of the build it is at. It starts one compiler for each processor thread and at most one for every 2 GB of memory, up to eight. Until now it always started eight, on most computers. Downloaded libraries are kept for the next version.
 
+On Windows, the game could fail to start from RecompLauncher with the message "[WinError 50] The request is not supported". It now starts there.
+
 A disc image that ends too early, for example after an interrupted copy, is refused with a clear message.
 
 On Linux with an NVIDIA card, the game could now and then stay at about one picture a second until it was started again. The game now measures how fast its pictures reach the card and changes over to another way by itself. The real fault never came up in the test runs of this version; the change was tested only with an imitated one.
