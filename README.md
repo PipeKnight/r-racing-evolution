@@ -23,6 +23,8 @@ Setup now prepares the graphics and physics programs of every scene, for every d
 
 Setup now shows what it is doing in its long steps as well. The line could stand still for minutes while files were compiled or the opening was played unseen, which looked like a hang.
 
+A second start while the game is running is refused with a message. Until now it opened a second game without a memory card, so nothing played there could be saved. On Linux and macOS, closing the setup now ends the compilers too.
+
 On Windows, when Direct3D 12 uses the older FXC shader compiler, startup now skips shaders for unused resolutions. Switching to another scale manually for the first time may take longer. Auto still prepares its fallback to 1×. DXC, Vulkan and Metal keep their existing behavior.
 
 ## Changes in v1.0.2

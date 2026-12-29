@@ -12,6 +12,12 @@
 - [ ] The setup's progress counts every long step: the translator and the runtime (`patches/ps2-native-recomp-zzzzzzzzzzzzz-setup-counts-everything.patch`, after WRC: Rally Evolved Recomp `e34ac73`), the opening played unseen and the vector programs (`scripts/Warm-Stage.py`, after Initial D Recomp `7733ea5`). After five seconds without news every finished step is reported. Before, the runtime took 111 to 205 s in four setups while the line still said "Translating the program of the game".
   - [x] Unit tests, those of the unseen steps on Linux and Windows.
   - [ ] A complete setup with two compile jobs: no pause of more than 45 s.
+- [ ] On Linux and macOS a closed setup leaves no compiler behind (`scripts/Together.py` from the first WRC's Recomp, `e7a758f`, unchanged): `AppRun` starts its two long parts through it.
+  - [x] Unit tests on Linux: a killed setup, a part that ends by the broken pipe, the time limit of the unseen steps.
+  - Windows is as before: whoever ends only the EXE may leave compilers running until they are done.
+- [ ] A second start while the game runs is refused (after TOCA Race Driver 3 Recomp, `8438146`). It opened a game without a memory card. A start while another one still prepares the game says so on Windows.
+  - [x] Unit tests: on Linux with a held lock; on Windows 11 with the lock file held as the game holds it, for both ways of starting. A lock file that a crash left behind stops nothing.
+  - [ ] With the real game.
 
 ## Version 1.0.2
 

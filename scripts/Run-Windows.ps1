@@ -49,7 +49,8 @@ foreach ($entry in [Environment]::GetEnvironmentVariables('Process').GetEnumerat
 }
 
 [void][IO.Directory]::CreateDirectory($setup)
-$lock = [IO.File]::Open((Join-Path $setup '.setup.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+try { $lock = [IO.File]::Open((Join-Path $setup '.setup.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
+catch [IO.IOException] { throw 'Another start is preparing the game. Wait until it is done.' }
 $discHandle = $null
 $backendStage = $null
 try {
@@ -100,6 +101,15 @@ try {
     Write-Host "R: Racing Evolution $($identity.serial) $($identity.version) ($($identity.video))"
 
     if (!$DataDirectory) { $DataDirectory = Join-Path $local 'player' }
+    if (!$NoSave -and $Mode -ne 'Prepare') {
+        # The running game holds this lock. A second game would get no memory card and could not save.
+        $cardLock = Join-Path ([IO.Path]::GetFullPath($DataDirectory)) ('rre-' + $identity.serial.ToLowerInvariant() + '.ps2.lock')
+        if ([IO.File]::Exists($cardLock)) {
+            try { [IO.File]::Open($cardLock, 'Open', 'ReadWrite', 'None').Dispose() }
+            catch [IO.FileNotFoundException] { }
+            catch [IO.IOException] { throw 'The game is already running. Close it before you start it again.' }
+        }
+    }
     # One place turns the settings into the runner's switches: options.py, for every platform.
     $settingArguments = @((Join-Path $PSScriptRoot 'options.py'), 'environment', '--data', [IO.Path]::GetFullPath($DataDirectory), "--given=$Options")
     if ($Headless) { $settingArguments += '--headless' }

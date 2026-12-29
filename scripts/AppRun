@@ -113,6 +113,12 @@ fi
 identity=$(python3 -B -I "$support/Inspect-Disc.py" "$backend" "$disc")
 if [[ $mode == inspect ]]; then printf '%s\n' "$identity"; exit; fi
 read -r serial disc_version video slot < <(python3 -c 'import json,sys; v=json.load(sys.stdin); print(*(v[k] for k in ("serial","version","video","runner_slot")))' <<<"$identity")
+if [[ $save == 1 && $mode == play ]]; then
+    # The running game holds this lock. A second game would get no memory card and could not save.
+    exec 8>>"$data/rre-${serial,,}.ps2.lock"
+    flock -n 8 || fail 3 'The game is already running. Close it before you start it again.'
+    exec 8>&-
+fi
 runner_dir="$backend/build/native-$slot"
 runner="$runner_dir/ps2run"
 ready="$runner_dir/.rre-ready"
