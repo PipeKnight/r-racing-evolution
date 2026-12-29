@@ -5,7 +5,6 @@ import os
 import re
 import runpy
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -86,7 +85,9 @@ def run_bounded(command, work, env, log, limit=900, look=lambda: None):
                 if process.poll() is None:
                     process.kill()
             else:
-                os.killpg(process.pid, signal.SIGKILL)
+                # Ninja gives each compiler a process group of its own, so ending one group is not enough.
+                runpy.run_path(str(Path(__file__).with_name("Together.py")))["end"](process.pid)
+                process.kill()
             raise
         if status:
             raise subprocess.CalledProcessError(status, command[0])

@@ -4,6 +4,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import select
 import subprocess
 import sys
 import tempfile
@@ -242,6 +243,20 @@ print("stopped after %d frames" % frames)
             "progress 0.94 Preparing the graphics programs of all scenes",
             "progress 0.95 Preparing the graphics programs of all scenes, 2 of 6",
             "progress 0.98 Preparing the graphics programs of all scenes, 6 of 6"])
+
+    @unittest.skipIf(os.name == "nt", "taskkill does it there")
+    def test_the_time_limit_ends_compilers_in_groups_of_their_own(self):
+        """As Ninja starts them. The pipe closes when the last program that holds it is gone."""
+        read, write = os.pipe()
+        os.set_inheritable(write, True)
+        real, inner = subprocess.Popen, "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True,close_fds=False);time.sleep(60)"
+        with patch.object(stage.subprocess, "Popen", side_effect=lambda command, **options: real(command, **{**options, "pass_fds": (write,)})):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                stage.run_bounded([sys.executable, "-c", inner], self.base, dict(os.environ), self.base / "log", 2)
+        os.close(write)
+        self.assertTrue(select.select([read], [], [], 10)[0])
+        self.assertEqual(os.read(read, 1), b"")
+        os.close(read)
 
     def test_a_program_that_never_ends_is_stopped(self):
         looks = []

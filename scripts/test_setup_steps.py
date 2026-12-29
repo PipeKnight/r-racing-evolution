@@ -4,9 +4,12 @@ The tests of the patched build script need bash, git and the pinned archive as a
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
 import zipfile
 
@@ -40,6 +43,44 @@ class CompileJobTests(unittest.TestCase):
 
     def test_a_given_number_stays(self):
         self.assertEqual(self.jobs(32, 125, given="2"), 2)
+
+
+@unittest.skipUnless(shutil.which("bash") and os.name != "nt", "needs bash")
+class ClosedSetupTests(unittest.TestCase):
+    """Together.py is the one of WRC 1 (e7a758f), unchanged."""
+
+    def test_the_long_parts_run_through_it(self):
+        starts = [line.strip() for line in text("AppRun").splitlines() if ("port.sh" in line or "Warm-Stage.py" in line) and "[[" not in line]
+        self.assertEqual([line.startswith('python3 -B -I -S "$support/Together.py" $$ ') for line in starts], [True, True])
+        self.assertIn(",Together.py,", text("Package-Linux.sh"))
+
+    def test_no_compiler_outlives_a_closed_setup(self):
+        compiler = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True);print('up',flush=True);time.sleep(60)"
+        setup = f"\"{sys.executable}\" -B -I -S '{ROOT / 'scripts/Together.py'}' $$ \"{sys.executable}\" -c \"{compiler}\"; true"
+        with subprocess.Popen(["bash", "-c", setup], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+            self.assertEqual(process.stdout.readline().strip(), b"up")
+            process.kill()  # nothing in the setup can answer to this
+            start = time.monotonic()
+            process.stdout.read()  # ends when the last program that holds the pipe is gone
+            self.assertLess(time.monotonic() - start, 20)
+
+    def test_a_part_that_ends_by_the_broken_pipe_leaves_nothing_either(self):
+        """Ninja, with a compiler in a process group of its own, writes a line when nobody reads any more."""
+        part = ("import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True,stdout=subprocess.DEVNULL)\n"
+                "while True: print('line',flush=True);time.sleep(0.01)")
+        command = [sys.executable, "-B", "-I", "-S", str(ROOT / "scripts/Together.py"), "$$", sys.executable, "-c", part]
+        setup = " ".join(word if word == "$$" else shlex.quote(word) for word in command) + "; true"
+        with subprocess.Popen(["bash", "-c", setup], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+            self.assertEqual(process.stdout.readline().strip(), b"line")
+            process.kill()
+            process.stdout.close()
+            start = time.monotonic()
+            process.stderr.read()  # ends when the last program that holds the pipe is gone
+            self.assertLess(time.monotonic() - start, 20)
+
+    def test_the_answer_of_the_part_comes_through(self):
+        run = bash(f"echo in | \"{sys.executable}\" -B -I -S '{ROOT / 'scripts/Together.py'}' $$ bash -c 'cat; echo \"$1\"; exit 5' x 'two  words'; echo $?")
+        self.assertEqual(run.stdout, "in\ntwo  words\n5\n")
 
 
 class ProgressOrderTests(unittest.TestCase):
