@@ -21,7 +21,7 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.2)
 
-If the first setup was closed at the wrong moment, while it unpacked the graphics library, every later setup failed. That can no longer happen, and this version starts with a fresh build folder, so a setup that was stuck works again. Your disc and saves are not touched.
+If the first setup was closed at the wrong moment, while it unpacked the graphics library, every later setup failed. Setup now unpacks each library beside its place and moves it there only when it is complete, and this version starts with a fresh build folder, away from the damaged one. Your disc and saves are not touched.
 
 Setup now shows what it is doing: which tool it downloads, and which step of the build it is at. It starts one compiler for each processor thread and at most one for every 2 GB of memory, up to eight. Until now it always started eight, on most computers. Downloaded libraries are kept for the next version.
 
@@ -33,7 +33,7 @@ On Linux with an NVIDIA card, the game could now and then stay at about one pict
 
 When the sound device goes away while you play, for example a headset that switches off or a sound system that restarts, the game goes on and the sound comes back by itself. Until now it stayed silent until the next start. The fix comes from Kaido Racer Recomp, after a report and a correction by João Alano in [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (MIT, commit `32001af`; no code taken).
 
-The game starts on a computer without a working sound system. Until now it closed after a second. It then plays without sound, and the sound starts when a device appears.
+The game now starts without a working sound driver, for example on Linux without a sound server. Until now it closed after a second. It plays without sound then, and the sound starts when a device appears.
 
 ## Changes in v1.0.1
 
