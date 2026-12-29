@@ -1,6 +1,8 @@
 # Status
 
-## Version 1.0.2, in preparation
+## Version 1.0.2
+
+Published on 29 December 2026 from `837a1f5`, built in [run 52476461548](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52476461548). The six public files have the checksums of the ones checked here.
 
 - [x] The finished files from GitHub, built from `837a1f5`, on Linux with the disc `SLUS-20721` 1.00 (29 December 2026). `202290c`, which skips unused shaders under Direct3D 12's old compiler, is not in them and has not had this check.
   - Checksums of all six files. The AppImage, the tar.gz and the macOS ZIP hold the files of the commit with all 75 patches. The DMG was not opened.
