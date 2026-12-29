@@ -27,7 +27,7 @@ Setup now shows what it is doing: which tool it downloads, and which step of the
 
 A disc image that ends too early, for example after an interrupted copy, is refused with a clear message.
 
-On Linux with an NVIDIA card, the game could now and then stay at about one picture a second until it was started again. It now notices the cause and changes over by itself.
+On Linux with an NVIDIA card, the game could now and then stay at about one picture a second until it was started again. The game now measures how fast its pictures reach the card and changes over to another way by itself. The real fault never came up in the test runs of this version; the change was tested only with an imitated one.
 
 ## Changes in v1.0.1
 
