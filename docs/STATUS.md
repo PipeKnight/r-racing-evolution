@@ -9,6 +9,8 @@
   - [x] On Linux, in a race in a window with a sound server of its own: killed and started again, the server has the game's sound again within two seconds, without the patch never. Frozen for five seconds, or with its device removed beside a second one, the sound goes on with and without the patch. That was on a build that also held changes which are not in this version.
   - [x] 15 pictures of a race are the same with and without the patch, at 1x and at 2x.
   - [x] The same scenes with the runner of a complete setup of `40ebed6`: killed, the sound is back within a second of the server's return; frozen and removed as before. The pictures at 1x and 2x are the same as without the patch.
+  - [x] Closing the game while an attempt to open a device still ran could crash: SDL was taken down under the helper thread. Seen once under Wine without a sound driver with the patch as of `40ebed6`. Now SDL stays up then, and never two attempts run at once. `ps2sounddevicetest` finds both faults in the earlier form.
+  - [ ] The scenes, the complete setup and many closings under Wine again with this change.
   - [ ] A real headset, on any system.
 - [ ] The game starts without a usable sound driver (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-driver.patch`, from Battle Gear 3 Recomp `c58e2d3`). Without the patch it ends after a second, seen on Linux without any sound server.
   - [x] On Linux without any sound server, in a window: 1,500 pictures of a race with the runner of that setup, and 900 pictures from the AppImage: with `--direct`, without it, and after "Play" in the settings window. When a sound server appears later, the game's sound arrives there within two seconds, from the AppImage too.
