@@ -1,5 +1,11 @@
 # Status
 
+## After version 1.0.3
+
+- [ ] On Windows nothing outlives the EXE (`TieTogether` from the first WRC's Recomp, `1c14f6d`; the test after Battle Gear 3 Recomp, `cef1aaa`). When the setup or the game ends by itself, the EXE lets go of the rest first: F1 can open `keys.ini` in the player's editor, and that would be closed with unsaved text.
+  - [x] `scripts/test_windows_end.py` on Windows 11 with a made-up setup and game: two of two programs went on after the EXE of 1.0.3, none after the new one. An editor stays open after a normal end; without letting go it was closed.
+  - [ ] On GitHub's Windows machine, and with the real setup and game.
+
 ## Version 1.0.3, in preparation
 
 - [ ] Setup prepares the vector programs of every accepted edition from the player's boot program (`scripts/Vector-Programs.py`, second step of `scripts/Warm-Stage.py`, `patches/ps2-native-recomp-zzzzzzzzzzzz-vu1-prepare-programs.patch` from Kaido Battle 2 Recomp).
