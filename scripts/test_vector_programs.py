@@ -1,11 +1,18 @@
 """Find vector programs in a made-up boot program: no game data and no address of a real one."""
 
+import os
 from pathlib import Path
 import runpy
+import shutil
 import struct
+import subprocess
+import tempfile
 import unittest
+import zipfile
 
 vectors = runpy.run_path(str(Path(__file__).with_name("Vector-Programs.py")))
+ARCHIVE = os.environ.get("RECOMP_BACKEND_ARCHIVE")
+COMPILER = shutil.which("clang++") or shutil.which("g++")
 NOP = (0x8000033C, 0x2FF)
 WORK = (0x01C2D3, 0x01C002D3)
 END = (0x8000033C, 0x2FF | 1 << 30)
@@ -80,13 +87,55 @@ class VectorPrograms(unittest.TestCase):
         files = list(vectors["images"](data, 1))
         self.assertEqual(len(files), 7)
         self.assertTrue(all(len(memory) == 16384 for _, memory in files))
-        self.assertIn(("001_0100.bin", raw(shared())), [(name, memory[:720]) for name, memory in files])
+        self.assertIn(("0000000000000001_0100.bin", raw(shared())), [(name, memory[:720]) for name, memory in files])
 
     def test_unit_0_packets_go_where_they_say(self):
         data, _ = boot(0x200000)
         files = list(vectors["images"](data, 0))
-        self.assertEqual([name for name, _ in files], ["000_0040.bin", "000_00A0.bin"])
+        self.assertEqual([name[16:] for name, _ in files], ["_0040.bin", "_00A0.bin"])
         self.assertTrue(all(len(memory) == 4096 and not any(memory[:64]) and any(memory[64:72]) for _, memory in files))
+
+    @unittest.skipUnless(ARCHIVE and COMPILER and os.name != "nt", "needs the pinned archive and a compiler")
+    def test_unit_0_names_hold_the_key_of_the_runner(self):
+        """The translator skips every program whose name holds another number, and the game then interprets it: pictures do not show that."""
+        code = [WORK if i % 3 else NOP for i in range(512)]
+        code[6], code[7] = branch(0x21, 6, 40), branch(0x29, 7, 100)  # a branch behind a call does not count
+        code[20], code[21] = END, NOP
+        code[44] = 0x25 << 25 | 1 << 16 | 15 << 11, 0x2FF
+        code[60] = 0x40 << 25, 0x2FF | 1 << 31  # a number, not a jump
+        code[70], code[71] = back(), NOP
+        code[509] = branch(0x28, 509, 300)  # and on over the end of the memory
+        code[320] = branch(0x20, 320, 290)
+        files = [(key, memory) for key, memory in vectors["images"](boot(0x200000)[0], 0)]
+        files += [(f"{vectors['key'](raw(code), entry):016X}_{entry:04X}.bin", raw(code)) for entry in (0, 64, 320, 480, 4000, 4072)]
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            with zipfile.ZipFile(ARCHIVE) as archive:
+                for item in archive.infolist():
+                    if "/runtime/include/" in item.filename and not item.is_dir():
+                        target = work / "include" / item.filename.split("/runtime/include/")[1]
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(archive.read(item))
+            (work / "key.cpp").write_text("""#include "ps2/vu_ops.hpp"
+#include <cstdio>
+#include <cstdlib>
+int main(int, char **name) {
+    std::vector<unsigned char> code(4096);
+    while (*++name) {
+        std::FILE *file = std::fopen(*name, "rb");
+        const unsigned entry = std::strtoul(*name + 17, nullptr, 16);
+        if (!file || std::fread(code.data(), 1, 4096, file) != 4096) return 1;
+        std::fclose(file);
+        std::printf("%016llX_%04X.bin\\n", (unsigned long long)ps2::vu::program_key(code.data(), ps2::vu::reachable(code.data(), 4095, entry), entry), entry);
+    }
+}
+""", encoding="ascii")
+            subprocess.run([COMPILER, "-std=c++20", "-msse4.1", "-I", str(work / "include"), str(work / "key.cpp"), "-o", str(work / "key")], check=True)
+            for name, memory in files:
+                (work / name).write_bytes(memory)
+            names = [name for name, _ in files]
+            answer = subprocess.run([str(work / "key"), *names], cwd=work, check=True, capture_output=True, text=True)
+            self.assertEqual(answer.stdout.split(), names)
 
     def test_other_files_give_nothing_or_an_error(self):
         with self.assertRaises(ValueError):

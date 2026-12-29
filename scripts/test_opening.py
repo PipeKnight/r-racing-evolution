@@ -1,6 +1,7 @@
 """Verify disc revisions and warm-up isolation without game data."""
 
 import importlib.util
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -95,6 +96,7 @@ class OpeningCache(unittest.TestCase):
         def fail_link(command, cwd, env, log):
             if command[0] == str(tool):
                 self.assertEqual(command[1:], ["-", str(generated), "--vu0-dir", str(work / "vu0")])
+                log.write_text("0000000000000001_0000: key mismatch, skipped", encoding="ascii")
                 return
             self.assertIn(str(build), command)
             runner.write_bytes(b"broken")
@@ -104,8 +106,10 @@ class OpeningCache(unittest.TestCase):
             stage.compile_vu0(runner, work, {}, self.args.cache)
             run.assert_not_called()
             (work / "vu0" / "entry.bin").touch()
-            with self.assertRaisesRegex(OSError, "link failed"):
+            self.args.cache.mkdir()
+            with patch("sys.stdout", new_callable=io.StringIO) as said, self.assertRaisesRegex(OSError, "link failed"):
                 stage.compile_vu0(runner, work, {}, self.args.cache)
+            self.assertIn("physics programs could not be prepared", said.getvalue())
             self.assertEqual(run.call_count, 2)
             self.assertEqual(runner.read_bytes(), b"working")
 

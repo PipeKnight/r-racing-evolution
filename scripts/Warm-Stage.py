@@ -122,6 +122,8 @@ def compile_vu0(runner, work, env, cache):
                 work, env, cache / "vu0-translate.log")
     if not (generated / "vu1_table.cpp").is_file():
         raise OSError("Missing generated vector table")
+    if "key mismatch" in (cache / "vu0-translate.log").read_text(encoding="utf-8", errors="replace"):
+        print("Some physics programs could not be prepared. The game interprets them.", flush=True)
 
     # Reconfigure the source glob and relink this slot only. Keep the existing
     # runner usable if compilation or linking fails.

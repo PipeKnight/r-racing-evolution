@@ -173,20 +173,45 @@ def packets(program):
                 yield to, code
 
 
+def key(memory, entry):
+    """The number a program of unit 0 is known by (reachable() and program_key() of the runner): the translator leaves out a file whose name
+    does not hold it. For unit 1 it works the number out itself."""
+    code = pairs(memory)
+    count, found, open_ = len(code), set(), [entry // 8]
+    while open_:
+        i, last = open_.pop(), False
+        while i not in found:
+            found.add(i)
+            if last:
+                break
+            kind = jump(code[i])
+            last = bool(code[i][1] >> 30 & 1) or kind in (B, BAL, JR, JALR)
+            if kind in BRANCHES:
+                open_.append((i + 1 + (((code[i][0] & 0x7FF) ^ 0x400) - 0x400)) % count)
+            if kind in (BAL, JALR):
+                open_.append((i + 2) % count)
+            i = (i + 1) % count
+    number = 0xCBF29CE484222325 ^ entry
+    for i in sorted(found):
+        for byte in struct.pack("<3I", i * 8, *code[i]):
+            number = (number ^ byte) * 0x100000001B3 & 0xFFFFFFFFFFFFFFFF
+    return number
+
+
 def images(data, unit):
-    """Name and content of a file for each start, as the runner takes them: the whole code memory, the entry in the name."""
+    """Name and content of a file for each start, as the runner takes them: the whole code memory, the key and the entry in the name."""
     program = Program(data)
     parts = packets(program) if unit == 0 else ((0, code) for code in modules(program).values())
     for number, (to, code) in enumerate(parts):
         memory = bytearray(SIZE[unit])
         memory[to:to + len(code) * 8] = b"".join(struct.pack("<II", *pair) for pair in code)
         for start in starts(code):
-            yield f"{number:03d}_{to + start * 8:04X}.bin", bytes(memory)
+            entry = to + start * 8
+            yield f"{number if unit else key(memory, entry):016X}_{entry:04X}.bin", bytes(memory)
 
 
 def write(data, unit, folder):
-    count = 0
-    for name, memory in images(data, unit):
+    files = dict(images(data, unit))
+    for name, memory in files.items():
         (folder / name).write_bytes(memory)
-        count += 1
-    return count
+    return len(files)
