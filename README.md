@@ -19,6 +19,8 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 ## Changes in v1.0.2
 
+On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
+
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.2)
 
 If the first setup was closed at the wrong moment, while it unpacked the graphics library, every later setup failed. Setup now unpacks each library beside its place and moves it there only when it is complete, and this version starts with a fresh build folder, away from the damaged one. Your disc and saves are not touched.
