@@ -9,16 +9,28 @@
   - [x] The physics programs were missing in that setup: the translator left all of them out because their file names did not hold its key, and the pictures did not show it. The names hold the key now, a unit test compares it with the runner's own code. The corrected step on the same installation: 25 of the 26 are in the runner, among them all 15 of the published build; the translator leaves the last one (at 0410) to the interpreter. The first 8,000 pictures of the same drive: all 40 compared ones are the same, nothing compiled while playing.
   - Cannot be shown without their discs: that SLES-52309, SLPS-25300 and SCAJ-20048 keep their programs in the same kind of tables. If not, the game compiles while it runs, as before.
   - [x] The normal way of SLUS-20721 in that setup of `5fb4f5c`: 40 programs from the opening sequence, then the 142 others, and 25 for the physics unit.
-  - [ ] The same with the finished files, and a complete setup on Windows.
+  - [x] The same with the finished files.
+  - [ ] A complete setup on Windows.
 - [ ] The setup's progress counts every long step: the translator and the runtime (`patches/ps2-native-recomp-zzzzzzzzzzzzz-setup-counts-everything.patch`, after WRC: Rally Evolved Recomp `e34ac73`), the opening played unseen and the vector programs (`scripts/Warm-Stage.py`, after Initial D Recomp `7733ea5`). After five seconds without news every finished step is reported. Before, the runtime took 111 to 205 s in four setups while the line still said "Translating the program of the game".
   - [x] Unit tests, those of the unseen steps on Linux and Windows.
   - [x] A complete setup of `5fb4f5c` on Linux with two compile jobs, 1,441 s on a busy server: 234 lines, never backwards, no pause longer than 18.9 s. The count of the graphics programs left out those of the opening there and ended at 137 of 184; it has them now.
 - [ ] On Linux and macOS a closed setup leaves no compiler behind (`scripts/Together.py` from the first WRC's Recomp, `e7a758f`, unchanged): `AppRun` starts its two long parts through it.
   - [x] Unit tests on Linux: a killed setup, a part that ends by the broken pipe, the time limit of the unseen steps.
+  - [x] The finished files on Linux: `AppRun` of the tar.gz killed while it built the translator and the runtime, played the opening and compiled the graphics programs, and the AppImage while it built the runtime. None of their programs was left. Not tried on a Mac.
   - Windows is as before: whoever ends only the EXE may leave compilers running until they are done.
 - [ ] A second start while the game runs is refused (after TOCA Race Driver 3 Recomp, `8438146`). It opened a game without a memory card. A start while another one still prepares the game says so on Windows.
   - [x] Unit tests: on Linux with a held lock; on Windows 11 with the lock file held as the game holds it, for both ways of starting. A lock file that a crash left behind stops nothing.
-  - [ ] With the real game.
+  - [x] With the real game on Linux: the second start ends with code 3 and the message, the first game goes on. The finished EXE under Wine does the same with a small program in the game's place, lets a start without saving in, and starts again once the game has ended.
+
+- [x] The finished files from GitHub, built from `359444f` in [run 52608086213](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52608086213), on Linux with the disc `SLUS-20721` 1.00 (29 December 2026).
+  - Checksums of all six files. The AppImage, the tar.gz and the macOS ZIP hold the files of the commit with all 77 patches. The DMG was not opened.
+  - A complete setup from an empty folder in 1,213 s on a busy server: 206 progress lines, never backwards, no pause longer than 21 s. 182 graphics and 25 physics programs are ready. The AppImage and the tar.gz start.
+  - The update over the public 1.0.2 in 998 s, its longest pause 32 s: memory card, keys, settings and quick saves stay as they were, the old build folder goes, and a quick save of 1.0.2 loads in a window on an NVIDIA card.
+  - A race, saving, loading the card of 1.0.2 and loading its quick save, against the recordings of the finished 1.0.2: all 412 compared pictures, the sound and the card are the same, and no graphics program was compiled while playing.
+  - The internal resolution changed in the F1 menu during a race on an NVIDIA card: 0.5 s with the other scales prepared. With `PS2_PREWARM_STANDARD=0`, which leaves them out as `202290c` does under FXC, the first change to a scale took 4.4 to 4.5 s, a later one 0.5 s. Direct3D 12 with FXC itself was not run.
+  - A start with each of the launcher's settings, 61 starts, three beside each other.
+  - The Windows EXE under Wine takes the disc, refuses another game's disc and a file that is no disc image, and begins the setup.
+  - Left out: another game's disc and a shortened image in the Linux setup, because the disc check has not changed since 1.0.2. Not tried: going on after an interrupted setup, a complete setup on Windows, a Mac, the other three editions.
 
 ## Version 1.0.2
 
