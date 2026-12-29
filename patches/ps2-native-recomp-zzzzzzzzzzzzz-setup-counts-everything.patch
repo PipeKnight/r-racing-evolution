@@ -1,0 +1,116 @@
+Count the translator and the runtime in the setup's progress too
+
+By PipeKnight (MIT), after the setup progress of WRC: Rally Evolved Recomp (e34ac73). Needs setup-progress. Until now the line said "Translating the
+program of the game" for two to four minutes while the runtime was compiled. New here: after five seconds without news every finished step
+is reported.
+
+diff --git a/scripts/build_units.sh b/scripts/build_units.sh
+index 4590fcd579ddb34661cd6c2aa08ebd20ee580167..9bf4b085606e6a8516bc2fcec623c47b68e2ccd4 100644
+--- a/scripts/build_units.sh
++++ b/scripts/build_units.sh
+@@ -99,21 +99,6 @@ ps2_ninja_report() {
+   tail -n 14 "$log" | cut -c1-300
+ }
+ 
+-# Keeps ninja's output in <ninja.log> and passes its step numbers on as progress, from 0.30 to 0.88, once per hundredth.
+-ps2_ninja_progress() {
+-  local line shown=-1 at
+-  while IFS= read -r line || [ -n "$line" ]; do
+-    printf '%s\n' "$line"
+-    if [[ "$line" =~ ^\[([0-9]+)/([0-9]+)\] ]]; then
+-      at=$(( 30 + 58 * 10#${BASH_REMATCH[1]} / 10#${BASH_REMATCH[2]} ))
+-      if [ "$at" != "$shown" ]; then
+-        shown=$at
+-        printf 'progress 0.%02d Building the game, step %s of %s. The first setup can take long on a slow processor\n' "$at" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >&3
+-      fi
+-    fi
+-  done 3>&1 > "$1"
+-}
+-
+ ps2_ninja() {
+   local dir=$1 log rc round=0 jobs="$ninja_jobs" half keep=
+   shift
+@@ -123,7 +108,7 @@ ps2_ninja() {
+   while :; do
+     rc=0
+     if [ "${PS2_PROGRESS:-}" = 1 ]; then
+-      ninja -C "$dir" $jobs $keep "$@" 2>&1 | ps2_ninja_progress "$log" || rc=${PIPESTATUS[0]}
++      ninja -C "$dir" $jobs $keep "$@" 2>&1 | ninja_steps "$build_from" "$build_width" 'Building the game' 3>&1 > "$log" || rc=${PIPESTATUS[0]}
+     else
+       ninja -C "$dir" $jobs $keep "$@" > "$log" 2>&1 || rc=$?
+     fi
+diff --git a/scripts/port.sh b/scripts/port.sh
+index 1c51b18e61748feeeea6972ba1d972914dc02d56..abd7ed02b2770592d24351565410d5e7ca0a772f 100644
+--- a/scripts/port.sh
++++ b/scripts/port.sh
+@@ -218,6 +218,7 @@ if [ -n "${PS2_JOBS:-}" ]; then
+   case "$PS2_JOBS" in ''|*[!0-9]*|0*) echo "PS2_JOBS=$PS2_JOBS: expected a positive number" >&2; exit 2 ;; esac
+   ninja_jobs="-j$PS2_JOBS"
+ fi
++. "$here/setup_progress.sh"
+ . "$here/runtime.sh"
+ . "$here/build_units.sh"
+ 
+diff --git a/scripts/runtime.sh b/scripts/runtime.sh
+index 5a1d16070bf693fd78560f04b29d0a370e0fd55b..e749d1c52b215e6f82ae7a82a163b74233317680 100644
+--- a/scripts/runtime.sh
++++ b/scripts/runtime.sh
+@@ -31,7 +31,13 @@ runtime_build() {
+     mkdir -p "$dir"
+     cmake -S "$ROOT" -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE="$build_type" "${cxx_flags[@]}" > "$dir/cmake.log" 2>&1 || { tail -30 "$dir/cmake.log"; return 1; }
+   fi
+-  ninja -C "$dir" ${ninja_jobs:-} ps2runtime > "$dir/ninja.log" 2>&1 || { tail -30 "$dir/ninja.log"; return 1; }
++  if [ "${PS2_PROGRESS:-}" = 1 ]; then
++    ninja -C "$dir" ${ninja_jobs:-} ps2runtime 2>&1 | ninja_steps 28 14 'Building the runtime' 3>&1 > "$dir/ninja.log" ||
++      { tail -30 "$dir/ninja.log"; return 1; }
++    if grep -q '^\[[0-9]*/[0-9][0-9]' "$dir/ninja.log"; then build_from=42 build_width=46; fi
++  else
++    ninja -C "$dir" ${ninja_jobs:-} ps2runtime > "$dir/ninja.log" 2>&1 || { tail -30 "$dir/ninja.log"; return 1; }
++  fi
+   local built
+   built=$(grep -c ' Building ' "$dir/ninja.log" || true)
+   [ "$built" = 0 ] || echo "runtime: built $built files in ${dir#$ROOT/}"
+diff --git a/scripts/setup.sh b/scripts/setup.sh
+index 2e31be616778f6d461ce4f274052351cf17240ca..6f0b717a29d143dd80ef3770a43cb0d61c2234bd 100644
+--- a/scripts/setup.sh
++++ b/scripts/setup.sh
+@@ -57,6 +57,11 @@ esac
+ cxx_tools=1  # the tools get no AVX2 flags
+ . "$ROOT/scripts/cxx.sh"
+ cmake -S "$ROOT" -B "$ROOT/build/tools" -G Ninja -DCMAKE_BUILD_TYPE=Release "${cxx_flags[@]}" > /dev/null
+-[ "${PS2_PROGRESS:-}" != 1 ] || echo "progress 0.22 Building the translator"
+-ninja -C "$ROOT/build/tools" eerecomp vurecomp
++if [ "${PS2_PROGRESS:-}" = 1 ]; then
++  echo "progress 0.22 Building the translator"
++  . "$ROOT/scripts/setup_progress.sh"
++  ninja -C "$ROOT/build/tools" eerecomp vurecomp 2>&1 | ninja_steps 22 6 'Building the translator' 3>&1
++else
++  ninja -C "$ROOT/build/tools" eerecomp vurecomp
++fi
+ echo "== ready"
+diff --git a/scripts/setup_progress.sh b/scripts/setup_progress.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdf30540fcd61dcc46e65ab57ca0fe162c8929c4
+--- /dev/null
++++ b/scripts/setup_progress.sh
+@@ -0,0 +1,20 @@
++# Sourced by setup.sh and port.sh: the compiler's own count of its steps as progress for a launcher (PS2_PROGRESS=1).
++# Without it one number stood still for minutes, and a player took that for a hang.
++#
++# ninja_steps <from> <width> <words>: takes ninja's output on stdin, hands it on to stdout, and writes "progress 0.NN <words>, step X of Y" to
++# descriptor 3, from <from> to <from> + <width> hundredths: once for each, and for every finished step after five seconds without news. A run
++# of a few steps names them, but does not move the number: a longer one follows, and the bar must not go back.
++ninja_steps() {
++  local line at shown= news=$SECONDS
++  while IFS= read -r line || [ -n "$line" ]; do
++    printf '%s\n' "$line"
++    [[ "$line" =~ ^\[([0-9]+)/([0-9]+)\] ]] || continue
++    if [ "${BASH_REMATCH[2]}" -lt 10 ]; then at=$1; shown=
++    else at=$(( $1 + $2 * 10#${BASH_REMATCH[1]} / 10#${BASH_REMATCH[2]} )); fi
++    [ "$at" != "$shown" ] || [ $((SECONDS - news)) -ge 5 ] || continue
++    shown=$at news=$SECONDS
++    printf 'progress 0.%02d %s, step %s of %s. The first setup can take long on a slow processor\n' "$at" "$3" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >&3
++  done
++}
++# The part of the bar that belongs to the build of the game. When the runtime has to be built first, it takes the beginning of it.
++build_from=30 build_width=58

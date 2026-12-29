@@ -31,7 +31,7 @@ class OpeningCache(unittest.TestCase):
         self.args.runner.write_bytes(b"runner")
         self.suffix = ".dll" if os.name == "nt" else ".so"
 
-    def compile(self, command, work, env, log):
+    def compile(self, command, work, env, log, limit=900, look=None):
         card = Path(command[command.index("--memcard") + 1])
         self.assertEqual(card.parent, work)
         self.assertEqual(work.parent, self.args.cache)
@@ -93,7 +93,7 @@ class OpeningCache(unittest.TestCase):
         work = self.base / "work"
         (work / "vu0").mkdir(parents=True)
 
-        def fail_link(command, cwd, env, log):
+        def fail_link(command, cwd, env, log, limit=900, look=None):
             if command[0] == str(tool):
                 self.assertEqual(command[1:], ["-", str(generated), "--vu0-dir", str(work / "vu0")])
                 log.write_text("0000000000000001_0000: key mismatch, skipped", encoding="ascii")
@@ -103,18 +103,18 @@ class OpeningCache(unittest.TestCase):
             raise OSError("link failed")
 
         with patch.object(stage, "run_bounded", side_effect=fail_link) as run:
-            stage.compile_vu0(runner, work, {}, self.args.cache)
+            stage.compile_vu0(runner, work, {}, self.args.cache, stage.News(False))
             run.assert_not_called()
             (work / "vu0" / "entry.bin").touch()
             self.args.cache.mkdir()
             with patch("sys.stdout", new_callable=io.StringIO) as said, self.assertRaisesRegex(OSError, "link failed"):
-                stage.compile_vu0(runner, work, {}, self.args.cache)
+                stage.compile_vu0(runner, work, {}, self.args.cache, stage.News(False))
             self.assertIn("physics programs could not be prepared", said.getvalue())
             self.assertEqual(run.call_count, 2)
             self.assertEqual(runner.read_bytes(), b"working")
 
     def test_rebuilt_runner_refreshes_cache_without_replacing_existing_vector_code(self):
-        def prepared(command, work, env, log):
+        def prepared(command, work, env, log, limit=900, look=None):
             self.compile(command, work, env, log)
             with log.open("a", encoding="ascii") as output:
                 output.write("\n[vu] compiled in: 0 VU1 programs, 12 VU0 programs\n")
@@ -138,7 +138,7 @@ class OpeningCache(unittest.TestCase):
         (disc / "SYSTEM.CNF").write_bytes(b"BOOT2")
         (disc / "SLES_523.09").write_bytes(made_up.boot(0x200000)[0])
 
-    def prepare(self, command, work, env, log, limit=900):
+    def prepare(self, command, work, env, log, limit=900, look=None):
         self.assertEqual(command[-2:], ["--frames", "2"])
         self.assertNotIn("--press", command)
         self.assertNotIn("PS2_VU0_RECORD", env)
@@ -167,7 +167,7 @@ class OpeningCache(unittest.TestCase):
         self.late = False
         steps = []
 
-        def both(command, work, env, log, limit=900):
+        def both(command, work, env, log, limit=900, look=None):
             steps.append("PS2_VU_PREPARE" in env)
             (self.prepare if steps[-1] else self.compile)(command, work, env, log)
 
@@ -198,8 +198,59 @@ class OpeningCache(unittest.TestCase):
             with patch.object(stage, "warm", side_effect=failure), patch.object(sys, "argv", words), patch("sys.stderr"):
                 self.assertEqual(stage.main() or 0, code)
 
+    def test_the_unseen_steps_say_how_far_they_are(self):
+        """A stand-in for the game writes pictures and compiled programs as the real one does."""
+        self.with_boot_program()
+        self.args.progress = True
+        game = self.base / "game.py"
+        game.write_text(r"""
+import os, pathlib, sys, time
+frames = int(sys.argv[sys.argv.index("--frames") + 1])
+vu = pathlib.Path(os.environ["PS2_VU_LIVE"])
+vu.mkdir(exist_ok=True)
+(vu / ("0000000%d-x%s" % (frames == 2, ".dll" if os.name == "nt" else ".so"))).write_bytes(b"test")
+if frames == 2:
+    print("[vu] 7 vector programs to prepare from x, 1 known already", flush=True)
+    source = vu / "work-1" / "src"
+    source.mkdir(parents=True)
+    (source / "vu1_0.cpp").write_text("void a(Vu0Regs &r, std::uint8_t *mem) {\n}\n" * 2)
+    (source / "vu1_0.o").write_bytes(b"")
+    time.sleep(1.6)
+    (source / "vu1_0.o").unlink()
+    print("[vu-live +9.1s] 6 new vector programs compiled in 9.0 s (3 with jump targets), switched in", flush=True)
+else:
+    pictures = pathlib.Path(sys.argv[sys.argv.index("--frames-dir") + 1])
+    for number in (100, 200, 3300):
+        (pictures / ("frame_%05d.ppm" % number)).write_bytes(b"")
+        if number != 100:
+            time.sleep(1.6)
+time.sleep(1.6)
+print("stopped after %d frames" % frames)
+""", encoding="ascii")
+        real = subprocess.Popen
+
+        def start(command, **options):
+            return real([sys.executable, str(game), *command[1:]], **options)
+
+        with patch.object(stage.subprocess, "Popen", side_effect=start), patch.object(stage, "compile_vu0"), patch.object(stage, "QUIET", 0):
+            with patch("sys.stdout", new_callable=io.StringIO) as said:
+                stage.warm(self.args)
+        self.assertEqual(said.getvalue().splitlines(), [
+            "progress 0.90 Preparing opening code caches",
+            "progress 0.90 Playing the opening unseen, picture 200 of 6600",
+            "progress 0.92 Playing the opening unseen, picture 3300 of 6600",
+            "progress 0.94 Preparing the graphics programs of all scenes",
+            "progress 0.95 Preparing the graphics programs of all scenes, 2 of 6",
+            "progress 0.98 Preparing the graphics programs of all scenes, 6 of 6"])
+
+    def test_a_program_that_never_ends_is_stopped(self):
+        looks = []
+        with self.assertRaises(subprocess.TimeoutExpired):
+            stage.run_bounded([sys.executable, "-c", "import time; time.sleep(60)"], self.base, dict(os.environ), self.base / "log", 2.5, lambda: looks.append(1))
+        self.assertTrue(looks)
+
     def test_incomplete_run_never_marks_cache_ready(self):
-        def incomplete(command, work, env, log):
+        def incomplete(command, work, env, log, limit=900, look=None):
             self.compile(command, work, env, log)
             log.write_text("stopped early", encoding="ascii")
 

@@ -9,14 +9,64 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 
 # Next to this file in every package.
 VECTORS = Path(__file__).with_name("Vector-Programs.py")
+QUIET = 5  # seconds between two lines of progress
 
 
-def run_bounded(command, work, env, log, limit=900):
+class News:
+    """Lines for a launcher while a program works unseen for minutes: without a sign of life that looks like a hang."""
+
+    def __init__(self, wanted):
+        self.wanted, self.last, self.said = wanted, 0.0, ""
+
+    def say(self, part, text, now=True):
+        if self.wanted and text != self.said and (now or time.monotonic() - self.last >= QUIET):
+            self.last, self.said = time.monotonic(), text
+            print(f"progress {part:.2f} {text}", flush=True)
+
+
+def picture_reached(folder):
+    """How far the unseen game is: the number of the last picture it wrote. The ones before it are deleted."""
+    done = sorted((int(re.sub(r"\D", "", file.stem)), file) for file in folder.glob("*.ppm"))
+    for _, file in done[:-1]:  # the last one can still be open
+        try:
+            file.unlink()
+        except OSError:
+            pass
+    return done[-1][0] if done else 0
+
+
+def programs_made(vu, text, known):
+    """Vector programs finished so far: those of the finished libraries, which the log names, and those in the files compiled for the next one.
+    known keeps what was counted: each file is opened once only, because Windows cannot delete a file that somebody reads."""
+    made = sum(int(n) for n in re.findall(r"(\d+) new vector programs compiled in ", text))
+    for file in vu.glob("work-*/src/vu1_*.o"):
+        try:
+            if file not in known:
+                known[file] = file.with_suffix(".cpp").read_text(errors="replace").count("(Vu0Regs &r, std::uint8_t *mem) {\n")
+            made += known[file]
+        except OSError:  # the library is finished and its folder just goes away
+            pass
+    return made
+
+
+def wait_and_look(process, limit, look):
+    end = time.monotonic() + limit
+    while True:
+        try:
+            return process.wait(timeout=min(1, limit))
+        except subprocess.TimeoutExpired:
+            if time.monotonic() >= end:
+                raise
+            look()
+
+
+def run_bounded(command, work, env, log, limit=900, look=lambda: None):
     windows = os.name == "nt"
     with log.open("wb") as output, subprocess.Popen(
         command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=output,
@@ -24,7 +74,7 @@ def run_bounded(command, work, env, log, limit=900):
         creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
     ) as process:
         try:
-            status = process.wait(timeout=limit)
+            status = wait_and_look(process, limit, look)
         except subprocess.TimeoutExpired:
             if windows:
                 subprocess.run(
@@ -84,7 +134,7 @@ def write_programs(runner, work):
         return 0
 
 
-def compile_programs(command, work, env, cache):
+def compile_programs(command, work, env, cache, news):
     """Compile the programs of work/programs that the cache does not hold yet, whatever scene needs them. The game itself shows only two pictures.
     What is finished stays if the time is up."""
     jobs = min(4, os.cpu_count() or 1)
@@ -93,8 +143,21 @@ def compile_programs(command, work, env, cache):
     env = {**env, "PS2_VU_PREPARE": str(work / "programs"), "PS2_VU_LIVE": str(cache / "vu"), "PS2_VU_LIVE_PRIORITY": "normal",
            "PS2_VU_LIVE_JOBS": str(jobs), "PS2_VU_LIVE_CHUNK": str(16 * jobs)}
     env.pop("PS2_VU0_RECORD", None)
+    known, shown = {}, 0
+
+    def look():
+        nonlocal shown
+        text = log.read_text(encoding="utf-8", errors="replace")
+        asked = re.search(r"(\d+) vector programs to prepare from .*, (\d+) known already", text)
+        if asked:
+            total = max(int(asked[1]) - int(asked[2]), 1)
+            shown = max(shown, min(programs_made(cache / "vu", text, known), total))  # a library is uncounted for a moment
+            if shown:
+                news.say(0.94 + 0.04 * shown / total, f"Preparing the graphics programs of all scenes, {shown} of {total}", now=False)
+
+    news.say(0.94, "Preparing the graphics programs of all scenes")
     try:
-        run_bounded([*command, "--frames", "2"], work, env, log, 2700)
+        run_bounded([*command, "--frames", "2"], work, env, log, 2700, look)
     except subprocess.TimeoutExpired:
         print("Not all graphics programs were prepared in time. The game compiles the others while you play.", flush=True)
         return
@@ -105,7 +168,7 @@ def compile_programs(command, work, env, cache):
         print("Some graphics programs could not be prepared. The game compiles them while you play.", flush=True)
 
 
-def compile_vu0(runner, work, env, cache):
+def compile_vu0(runner, work, env, cache, news):
     """Compile the VU0 entries of the boot program and those recorded during this isolated setup run."""
     recordings = work / "vu0"
     if not any(recordings.glob("*.bin")):
@@ -125,13 +188,19 @@ def compile_vu0(runner, work, env, cache):
     if "key mismatch" in (cache / "vu0-translate.log").read_text(encoding="utf-8", errors="replace"):
         print("Some physics programs could not be prepared. The game interprets them.", flush=True)
 
+    def look():
+        steps = re.findall(r"^\[(\d+)/(\d+)\] ", (cache / "vu0-build.log").read_text(encoding="utf-8", errors="replace"), re.M)
+        if steps:
+            news.say(0.99, "Preparing the physics programs, step {} of {}".format(*steps[-1]), now=False)
+
+    news.say(0.99, "Preparing the physics programs")
     # Reconfigure the source glob and relink this slot only. Keep the existing
     # runner usable if compilation or linking fails.
     backup = build / (runner.name + ".before-vu0")
     shutil.copy2(runner, backup)
     try:
         run_bounded(["cmake", "--build", str(build), "--target", "ps2run", "--parallel", "3"],
-                    work, env, cache / "vu0-build.log")
+                    work, env, cache / "vu0-build.log", look=look)
         if not runner.is_file() or not runner.stat().st_size:
             raise OSError("Missing runner after VU0 build")
     except BaseException:
@@ -166,8 +235,8 @@ def warm(args):
             return
         marker.unlink(missing_ok=True)
 
-    if args.progress:
-        print("progress 0.90 Preparing opening code caches", flush=True)
+    news = News(args.progress)
+    news.say(0.90, "Preparing opening code caches")
     cache.mkdir(parents=True, exist_ok=True)
     log = cache / "easy-setup-warmup.log"
     with tempfile.TemporaryDirectory(prefix="warmup-", dir=cache) as directory:
@@ -198,10 +267,19 @@ def warm(args):
         if route:
             # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
             limit, mode, presses = route
-            command = [*base, mode, "--frames", str(limit)]
+            pictures = work / "pictures"  # small ones that only tell how far it is
+            pictures.mkdir()
+            command = [*base, mode, "--frames", str(limit), "--frames-dir", str(pictures), "--frame-every", "100"]
             for press in presses:
                 command.extend(("--press", press))
-            run_bounded(command, work, env, log)
+
+
+            def look():
+                picture = picture_reached(pictures)
+                if picture:
+                    news.say(0.90 + 0.04 * picture / limit, f"Playing the opening unseen, picture {picture} of {limit}", now=False)
+
+            run_bounded(command, work, env, log, look=look)
             libraries = {kind: sorted((work / kind).glob(f"????????-*{suffix}")) for kind in ("ee", "vu")}
             output = log.read_text(encoding="utf-8", errors="replace")
             if (not libraries["vu"] or any(not item.stat().st_size for batch in libraries.values() for item in batch)
@@ -221,9 +299,7 @@ def warm(args):
                     file.replace(target)
                 written.append(target.relative_to(cache).as_posix())
         if programs:
-            if args.progress:
-                print("progress 0.94 Preparing the graphics programs of all scenes", flush=True)
-            compile_programs(base, work, env, cache)
+            compile_programs(base, work, env, cache, news)
             files = (item.relative_to(cache).as_posix() for item in sorted((cache / "vu").glob(f"????????-*{suffix}")) if item.stat().st_size)
             written.extend(file for file in files if file not in written)
             output += (cache / "easy-setup-programs.log").read_text(encoding="utf-8", errors="replace")
@@ -231,7 +307,7 @@ def warm(args):
         # Only unknown entries are recorded, so replacing its table would lose
         # all previously compiled programs.
         if not re.search(r"compiled in: \d+ VU1 programs, [1-9]\d* VU0 programs", output):
-            compile_vu0(args.runner, work, env, cache)
+            compile_vu0(args.runner, work, env, cache, news)
         written.insert(0, runner_stamp(args.runner))
         complete = work / marker.name
         complete.write_text("\n".join(written) + "\n", encoding="ascii")

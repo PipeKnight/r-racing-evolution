@@ -9,6 +9,9 @@
   - [x] The physics programs were missing in that setup: the translator left all of them out because their file names did not hold its key, and the pictures did not show it. The names hold the key now, a unit test compares it with the runner's own code. The corrected step on the same installation: 25 of the 26 are in the runner, among them all 15 of the published build; the translator leaves the last one (at 0410) to the interpreter. The first 8,000 pictures of the same drive: all 40 compared ones are the same, nothing compiled while playing.
   - Cannot be shown without their discs: that SLES-52309, SLPS-25300 and SCAJ-20048 keep their programs in the same kind of tables. If not, the game compiles while it runs, as before.
   - [ ] The normal way of SLUS-20721, opening sequence and then the other programs, in a complete setup of the finished files, and a complete setup on Windows.
+- [ ] The setup's progress counts every long step: the translator and the runtime (`patches/ps2-native-recomp-zzzzzzzzzzzzz-setup-counts-everything.patch`, after WRC: Rally Evolved Recomp `e34ac73`), the opening played unseen and the vector programs (`scripts/Warm-Stage.py`, after Initial D Recomp `7733ea5`). After five seconds without news every finished step is reported. Before, the runtime took 111 to 205 s in four setups while the line still said "Translating the program of the game".
+  - [x] Unit tests, those of the unseen steps on Linux and Windows.
+  - [ ] A complete setup with two compile jobs: no pause of more than 45 s.
 
 ## Version 1.0.2
 

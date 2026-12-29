@@ -73,20 +73,38 @@ class BuildProgressTests(unittest.TestCase):
     def test_every_script_reads(self):
         for name in ("fetch_lib.sh", "fetch_dxc.sh", "fetch_sdl2.sh", "fetch_wgpu.sh"):
             self.assertEqual(subprocess.run(["sh", "-n", str(self.root / "scripts" / name)]).returncode, 0, name)
-        for name in ("setup.sh", "port.sh", "build_units.sh"):
+        for name in ("setup.sh", "setup_progress.sh", "port.sh", "runtime.sh", "build_units.sh"):
             self.assertEqual(subprocess.run(["bash", "-n", str(self.root / "scripts" / name)]).returncode, 0, name)
+
+    def steps(self, shown):
+        return [line.split(" ", 2)[1] for line in shown.splitlines() if line.startswith("progress")]
 
     def test_progress_of_the_build(self):
         run = f"""set -euo pipefail; cd '{self.root}'; PS2_JOBS=2; ninja_jobs=-j2; py=(python3)
-            ninja() {{ for i in 1 2 3 4; do echo "[$i/4] Building $i"; done; echo note; return "$CODE"; }}
-            . scripts/build_units.sh; mkdir -p out; ps2_ninja out all && echo built || echo stopped"""
-        shown = bash(run, PS2_PROGRESS="1", CODE="0").stdout
-        self.assertEqual([line.split(" ", 2)[1] for line in shown.splitlines() if line.startswith("progress")], ["0.44", "0.59", "0.73", "0.88"])
-        self.assertIn("step 4 of 4", shown)
+            ninja() {{ for i in $(seq $STEPS); do echo "[$i/$STEPS] Building $i"; done; echo note; return "$CODE"; }}
+            . scripts/setup_progress.sh; . scripts/build_units.sh; mkdir -p out; ps2_ninja out all && echo built || echo stopped"""
+        shown = bash(run, PS2_PROGRESS="1", STEPS="20", CODE="0").stdout
+        self.assertEqual((self.steps(shown)[0], self.steps(shown)[-1], len(self.steps(shown))), ("0.32", "0.88", 20))
+        self.assertIn("Building the game, step 20 of 20", shown)
         self.assertTrue(shown.endswith("built\n"))
         self.assertEqual((self.root / "out/ninja.log").read_text().splitlines()[-1], "note")
-        self.assertIn("stopped", bash(run, PS2_PROGRESS="1", CODE="1").stdout)
-        self.assertNotIn("progress", bash(run, PS2_PROGRESS="", CODE="0").stdout)
+        self.assertIn("stopped", bash(run, PS2_PROGRESS="1", STEPS="20", CODE="1").stdout)
+        self.assertNotIn("progress", bash(run, PS2_PROGRESS="", STEPS="20", CODE="0").stdout)
+        self.assertEqual(self.steps(bash(run, PS2_PROGRESS="1", STEPS="4", CODE="0").stdout), ["0.30"] * 4)  # a longer run follows
+
+    def test_the_runtime_takes_its_part_of_the_bar(self):
+        run = f"""set -euo pipefail; cd '{self.root}'; ROOT=$PWD; ninja() {{ for i in $(seq $STEPS); do echo "[$i/$STEPS] Building $i"; done; return "$CODE"; }}
+            . scripts/setup_progress.sh; . scripts/runtime.sh; mkdir -p rt; touch rt/build.ninja; runtime_build rt || echo stopped; echo "then $build_from $build_width" """
+        shown = bash(run, PS2_PROGRESS="1", STEPS="62", CODE="0").stdout
+        self.assertEqual((self.steps(shown)[0], self.steps(shown)[-1]), ("0.28", "0.42"))
+        self.assertIn("then 42 46", shown)
+        self.assertIn("then 30 58", bash(run, PS2_PROGRESS="1", STEPS="0", CODE="0").stdout)
+        self.assertIn("stopped", bash(run, PS2_PROGRESS="1", STEPS="62", CODE="1").stdout)
+        self.assertNotIn("progress", bash(run, PS2_PROGRESS="", STEPS="62", CODE="0").stdout)
+
+    def test_a_number_that_stands_still_gets_news(self):
+        run = f"""cd '{self.root}'; . scripts/setup_progress.sh; {{ echo '[1/900] a'; echo '[2/900] b'; sleep 6; echo '[3/900] c'; }} | ninja_steps 30 58 Building 3>&1 > /dev/null"""
+        self.assertEqual([line.split("step ")[1].split(".")[0] for line in bash(run).stdout.splitlines()], ["1 of 900", "3 of 900"])
 
 
 if __name__ == "__main__":
