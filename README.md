@@ -31,6 +31,8 @@ On Linux with an NVIDIA card, the game could now and then stay at about one pict
 
 When the sound device goes away while you play, for example a headset that switches off or a sound system that restarts, the game goes on and the sound comes back by itself. Until now it stayed silent until the next start. The fix comes from Kaido Racer Recomp, after a report and a correction by João Alano in [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (MIT, commit `32001af`; no code taken).
 
+The game starts on a computer without a working sound system. Until now it closed after a second. It then plays without sound, and the sound starts when a device appears.
+
 ## Changes in v1.0.1
 
 [Release files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.1)
