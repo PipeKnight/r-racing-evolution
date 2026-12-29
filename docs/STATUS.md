@@ -2,9 +2,18 @@
 
 ## Version 1.0.2, in preparation
 
+- [x] The finished files from GitHub, built from `837a1f5`, on Linux with the disc `SLUS-20721` 1.00 (29 December 2026). `202290c`, which skips unused shaders under Direct3D 12's old compiler, is not in them and has not had this check.
+  - Checksums of all six files. The AppImage, the tar.gz and the macOS ZIP hold the files of the commit with all 75 patches. The DMG was not opened.
+  - A complete setup from an empty folder in 906 s, starts of the AppImage and the tar.gz; another game's disc and an image that ends too early are refused.
+  - The update over 1.0.1 in 766 s: memory card, keys, settings and quick saves stay as they were, the old build folder goes, and a quick save of 1.0.1 loads in a window on an NVIDIA card.
+  - The same pictures, sound and memory cards as v1.0.0, byte for byte: a race (198 pictures), saving (86), loading (108), a race from a quick save (20).
+  - The sound scenes, and the AppImage without a sound system.
+  - A start for each of the 61 choices of RecompLauncher's settings, 60 on an NVIDIA card and one with software drawing.
+  - The EXE under Wine: takes the disc, refuses another game and a file that is no disc, begins the setup. A small program stood in for the game.
+  - Not done: the interruption of this version's setup, a complete setup on Windows, a Mac.
 - [ ] A setup that was closed while it unpacked wgpu-native no longer blocks every later one (`patches/ps2-native-recomp-zzzzzzzzzz-setup-complete-downloads.patch`, from Drift 2 Recomp).
   - The fault, with the published 1.0.1 for Linux: stopped with 4 of 52 MB unpacked, the next start fails while linking after 14.5 minutes, the one after it again after 24 s. Only a fresh build folder helped there. Windows has the same check in its script; the fault was not provoked there.
-  - Open: the same interruption with this version, and an update over a stuck 1.0.1, on Linux and Windows.
+  - Open: the same interruption with this version, and an update over a stuck 1.0.1, on Linux and Windows. An update over a sound 1.0.1 passed on Linux.
 - [x] The sound comes back after its device was lost (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-device-back.patch`, from Kaido Racer Recomp `eacab98`).
   - [x] On Linux, in a race in a window with a sound server of its own: killed and started again, the server has the game's sound again within two seconds, without the patch never. Frozen for five seconds, or with its device removed beside a second one, the sound goes on with and without the patch. That was on a build that also held changes which are not in this version.
   - [x] 15 pictures of a race are the same with and without the patch, at 1x and at 2x.
