@@ -8,8 +8,8 @@ import tempfile
 import zipfile
 
 GAME = "r-racing-evolution"
-REV = "66b45270e204a3ab83f134ead6c286b1915c12f9"
-SHA256 = "d545d35dd67bc3da9d54546ec2d1fb32420bc4f2fe1c2bba7d0bb2b39bb3f132"
+REV = "4814ac0986bfa44f2387a50639f03c59c9d61b11"
+SHA256 = "c6935f0de8ac675e7bb4e8fadebf16df4851e08765f1028672a2dd15603e7fa7"
 ROOT = Path(__file__).resolve().parents[1]
 NAME = f"ps2-native-recomp-{REV}"
 

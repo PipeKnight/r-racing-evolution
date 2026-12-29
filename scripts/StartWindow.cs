@@ -229,7 +229,7 @@ internal sealed class StartWindow
     {
         if (!Directory.Exists(setup)) return null;
         string newest = null;
-        foreach (string backend in Directory.GetDirectories(setup, "ps2-native-recomp-66b45270e204a3ab83f134ead6c286b1915c12f9-d545d35dd67b"))
+        foreach (string backend in Directory.GetDirectories(setup, "ps2-native-recomp-4814ac0986bfa44f2387a50639f03c59c9d61b11-c6935f0de8ac"))
         {
             string build = Path.Combine(backend, "build");
             if (!Directory.Exists(build)) continue;

@@ -78,6 +78,20 @@ class Identification(unittest.TestCase):
         with self.assertRaises(ValueError):
             disc.inspect(image)
 
+    def test_cut_image_is_refused_and_a_trimmed_or_padded_one_is_not(self):
+        image = Image(sorted(disc.RETAIL_SERIALS)[0])
+        image.add("COURSE.DAT", b"x" * 5000)
+        end = image.size
+        image.add("DUMMY.BIN", bytes(4096))
+        image.entries["EMPTY.DAT"] = ("EMPTY.DAT", None, 900000, 0)
+        for size in (end, end + 9 * 2048):
+            image.size = size
+            disc.inspect(image)
+        for size in (end - 1, end - 5000):
+            image.size = size
+            with self.assertRaisesRegex(ValueError, "incomplete.*COURSE.DAT"):
+                disc.inspect(image)
+
 
 if __name__ == "__main__":
     unittest.main()

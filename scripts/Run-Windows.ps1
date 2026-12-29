@@ -30,14 +30,14 @@ if (!$SetupDirectory -and !$LauncherAssembly -and
     ((Get-Item -LiteralPath (Join-Path $setup 'portable') -Force -ErrorAction SilentlyContinue).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
     $setup = Join-Path $local 'private-setup'
 }
-$backendRevision = '66b45270e204a3ab83f134ead6c286b1915c12f9'
+$backendRevision = '4814ac0986bfa44f2387a50639f03c59c9d61b11'
 $runnerRevision = 'setup-29'
-$backend = Join-Path $setup "ps2-native-recomp-$backendRevision-d545d35dd67b"
+$backend = Join-Path $setup "ps2-native-recomp-$backendRevision-c6935f0de8ac"
 $toolchain = Join-Path $setup 'portable'
 $archive = if ($BackendArchive) { (Resolve-Path -LiteralPath $BackendArchive).Path } else {
-    Join-Path $setup "ps2-native-recomp-$backendRevision-d545d35dd67b.zip"
+    Join-Path $setup "ps2-native-recomp-$backendRevision-c6935f0de8ac.zip"
 }
-$archiveHash = 'D545D35DD67BC3DA9D54546EC2D1FB32420BC4F2FE1C2BBA7D0BB2B39BB3F132'
+$archiveHash = 'C6935F0DE8AC675E7BB4E8FADEBF16DF4851E08765F1028672A2DD15603E7FA7'
 $discPath = (Resolve-Path -LiteralPath $Disc).Path
 if (![IO.File]::Exists($discPath) -or [IO.Path]::GetExtension($discPath) -ine '.iso') {
     throw 'Choose an extracted PS2 DVD ISO.'

@@ -53,6 +53,13 @@ def inspect(image):
         _, _, sector, length = files[name]
         if length <= 0 or sector * 2048 + length > image.size:
             raise ValueError(f"{name} extends beyond the DVD image.")
+    # A copy that was cut off still starts, and the game waits for ever for the first file behind its end. The size that the disc states
+    # is no measure: a good copy may leave out the empty sectors at its end, and DUMMY.BIN holds only zeros that the game never reads.
+    last = max((entry for name, entry in files.items() if name != "DUMMY.BIN" and entry[3] > 0), key=lambda entry: entry[2] * 2048 + entry[3])
+    needed = last[2] * 2048 + last[3]
+    if needed > image.size:
+        raise ValueError(f"This disc image is incomplete: it ends after {image.size / 1e6:.0f} MB, but {last[0]} reaches to "
+                         f"{needed / 1e6:.0f} MB. Copy the disc or the image again.")
 
     version = fields.get("VER", ["unknown"])[0]
     video = fields.get("VMODE", ["PAL" if prefix.startswith(("SLES","SCES")) else "NTSC"])[0].upper()

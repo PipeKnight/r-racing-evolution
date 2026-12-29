@@ -1,5 +1,20 @@
 # Status
 
+## Next version
+
+- [x] Slow starts on Linux with an NVIDIA card (Vulkan): the driver can lose the fast way into the card's memory, and the game then showed about one picture a second until it was started again (3 of 59 starts with v0.1.21, 1 of 60 with 1.0.0, two at a time on a busy server). The game now measures its uploads and changes over to ordinary memory by itself (`patches/ps2-native-recomp-zzzzzzzzz-host-uploads.patch`, from Battle Gear 3 Recomp).
+  - With the fault imitated from the start, for textures only (both at 1x and 2x) and later in the race (1x), it changes over and finishes. With the change forbidden it stays slow.
+  - The 15 race pictures of every variant are the same as in 1.0.0, at 1x and 2x.
+  - 24 normal starts, four at a time: none slow, none changed over, all 360 pictures the same as in 1.0.0. That is too few to show how much rarer slow starts are: the real fault did not come up in these runs.
+- [x] A disc image that ends before the game does is refused with a clear message, whichever file is cut. The real disc passes, also without its empty `DUMMY.BIN`. After a finding by João Alano in [moesuito/gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (`516e58a`); no code taken.
+- [x] Alarms that the game's sound and controller drivers cancel are forgotten at once (`patches/ps2-native-recomp-zzzzzzzzzz-alarm-cancel.patch`, from Kaido Racer Recomp with a corrected test). They were kept for ever before, which makes a driver that cancels one in every picture slower and slower and its quick saves larger. After a finding and its correction by João Alano in [moesuito/gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp) (`3254ddb`, MIT).
+  - `ps2alarmtest`: after 10,000 cancelled alarms the saved state holds 140 bytes instead of 202,160, and 1,000 more pairs take 0.1 ms instead of 150 ms. It fails without the patch.
+  - The 15 race pictures at 1x and 2x and 40 pictures from power-on, with the controller and with a virtual wheel, are the same as before the patch.
+  - This game shows no gain in those 3,000 pictures: its quick saves were as large as before the patch.
+- [x] A voice's level is worked out for the moment the game asks for it (`patches/ps2-native-recomp-zzzzzzzzzz-spu2-start-level.patch`, from Tourist Trophy Recomp `9ab1e10`; two places moved to fit). A driver that finds 0 right after the start takes the sound for ended and starts it again and again.
+  - `ps2soundstarttest`: 0 of 16,184 checks fail with the patch, 12,380 without it.
+  - This game does not have the fault: 25 seconds of a race (at 1x and 2x) and 9,000 pictures from power-on give the same pictures, the same number of cycles and the same sound, byte for byte, with and without the patch.
+
 ## Version 1.0.0
 
 The checks used the American disc (SLUS-20721) on Linux, with the runner of a complete setup.
