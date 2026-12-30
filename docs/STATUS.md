@@ -1,17 +1,16 @@
 # Status
 
-## After version 1.0.3
-
-- [ ] On Windows nothing outlives the EXE (`TieTogether` from the first WRC's Recomp, `1c14f6d`; the test after Battle Gear 3 Recomp, `cef1aaa`). When the setup or the game ends by itself, the EXE lets go of the rest first: F1 can open `keys.ini` in the player's editor, and that would be closed with unsaved text.
-  - [x] `scripts/test_windows_end.py` on Windows 11 with a made-up setup and game: two of two programs went on after the EXE of 1.0.3, none after the new one. An editor stays open after a normal end; without letting go it was closed.
-  - [ ] On GitHub's Windows machine, and with the real setup and game.
-
-- [ ] The racing triggers and the pedals of the wheel layout work as switches. The finished 1.0.3 with the American disc in an arcade race, one constant pressure per run from the same state (30 December 2026): from 1 to 255 on Cross, and on Square while braking, the picture and the whole memory were the same except for the four words that hold the pressure. Runs that reached their time limit are not counted; 0 and 255 differed clearly. So a range of pressures as in Enthusia Professional Racing would change nothing here.
-  - [x] README and `docs/wheel.md` say so.
-  - [ ] An analog way for throttle and brake: the game's own button page, and the USB wheel that it recognizes.
-
 ## Version 1.0.3, in preparation
 
+- [ ] The setup on Windows works with an EXE that Windows marked as a download (`scripts/VerifiedTools.ps1` and `scripts/test_marked_exe.py` from WRC: Rally Evolved Recomp, `4436a1b`). The setup takes its tool check out of the EXE, and .NET refuses to load a marked file by its path. The EXE is read as bytes now. **All published versions from 0.1.20 to 1.0.2 have this fault**; there the EXE can be unblocked in its properties. A folder of build tools that a virus scanner holds for a moment is moved with up to ten seconds of patience.
+  - [x] Windows 11, the finished EXE of `359444f` with the mark: the way as it was ends with "network location", the new one loads the tool check. Without the mark both load it.
+  - [ ] GitHub's Windows machine: `scripts/check_marked_setup.py` marks the finished EXE and begins the whole setup twice, with `--prepare` and like a double-click with a press on Play, until the first file is compiled. Then it ends only the EXE and looks for programs that go on. The disc image is made up. With a made-up setup on Windows 11 this check fails for the EXE as it was and passes for the new one.
+- [ ] On Windows nothing outlives the EXE (`TieTogether` from the first WRC's Recomp, `1c14f6d`; the test after Battle Gear 3 Recomp, `cef1aaa`). When the setup or the game ends by itself, the EXE lets go of the rest first: F1 can open `keys.ini` in the player's editor, and that would be closed with unsaved text.
+  - [x] `scripts/test_windows_end.py` on Windows 11 with a made-up setup and game: two of two programs went on after the EXE as it was, none after the new one. An editor stays open after a normal end; without letting go it was closed.
+  - [ ] On GitHub's Windows machine, and with the real setup and game.
+- [ ] The racing triggers and the pedals of the wheel layout work as switches. The finished 1.0.3 with the American disc in an arcade race, one constant pressure per run from the same state (30 December 2026): from 1 to 255 on Cross, and on Square while braking, the picture and the whole memory were the same except for the four words that hold the pressure. Runs that reached their time limit are not counted; 0 and 255 differed clearly. So a range of pressures as in Enthusia Professional Racing would change nothing here.
+  - [x] README and `docs/wheel.md` say so.
+  - [ ] The game has an analog way that is off by default: Options, Controller, Accelerator/Brakes, the choices with ANALOG. How it answers to the pressure is being measured. For the version after this one.
 - [ ] Setup prepares the vector programs of every accepted edition from the player's boot program (`scripts/Vector-Programs.py`, second step of `scripts/Warm-Stage.py`, `patches/ps2-native-recomp-zzzzzzzzzzzz-vu1-prepare-programs.patch` from Kaido Battle 2 Recomp).
   - [x] The reader names no address. On the boot program of SLUS-20721 it finds 182 different programs of the drawing unit and 26 of the physics unit, among them all that any run of this game has ever compiled (42 and 15). Unit tests read a made-up boot program at three addresses.
   - [x] A complete setup on Linux with the American disc treated as an unknown edition, so without the opening sequence: 1,149 s on a busy server, 111 s of them for these programs. All 182 were compiled.
@@ -27,12 +26,10 @@
 - [ ] On Linux and macOS a closed setup leaves no compiler behind (`scripts/Together.py` from the first WRC's Recomp, `e7a758f`, unchanged): `AppRun` starts its two long parts through it.
   - [x] Unit tests on Linux: a killed setup, a part that ends by the broken pipe, the time limit of the unseen steps.
   - [x] The finished files on Linux: `AppRun` of the tar.gz killed while it built the translator and the runtime, played the opening and compiled the graphics programs, and the AppImage while it built the runtime. None of their programs was left. Not tried on a Mac.
-  - Windows is as before: whoever ends only the EXE may leave compilers running until they are done.
 - [ ] A second start while the game runs is refused (after TOCA Race Driver 3 Recomp, `8438146`). It opened a game without a memory card. A start while another one still prepares the game says so on Windows.
   - [x] Unit tests: on Linux with a held lock; on Windows 11 with the lock file held as the game holds it, for both ways of starting. A lock file that a crash left behind stops nothing.
   - [x] With the real game on Linux: the second start ends with code 3 and the message, the first game goes on. The finished EXE under Wine does the same with a small program in the game's place, lets a start without saving in, and starts again once the game has ended.
-
-- [x] The finished files from GitHub, built from `359444f` in [run 52608086213](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52608086213), on Linux with the disc `SLUS-20721` 1.00 (29 December 2026).
+- [x] An earlier build that was not published because of the fault with marked files: the finished files from GitHub, built from `359444f` in [run 52608086213](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52608086213), on Linux with the disc `SLUS-20721` 1.00 (29 December 2026).
   - Checksums of all six files. The AppImage, the tar.gz and the macOS ZIP hold the files of the commit with all 77 patches. The DMG was not opened.
   - A complete setup from an empty folder in 1,213 s on a busy server: 206 progress lines, never backwards, no pause longer than 21 s. 182 graphics and 25 physics programs are ready. The AppImage and the tar.gz start.
   - The update over the public 1.0.2 in 998 s, its longest pause 32 s: memory card, keys, settings and quick saves stay as they were, the old build folder goes, and a quick save of 1.0.2 loads in a window on an NVIDIA card.
