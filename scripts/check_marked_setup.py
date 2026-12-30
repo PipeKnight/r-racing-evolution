@@ -1,6 +1,9 @@
 """Windows only: the finished EXE as a browser saves it, with Windows' mark of downloaded files, starts the first setup, once with --prepare and once
-like a double-click. Both go on until the first file is compiled. Then only the EXE is ended, and nothing of the setup may go on. No game data: the disc
-image is made up here and holds no game. Downloads the build tools twice.
+like a double-click. For each of the two, only the EXE is ended while the build tools are downloaded, and nothing of the setup may go on. A second start in
+a fresh folder goes on until the first file is compiled and is ended there in the same way. No game data: the disc image is made up here and holds no game.
+
+The site of BusyBox, the last of the tools, often refuses GitHub's machines with a 403. When that alone is missing and all other tools are installed, the
+check says so and passes. Everything else is a failure.
 
     check_marked_setup.py EXE"""
 import argparse
@@ -8,6 +11,7 @@ import ctypes
 from ctypes import wintypes
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -17,6 +21,15 @@ import time
 
 SECTOR = 2048
 TITLE = "R: Racing Evolution"
+TOOLS = ("llvm-mingw", "cmake", "ninja", "python", "mingit")  # and then BusyBox
+REFUSED = re.compile(r"Couldnotreachhttps://frippery\.org/files/busybox/busybox-[\w-]+\.exeTheremoteserverreturnedanerror:\(403\)Forbidden\.Togetitbyhand:")
+
+
+def only_busybox_refused(code, said, portable):
+    """Did the setup end only because the site of BusyBox refused this machine, with every other tool in its place?"""
+    bare = re.sub(r"\s+", "", said)  # PowerShell breaks long lines anywhere
+    return (code == 3 and bool(REFUSED.search(bare)) and bare.count("Couldnotreachhttp") == bare.count("Couldnotreachhttps://frippery.org/files/busybox/")
+            and all((portable / name / ".installed").is_file() for name in TOOLS) and not (portable / "busybox").exists())
 
 
 def make_disc(path):
@@ -81,39 +94,55 @@ def of_folder(folder):
                           capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
 
 
-def setup(exe, disc, folder, double_click, limit):
-    """Returns what went wrong, or None."""
-    name = "double-click" if double_click else "--prepare"
+def start(exe, disc, folder, double_click):
+    """Starts a marked copy of the EXE in a folder of its own."""
     folder.mkdir()
-    program, data, log = folder / exe.name, folder / "RRacingRecompData", folder / "said.txt"
+    program, data = folder / exe.name, folder / "RRacingRecompData"
     shutil.copy(exe, program)
     with open(f"{program}:Zone.Identifier", "w") as mark:
         mark.write("[ZoneTransfer]\nZoneId=3\n")
     data.mkdir()
     env = {k: v for k, v in os.environ.items() if k.upper() != "RECOMPLAUNCHER"}
-    began = time.monotonic()
-    with open(log, "wb") as said:
+    with open(folder / "said.txt", "wb") as said:
         if double_click:  # no arguments, a console of its own, and the window with the disc that it remembers
             (data / "disc.txt").write_text(str(disc), encoding="utf-8")
-            process = subprocess.Popen([program], cwd=folder, env=env, creationflags=subprocess.CREATE_NEW_CONSOLE)
-        else:
-            process = subprocess.Popen([program, "--disc", disc, "--data-dir", data, "--prepare"], cwd=folder, env={**env, "RECOMPLAUNCHER": "1"},
-                                       stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
-        try:
-            clicked, compiled = not double_click, None
-            while not compiled:
-                if process.poll() is not None:
-                    return f"{name}: ended with code {process.returncode} after {time.monotonic() - began:.0f} s, before anything was compiled"
-                if time.monotonic() - began > limit:
-                    return f"{name}: " + ("nothing was compiled" if clicked else "the start window did not come") + f" within {limit} s"
-                clicked = clicked or press_play(process)
-                compiled = next((file for place in (data / "cache/setup").glob("backend-*") for file in place.rglob("*.o*") if file.suffix in (".o", ".obj")), None)
-                time.sleep(1)
-            print(f"{name}: the first file was compiled after {time.monotonic() - began:.0f} s: {compiled.name}", flush=True)
-            before = of_folder(folder)
-        finally:
-            process.kill()
-            process.wait()
+            return subprocess.Popen([program], cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        return subprocess.Popen([program, "--disc", disc, "--data-dir", data, "--prepare"], cwd=folder, env={**env, "RECOMPLAUNCHER": "1"},
+                                stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+
+
+def downloading(cache):
+    return next(cache.glob("portable/.verify-*"), None) and next((cache / "portable/downloads").glob("*"), None)
+
+
+def compiled(cache):
+    return next((file for place in cache.glob("backend-*") for file in place.rglob("*.o*") if file.suffix in (".o", ".obj")), None)
+
+
+def run(exe, disc, folder, double_click, limit, seen, what):
+    """Goes on until SEEN finds something, then ends only the EXE. Returns what went wrong, or None."""
+    name = f"{'double-click' if double_click else '--prepare'}, {what}"
+    cache = folder / "RRacingRecompData/cache/setup"
+    began, process = time.monotonic(), start(exe, disc, folder, double_click)
+    try:
+        clicked, found = not double_click, None
+        while not found:
+            passed = time.monotonic() - began
+            if process.poll() is not None:
+                if seen is compiled and only_busybox_refused(process.returncode, (folder / "said.txt").read_text(errors="replace"), cache / "portable"):
+                    print(f"::warning::{name}: not reached. The site of BusyBox refused this machine (403) after {passed:.0f} s; the marked EXE installed all other tools", flush=True)
+                    return None
+                return f"{name}: not reached, the setup ended with code {process.returncode} after {passed:.0f} s"
+            if passed > limit:
+                return f"{name}: not reached within {limit} s" + ("" if clicked else ", the start window did not come")
+            clicked = clicked or press_play(process)
+            found = seen(cache)
+            time.sleep(0.2)
+        print(f"{name}: reached after {time.monotonic() - began:.0f} s: {found.name}", flush=True)
+        before = of_folder(folder)
+    finally:
+        process.kill()
+        process.wait()
     end = time.monotonic() + 15
     while (left := of_folder(folder)) and time.monotonic() < end:
         time.sleep(0.5)
@@ -126,21 +155,22 @@ def setup(exe, disc, folder, double_click, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("exe", type=Path)
-    parser.add_argument("--limit", type=int, default=1200, help="seconds for each of the two")
+    parser.add_argument("--limit", type=int, default=1200, help="seconds for each start")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="marked-", ignore_cleanup_errors=True) as temp:
         temp = Path(temp).resolve()
         make_disc(temp / "made up.iso")
-        jobs = {"marked-prepare": False, "marked-click": True}
+        def both(way):
+            name, double_click = way
+            return [run(args.exe.resolve(), temp / "made up.iso", temp / f"{name}-{short}", double_click, args.limit, seen, what)
+                    for short, seen, what in (("tools", downloading, "tools being downloaded"), ("whole", compiled, "first file compiled"))]
         with ThreadPoolExecutor(2) as pool:
-            wrong = [w for w in pool.map(lambda job: setup(args.exe.resolve(), temp / "made up.iso", temp / job[0], job[1], args.limit), jobs.items()) if w]
+            wrong = [w for some in pool.map(both, (("marked-prepare", False), ("marked-click", True))) for w in some if w]
         if wrong:
-            for job in jobs:
-                for file in [temp / job / "said.txt", *(temp / job).glob("RRacingRecompData/logs/*")]:
-                    if file.is_file():
-                        print(f"== {file.relative_to(temp)}\n" + "\n".join(file.read_text(errors="replace").splitlines()[-30:]))
+            for file in sorted(temp.glob("marked-*/said.txt")):
+                print(f"== {file.relative_to(temp)}\n" + "\n".join(file.read_text(errors="replace").splitlines()[-40:]), flush=True)
             raise SystemExit("\n".join(wrong))
-    print("A marked EXE sets up the game, and nothing goes on without it")
+    print("Nothing was wrong with the marked EXE, and nothing went on without it")
 
 
 if __name__ == "__main__":
