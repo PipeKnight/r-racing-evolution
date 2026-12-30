@@ -11,3 +11,5 @@ A second start while the game is running is refused with a message. Until now it
 On Windows, when only the EXE is ended, for example in the Task Manager, the setup or the game behind it now ends too. Until now it went on unseen. A game that is ended this way gets no time to finish a save.
 
 On Windows, when Direct3D 12 uses the older FXC shader compiler, startup now skips shaders for unused resolutions. Switching to another scale manually for the first time may take longer. Auto still prepares its fallback to 1×. DXC, Vulkan and Metal keep their existing behavior.
+
+**Known limit:** the setup does not work yet in a folder with square brackets in its path, such as `Games [PS2]`. Please choose another folder.
