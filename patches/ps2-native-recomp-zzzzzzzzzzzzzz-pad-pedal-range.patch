@@ -1,13 +1,61 @@
 Spread the analog pedals over the pressures that the game answers to
 
-By PipeKnight (MIT), unchanged from Enthusia Professional Racing Recomp (cd51d2d). PS2_PAD_PEDAL_RANGE names the range; options.py sets it.
+By PipeKnight (MIT), from Enthusia Professional Racing Recomp (cd51d2d), fitted to this runner's controller test; new here: the wheel's test
+knows the range too. PS2_PAD_PEDAL_RANGE names the range; options.py sets it.
 
 diff --git a/host/pad_test.cpp b/host/pad_test.cpp
-index 22fa6a6..0872dfb 100644
+index b630d2d..6e9d973 100644
 --- a/host/pad_test.cpp
 +++ b/host/pad_test.cpp
-@@ -269,6 +269,67 @@ int test_wheel() {
-     return g_failed ? 1 : 0;
+@@ -174,6 +174,14 @@ constexpr Expect kButtons[] = {
+ 
+ }
+ 
++// What the game gets for a pedal pressure of the wheel: spread over PS2_PAD_PEDAL_RANGE when it is there
++int in_range(bool brake, int pressure) {
++    int r[4] = {1, 255, 1, 255};
++    if (const char *spec = SDL_getenv("PS2_PAD_PEDAL_RANGE")) std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]);
++    const int low = r[brake * 2], high = r[brake * 2 + 1];
++    return low + ((pressure - 1) * (high - low) + 127) / 254;
++}
++
+ int test_wheel() {
+     // Isolate calibration files from the player's profile.
+     auto file = std::filesystem::temp_directory_path() /
+@@ -229,15 +237,15 @@ int test_wheel() {
+     move(p, 0, 0);
+     move(p, 1, 0);
+     auto a = poll_state(0);
+-    check(a[1] == 0x79 && buttons(a) == 0xc000 && a[15] == 124 && a[16] == 124 &&
++    check(a[1] == 0x79 && buttons(a) == 0xc000 && a[15] == in_range(false, 124) && a[16] == in_range(true, 124) &&
+           !a[19] && !a[20], "simultaneous half pressure, no L2/R2: %d %d", a[15], a[16]);
+     SDL_JoystickSetVirtualButton(w, 3, 1); pump();
+-    check(poll_state(0)[15] == 255 && poll_state(0)[16] == 124, "digital Cross wins over pedal");
++    check(poll_state(0)[15] == in_range(false, 255) && poll_state(0)[16] == in_range(true, 124), "digital Cross wins over pedal");
+     SDL_JoystickSetVirtualButton(w, 3, 0); pump();
+-    check(poll_state(0)[15] == 124, "analog pressure resumes");
++    check(poll_state(0)[15] == in_range(false, 124), "analog pressure resumes");
+     move(p, 0, -32768);
+     move(p, 1, 32767);
+-    check(poll_state(0)[15] == 255 && poll_state(0)[16] == 255, "full pedal pressure");
++    check(poll_state(0)[15] == in_range(false, 255) && poll_state(0)[16] == in_range(true, 255), "full pedal pressure");
+     move(p, 0, 32767);
+     move(p, 1, -32768);
+     a = poll_state(0);
+@@ -262,9 +270,9 @@ int test_wheel() {
+     for (int i = 0; i < 5; ++i) key();
+     move(w, 1, 0);
+     move(w, 1, 32767);
+-    check(buttons(poll_state(0)) == 0x4000 && poll_state(0)[15] == 255, "combined throttle");
++    check(buttons(poll_state(0)) == 0x4000 && poll_state(0)[15] == in_range(false, 255), "combined throttle");
+     move(w, 1, -32768);
+-    check(buttons(poll_state(0)) == 0x8000 && poll_state(0)[16] == 255, "combined brake");
++    check(buttons(poll_state(0)) == 0x8000 && poll_state(0)[16] == in_range(true, 255), "combined brake");
+     SDL_JoystickClose(w);
+     SDL_JoystickDetachVirtual(wi); pump();
+     check(!buttons(poll_state(0)) && poll_state(0)[7] == 128, "wheel unplug neutral");
+@@ -637,6 +645,67 @@ void test_start_hint() {
+     check(shown(1000, false, 0, 0).first == 0, "PS2_START_HINT=0 leaves it out");
  }
  
 +// PS2_PAD_PEDAL_RANGE: the bytes a game gets from the triggers, alone and together with buttons
@@ -74,7 +122,7 @@ index 22fa6a6..0872dfb 100644
  int main() {
      std::setvbuf(stdout, nullptr, _IONBF, 0);
      SDL_SetMainReady();
-@@ -284,6 +345,11 @@ int main() {
+@@ -652,6 +721,11 @@ int main() {
      ps2::iop::sio2::reset();
      if (wheel::enabled()) return test_wheel();
      pump();
@@ -87,10 +135,10 @@ index 22fa6a6..0872dfb 100644
      std::printf("port 1 with no controller (the keyboard drives it)\n");
      {
 diff --git a/host/window.cpp b/host/window.cpp
-index 57e351c..7373c26 100644
+index bfbd961..2078b8f 100644
 --- a/host/window.cpp
 +++ b/host/window.cpp
-@@ -35,6 +35,7 @@
+@@ -40,6 +40,7 @@
  #endif
  
  #include <algorithm>
@@ -98,7 +146,7 @@ index 57e351c..7373c26 100644
  #include <atomic>
  #include <chrono>
  #include <cmath>
-@@ -812,6 +813,30 @@ void read_keyboard(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &ly, s
+@@ -976,6 +977,30 @@ void read_keyboard(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &ly, s
      }
  }
  
@@ -129,7 +177,7 @@ index 57e351c..7373c26 100644
  void poll_port(int port) {
      // The racing layout presents the analog triggers as pressure-sensitive face buttons.
      static const bool triggers = ps2::os::env("PS2_PAD_PROFILE") == "racing-triggers";
-@@ -871,6 +896,7 @@ void poll_port(int port) {
+@@ -1022,6 +1047,7 @@ void poll_port(int port) {
              if (v <= 2000 || (pressed & bit)) return;
              pressed |= bit;
              pressure = static_cast<std::uint8_t>((v * 255 + 16383) / 32767);
@@ -137,7 +185,7 @@ index 57e351c..7373c26 100644
          };
          trigger(SDL_CONTROLLER_AXIS_TRIGGERLEFT, left_trigger, l2);
          trigger(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, right_trigger, r2);
-@@ -889,6 +915,7 @@ void poll_port(int port) {
+@@ -1040,6 +1066,7 @@ void poll_port(int port) {
          rumble(port);  // while the game waits its rumble is not sent again, so it stops after 200 ms
      }
      if (port == 0) wheel_force::poll(g_window, g_menu.is_open() || g_block_input[port], pressed, lx, r2, l2);
