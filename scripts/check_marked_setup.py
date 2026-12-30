@@ -7,7 +7,7 @@ The site of BusyBox, the last of the tools, often refuses GitHub's machines with
 check says so and passes. Everything else is a failure.
 
 With --built the EXE is the one of New-LettersTest.ps1, which leaves BusyBox out. Then --prepare goes on until the game of the disc is compiled, and no refusal
-is passed over.
+is passed over. A third start does the same as --prepare in a folder with plain letters: if that fails too, the letters are not the reason.
 
     check_marked_setup.py EXE [--built]"""
 import argparse
@@ -150,7 +150,7 @@ def trouble(said, cache):
 
 def run(exe, disc, folder, double_click, limit, seen, what, without_busybox=False):
     """Goes on until SEEN finds something, then ends only the EXE. Returns what went wrong, or None."""
-    name = f"{'double-click' if double_click else '--prepare'}, {what}"
+    name = f"{'double-click' if double_click else '--prepare'}{'' if LETTERS in folder.name else ' in a plain folder'}, {what}"
     cache = folder / "RRacingRecompData/cache/setup"
     began, process = time.monotonic(), start(exe, disc, folder, double_click)
     try:
@@ -194,21 +194,24 @@ def main():
     sys.stdout.reconfigure(errors="backslashreplace")
     with tempfile.TemporaryDirectory(prefix="marked-", ignore_cleanup_errors=True) as temp:
         temp = Path(temp).resolve()
-        disc = temp / f"made up {LETTERS}.iso"
-        make_disc(disc)
+        discs = {letters: temp / f"made up {letters}.iso" for letters in (LETTERS, "plain")}
+        for disc in discs.values():
+            make_disc(disc)
+
         if args.built:
             print("THIS TEST LEAVES BUSYBOX OUT: not downloaded, not replaced", flush=True)
 
         def both(way):
-            name, double_click = way
+            name, double_click, letters = way
             whole = ("whole", built, "game compiled") if args.built and not double_click else ("whole", translated, "program translated")
             parts = [whole] if args.built else [("tools", downloading, "tools being downloaded"), whole]
-            return [run(args.exe.resolve(), disc, temp / f"{name}-{short} {LETTERS}", double_click, args.limit, seen, what, args.built) for short, seen, what in parts]
+            return [run(args.exe.resolve(), discs[letters], temp / f"{name}-{short} {letters}", double_click, args.limit, seen, what, args.built) for short, seen, what in parts]
+        ways = [("marked-prepare", False, LETTERS), ("marked-click", True, LETTERS)] + [("marked-prepare", False, "plain")] * args.built
         with ThreadPoolExecutor(2) as pool:
-            wrong = [w for some in pool.map(both, (("marked-prepare", False), ("marked-click", True))) for w in some if w]
+            wrong = [w for some in pool.map(both, ways) for w in some if w]
         if wrong:
-            for file in sorted(temp.glob("marked-*/said.txt")):
-                print(f"== {file.relative_to(temp)}\n" + "\n".join(file.read_text(errors="replace").splitlines()[-40:]), flush=True)
+            for file in sorted([*temp.glob("marked-*/said.txt"), *temp.glob("marked-*/RRacingRecompData/logs/last-build-error.txt")]):
+                print(f"== the end of {file.relative_to(temp)}\n" + "\n".join(file.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]), flush=True)
             raise SystemExit("\n".join(wrong))
     print("Nothing was wrong with the marked EXE, and nothing went on without it")
 

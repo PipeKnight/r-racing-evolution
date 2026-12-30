@@ -73,7 +73,7 @@ jobs:
       - name: Set up in folders with letters of several languages, without BusyBox, whose site refuses GitHub's machines
         if: ${{ !cancelled() }}
         shell: pwsh
-        timeout-minutes: 60
+        timeout-minutes: 100
         run: |
           ./scripts/New-LettersTest.ps1 -BackendArchive build/ci/backend.zip -Destination build/ci/letters
           python -B scripts/check_marked_setup.py build/ci/letters/RRacingRecomp-Windows-x64.exe --built --limit 3000
