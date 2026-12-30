@@ -188,6 +188,32 @@ class OpeningCache(unittest.TestCase):
         self.assertEqual(steps, [False, True])
         self.assertEqual(len(list((self.args.cache / "vu").glob("*" + self.suffix))), 2)
 
+    def test_the_programs_are_prepared_without_the_opening(self):
+        """An opening that takes too long or breaks off must not leave out the programs of all scenes and those of the physics unit."""
+        for number, error in enumerate((subprocess.TimeoutExpired("ps2run", 900), subprocess.CalledProcessError(1, "ps2run"))):
+            with self.subTest(error=type(error).__name__):
+                if not number:
+                    self.with_boot_program()
+                self.late, steps = "", []
+                self.args.cache = self.base / f"cache {number}"
+
+                def both(command, work, env, log, limit=900, look=None):
+                    steps.append("PS2_VU_PREPARE" in env)
+                    if not steps[-1]:
+                        raise error
+                    self.prepare(command, work, env, log, limit)
+
+                with patch.object(stage, "run_bounded", side_effect=both), patch.object(stage, "compile_vu0") as physics, patch("sys.stdout"):
+                    if number:
+                        with self.assertRaises(subprocess.CalledProcessError):
+                            stage.warm(self.args)
+                    else:
+                        stage.warm(self.args)
+                        stage.warm(self.args)  # the next start does not wait for the opening again
+                self.assertEqual(steps, [False, True])
+                physics.assert_called_once()
+                self.assertEqual(len(list(self.args.cache.glob(".easy-setup-*"))), 1 - number)
+
     def test_a_boot_program_that_cannot_be_read_stops_nothing(self):
         self.with_boot_program()
         next(self.base.rglob("SLES_523.09")).write_bytes(b"damaged")

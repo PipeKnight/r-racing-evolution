@@ -2,6 +2,9 @@
 
 ## After version 1.0.3
 
+- [ ] An opening that takes longer than its 15 minutes, or breaks off, no longer leaves out the graphics and physics programs of all scenes (`scripts/Warm-Stage.py`). Seen on 30 December 2026 in a setup under Wine on the busy server, which stopped at picture 5,300 of 6,600. 1.0.2 and 1.0.3 have this limit too.
+  - [x] `scripts/test_opening.py` with a made-up game: fails with the script as it was, both when the time is up and when the game breaks off, and passes with the new one. After a time that is up, later starts do not wait for the opening again; a game that broke off is still reported as a failed preparation.
+  - [ ] A setup with the real disc in which the time is up.
 - [ ] Gradual throttle and brake with the racing triggers and the wheel (`scripts/analog-pedals-slus-20721.txt`, `patches/ps2-native-recomp-zzzzzzzzzzzzzz-pad-pedal-range.patch` after Enthusia Professional Racing Recomp `cd51d2d`).
   - [x] How the game answers, American disc 1.00, 30 December 2026: with its choice ANALOG the throttle and the brake begin at pressure 2, rise evenly and are full from 88. With the standard choice every pressure is full. After 16 s from the start a pressure of 20 held 23 mph, 45 gave about 58 mph, and 88 the same as 255.
   - [x] Player 1: the choice made from outside in the main menu holds through the menus into the race, for each pedal by itself and for both.

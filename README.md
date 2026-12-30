@@ -29,6 +29,8 @@ Less is left behind after the setup. The files that only the build needed are de
 
 On macOS 14.4 and later the threads of the game wake each other at once. Until now a thread without work slept for a millisecond and then looked again.
 
+The setup plays the opening of the game unseen and gives it 15 minutes. A computer that needs longer now still gets the graphics and physics programs of all scenes prepared. Until now they were left out as well.
+
 The setup now also works in a folder with square brackets in its path, such as `Games [PS2]`. Until now the build tools did not recognise their own compiler there, and the setup stopped.
 
 ## Upcoming v1.0.3

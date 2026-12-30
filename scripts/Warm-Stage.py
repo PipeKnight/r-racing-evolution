@@ -270,7 +270,7 @@ def warm(args):
         programs = write_programs(args.runner, work)
         base = [str(args.runner), "--disc", str(args.disc), "--game-dir", directory,
                 "--no-record", "--memcard", str(work / "temporary.ps2")]
-        libraries, output = {}, ""
+        libraries, output, failed = {}, "", None
         if route:
             # Navigate with an empty profile in a disposable guest. All game data comes from the DVD.
             limit, mode, presses = route
@@ -286,12 +286,22 @@ def warm(args):
                 if picture:
                     news.say(0.90 + 0.04 * picture / limit, f"Playing the opening unseen, picture {picture} of {limit}", now=False)
 
-            run_bounded(command, work, env, log, look=look)
-            libraries = {kind: sorted((work / kind).glob(f"????????-*{suffix}")) for kind in ("ee", "vu")}
-            output = log.read_text(encoding="utf-8", errors="replace")
-            if (not libraries["vu"] or any(not item.stat().st_size for batch in libraries.values() for item in batch)
-                    or f"stopped after {limit} frames" not in output):
-                raise OSError("The setup run did not produce a complete VU cache.")
+            try:
+                run_bounded(command, work, env, log, look=look)
+                libraries = {kind: sorted((work / kind).glob(f"????????-*{suffix}")) for kind in ("ee", "vu")}
+                output = log.read_text(encoding="utf-8", errors="replace")
+                if (not libraries["vu"] or any(not item.stat().st_size for batch in libraries.values() for item in batch)
+                        or f"stopped after {limit} frames" not in output):
+                    raise OSError("The setup run did not produce a complete VU cache.")
+            except (OSError, subprocess.SubprocessError) as error:
+                # The programs of the boot program do not need the opening. Without them nothing is left to prepare.
+                if not programs:
+                    raise
+                libraries, output = {}, ""
+                if isinstance(error, subprocess.TimeoutExpired):  # another start would only wait as long again
+                    print("The opening took too long on this computer. The game compiles what is missing while you play.", flush=True)
+                else:
+                    failed = error
 
         written = []
         for kind, generated in libraries.items():
@@ -315,6 +325,8 @@ def warm(args):
         # all previously compiled programs.
         if not re.search(r"compiled in: \d+ VU1 programs, [1-9]\d* VU0 programs", output):
             compile_vu0(args.runner, work, env, cache, news)
+        if failed:
+            raise failed
         written.insert(0, runner_stamp(args.runner))
         complete = work / marker.name
         complete.write_text("\n".join(written) + "\n", encoding="ascii")
