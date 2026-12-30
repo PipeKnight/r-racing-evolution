@@ -24,6 +24,10 @@
   - [x] Windows' tools: what is left of the real compiler archive (339 of 714 MB) has the checksum that `scripts/ToolIntegrity.cs` accepts for a start. With made-up tools, the check on Windows 11 accepts the small set for a start and refuses it for a build, which fetches what is missing; damaged files are refused.
   - [ ] The whole setup, the clean-up and an update after it on a real Windows computer. An update there needs about 286 MB from the internet again.
   - Not cleaned: on Linux 444 MB of downloaded packages stay, so that damaged tools can be repaired without a download.
+- [ ] Waking the waiting threads on a Mac (`mac-wake.patch`, `queue-stress-stopped-thread.patch`, unchanged from Racing Battle: C1 Grand Prix Recomp `91f3246`, by way of Kaido Battle 2 Recomp `3872c3f`). Linux and Windows keep their way.
+  - [x] `scripts/check_queue_wakes.py` builds the queue of the patched sources with its stress test. Linux, 30 December 2026: ten million messages through six ring setups, none wrong, no wake-up lost. With one of 400 wake-ups left out on purpose the test stops after 4 s.
+  - [ ] The same on GitHub's Windows and Mac, in every "Release packages" run. In Kaido Battle 2's run on the same three systems nothing was lost.
+  - [ ] What it brings in this game on a Mac is not measured.
 - [x] The delay of XGKICK (`vu-xgkick-delay.patch`, `vu-kick-store.patch` of other games) is not needed: it matters only where the instruction after an XGKICK writes to the drawing unit's memory, and none of the 466 in the 184 drawing programs of the American disc does. The same search finds such places in Kaido Battle 2 and Wangan Midnight. The other editions were not looked at.
 
 ## Version 1.0.3, in preparation

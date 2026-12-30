@@ -69,6 +69,9 @@ jobs:
       - name: Test the folders of the patched sources in the PowerShell that players have
         shell: powershell
         run: ./scripts/Test-WindowsUpdate.ps1 -BackendArchive build/ci/backend.zip
+      - name: Look for lost wake-ups between the threads
+        timeout-minutes: 15
+        run: python -B scripts/check_queue_wakes.py build/ci/backend.zip
       - name: Begin the setup with the finished EXE marked as a download
         shell: pwsh
         timeout-minutes: 30
@@ -133,6 +136,9 @@ jobs:
           python3 -B scripts/test_tidy_build.py
           python3 -B scripts/test_tidied_tools.py
           python3 -B scripts/test_macos_package.py
+      - name: Look for lost wake-ups between the threads
+        timeout-minutes: 15
+        run: python3 -B scripts/check_queue_wakes.py build/ci/backend.zip
       - name: Build and verify the AppImage and tarball
         shell: bash
         run: bash scripts/Package-Linux.sh build/ci/backend.zip build/ci/release build/ci/appimagetool build/ci/runtime-x86_64
@@ -170,6 +176,12 @@ jobs:
         run: |
           brew install bash coreutils gnu-sed ninja sdl2 pkgconf
           echo /opt/homebrew/bin >> "$GITHUB_PATH"
+      - name: Look for lost wake-ups between the threads
+        timeout-minutes: 25
+        run: |
+          mkdir build/queue
+          tar -xzf build/input/*.tar.gz -C build/queue
+          python3 -B scripts/check_queue_wakes.py build/queue/support/backend.zip
       - name: Build and test the Apple Silicon disk image and RecompLauncher ZIP
         run: /opt/homebrew/bin/bash scripts/Package-macOS.sh build/input/*.tar.gz RRacingRecomp
       - name: Attest the disk image and RecompLauncher ZIP

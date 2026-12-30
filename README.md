@@ -27,6 +27,8 @@ On Windows you can choose where the game's files go. The start window shows the 
 
 Less is left behind after the setup. The files that only the build needed are deleted: on Windows more than 600 MB of tools and the files of the build, on Linux about 250 MB. The game starts once without a window before anything goes for good, and if it does not run without them, they stay. On Windows the setup also kept a second name for your disc image, so deleting the image did not free its space. That name goes too. An update that builds the game again downloads the tools once more on Windows, about 286 MB.
 
+On macOS 14.4 and later the threads of the game wake each other at once. Until now a thread without work slept for a millisecond and then looked again.
+
 ## Upcoming v1.0.3
 
 On Windows, the first setup stopped at the build tools with a message about a "network location" when the EXE came straight from a browser, because Windows marks such files. This affected every version from 0.1.20 to 1.0.2. It works now, and you do not need to unblock the file.
