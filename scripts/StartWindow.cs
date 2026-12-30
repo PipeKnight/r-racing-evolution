@@ -167,26 +167,37 @@ internal sealed class SettingsFile
 internal sealed class StartWindow
 {
     readonly string data, setup;
+    readonly FolderLine files;
     readonly IDictionary<string, string> given;
+    readonly Dictionary<Option, string> first = new Dictionary<Option, string>();  // choices of a first start that are not saved yet
     readonly Dictionary<Option, ComboBox> boxes = new Dictionary<Option, ComboBox>();
     static readonly Option Skip = Option.Find("start-window");
 
-    internal StartWindow(string data, string setup, IDictionary<string, string> given)
+    // files: the folder that the player can change here, or null when somebody else names it. setup: null for the usual place in the data folder.
+    internal StartWindow(string data, string setup, IDictionary<string, string> given, FolderLine files = null)
     {
         this.data = data;
         this.setup = setup;
         this.given = given;
+        this.files = files;
     }
 
-    string KeysFile { get { return Path.Combine(data, "keys.ini"); } }
-    string QuickFile { get { return Path.Combine(data, "quick-play.txt"); } }
+    internal string Data { get { return files != null ? files.Data : data; } }
+    internal string Setup { get { return setup ?? Path.Combine(Data, "cache", "setup"); } }
+    internal string DiscFile { get { return Path.Combine(Data, "disc.txt"); } }
+    string KeysFile { get { return Path.Combine(Data, "keys.ini"); } }
+    string QuickFile { get { return Path.Combine(Data, "quick-play.txt"); } }
+
+    internal string LastDisc() { return File.Exists(DiscFile) ? File.ReadAllText(DiscFile).Trim() : ""; }
 
     // A start of its own, not one by RecompLauncher: full screen and the wide race camera until the player chooses.
-    // Versions before 0.1.21 kept these two choices in display.txt.
+    // Versions before 0.1.21 kept these two choices in display.txt. In a folder that nobody has chosen yet nothing is written before Play.
     internal void FirstChoices()
     {
+        bool save = files == null || files.Used;
+        first.Clear();
         var file = new SettingsFile(KeysFile);
-        string old = Path.Combine(data, "display.txt");
+        string old = Path.Combine(Data, "display.txt");
         string[] before = File.Exists(old) ? File.ReadAllLines(old) : new string[0];
         foreach (Option option in OptionList.All)
         {
@@ -197,7 +208,8 @@ internal sealed class StartWindow
                 int at = flag == "" ? -1 : Array.IndexOf(option.Flags, flag);
                 if (at >= 0) word = option.Words[at];
             }
-            file.Set(option, word);
+            if (save) file.Set(option, word);
+            else first[option] = word;
         }
         file.Save();
     }
@@ -227,9 +239,9 @@ internal sealed class StartWindow
     // The runner of an earlier setup shows the F1 menu without a game: the way to the keyboard and gamepad buttons.
     internal string PreparedRunner()
     {
-        if (!Directory.Exists(setup)) return null;
+        if (!Directory.Exists(Setup)) return null;
         string newest = null;
-        foreach (string backend in Directory.GetDirectories(setup, "backend-*"))
+        foreach (string backend in Directory.GetDirectories(Setup, "backend-*"))
         {
             string build = Path.Combine(backend, "build");
             if (!Directory.Exists(build)) continue;
@@ -252,7 +264,8 @@ internal sealed class StartWindow
             ComboBox box = pair.Value;
             string word;
             box.Enabled = !given.TryGetValue(option.Id, out word);  // given for this start: shown, not saved
-            if (word == null) word = file.Get(option) ?? option.Normal;
+            if (word == null) word = file.Get(option);
+            if (word == null && !first.TryGetValue(option, out word)) word = option.Normal;
             int at = Array.IndexOf(option.Words, word);
             if (at < 0)
             {
@@ -275,7 +288,7 @@ internal sealed class StartWindow
             int at = pair.Value.SelectedIndex;
             string word = at < pair.Key.Words.Length ? pair.Key.Words[at] : (string)pair.Value.Tag;
             // leave out what is not set and stays as it was
-            if (file.Get(pair.Key) == null && word == pair.Key.Normal) continue;
+            if (file.Get(pair.Key) == null && word == pair.Key.Normal && !first.ContainsKey(pair.Key)) continue;
             file.Set(pair.Key, word);
         }
         file.Save();
@@ -289,7 +302,7 @@ internal sealed class StartWindow
             Arguments = "--settings \"" + KeysFile + "\""
         };
         start.EnvironmentVariables["PS2_WINDOW_TITLE"] = form.Text;
-        start.EnvironmentVariables["PS2_PAD_LIST"] = Path.Combine(RRacingRecomp.InstallSupport(data), "third_party", "gamecontrollerdb", "gamecontrollerdb.txt");
+        start.EnvironmentVariables["PS2_PAD_LIST"] = Path.Combine(RRacingRecomp.InstallSupport(Data), "third_party", "gamecontrollerdb", "gamecontrollerdb.txt");
         form.Enabled = false;
         try
         {
@@ -323,6 +336,8 @@ internal sealed class StartWindow
         };
         line.Controls.Add(browse);
         table.Controls.Add(line);
+        Action show = null;
+        if (files != null) files.Attach(form, table, hints, delegate { show(); });
 
         foreach (Option option in OptionList.All)
         {
@@ -334,9 +349,9 @@ internal sealed class StartWindow
             table.Controls.Add(box);
             boxes[option] = box;
         }
-        string runner = PreparedRunner();
+        string runner = null;
         table.Controls.Add(new Label { Text = "Keyboard and gamepad", AutoSize = true, Anchor = AnchorStyles.Left });
-        var keys = new Button { Text = runner == null ? "Change keys (after the first setup)" : "Change keys...", Width = 270, Enabled = runner != null };
+        var keys = new Button { Width = 270 };
         keys.Click += delegate { EditKeys(form, runner); };
         table.Controls.Add(keys);
 
@@ -356,7 +371,18 @@ internal sealed class StartWindow
         table.Controls.Add(play);
         table.SetColumnSpan(play, 2);
         form.AcceptButton = play;
-        Fill();
+        show = delegate {
+            if (files != null && files.Used)  // also after the player picked the folder of an installation
+            {
+                first.Clear();
+                if (image.Text.Trim() == "") image.Text = LastDisc();
+            }
+            runner = PreparedRunner();
+            keys.Text = runner == null ? "Change keys (after the first setup)" : "Change keys...";
+            keys.Enabled = runner != null;
+            Fill();
+        };
+        show();
         path = image;
         return form;
     }
@@ -371,6 +397,7 @@ internal sealed class StartWindow
         using (Form form = Build(previous, title, filter, quickAllowed, resume, out path, out quick))
         {
             if (form.ShowDialog() != DialogResult.OK) return null;
+            if (files != null) files.Accept();
             Save();
             if (quickAllowed) RememberChoice(path.Text, quick.Checked);
             return path.Text;

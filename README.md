@@ -23,6 +23,8 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 On the European, Japanese and Asian discs, choose an ANALOG entry with Cross and Square on that page yourself. I could not test those discs.
 
+On Windows you can choose where the game's files go. The start window shows the folder and the free space of the drive, and **Change...** picks another one before the setup. Without a change everything goes next to the EXE, as before. If the game is set up already, the same button moves it: memory card, keys, quick saves and logs are copied and compared first, and only then the old folder is deleted. Nothing is moved while the game or its setup runs.
+
 ## Upcoming v1.0.3
 
 On Windows, the first setup stopped at the build tools with a message about a "network location" when the EXE came straight from a browser, because Windows marks such files. This affected every version from 0.1.20 to 1.0.2. It works now, and you do not need to unblock the file.
@@ -266,7 +268,9 @@ Use the portable EXE or the Easy Setup ZIP in RecompLauncher. First setup downlo
 .\RRacingRecomp-Windows-x64.exe --direct --disc 'C:\Games\disc.iso' --render-scale 1
 ```
 
-The default data folder is RRacingRecompData next to the executable. Use --data-dir to choose a different location. Back up the .ps2 files before moving your saves. Use the same data and setup directories for preparation and play.
+The default data folder is RRacingRecompData next to the executable. It holds the memory card, keys, quick saves, logs, the build tools and the compiled game. On Windows the start window shows it, and **Change...** picks another folder or moves an existing installation there. A newer EXE in another folder finds the installation through the small file `RRacingRecompData.txt` in `%LOCALAPPDATA%`. Versions up to 1.0.3 did not write that file: put the new EXE next to the old one, or choose **Change...** and pick the folder with the old EXE. The path of the folder can have up to 90 characters.
+
+`--move` moves the files without the start window, `--where` lists all places, and `--data-dir` names a folder for one start. Use the same data and setup directories for preparation and play. RecompLauncher chooses the folder itself.
 
 ## First race
 

@@ -46,6 +46,8 @@ foreach ($resource in $resources.GetEnumerator()) {
     $options += "/resource:`"$($resource.Value)`",$($resource.Key),private"
 }
 $options += '"' + (Join-Path $PSScriptRoot 'ToolIntegrity.cs') + '"'
+$options += '"' + (Join-Path $PSScriptRoot 'GameFolder.cs') + '"'
+$options += '"' + (Join-Path $PSScriptRoot 'FolderLine.cs') + '"'
 $options += '"' + (Join-Path $PSScriptRoot 'OptionList.cs') + '"'
 $options += '"' + (Join-Path $PSScriptRoot 'StartWindow.cs') + '"'
 $options += '"' + (Join-Path $PSScriptRoot 'RRacingRecomp.cs') + '"'

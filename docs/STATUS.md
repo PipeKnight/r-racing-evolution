@@ -10,6 +10,15 @@
   - The options page keeps showing the player's own choice. Not looked at: whether the choice made from outside gets into a saved game.
   - [ ] The other three editions keep these bytes elsewhere. Their players choose ANALOG in the game. Needs the discs.
   - [ ] A real controller and a real wheel in a race.
+- [ ] Folder of the game's files on Windows (`scripts/GameFolder.cs`, the shared file of The Fast and the Furious Recomp, unchanged; `scripts/FolderLine.cs` after WRC: Rally Evolved Recomp `2e29f88`). The start window shows the folder and the free space, **Change...** picks another one or moves an installation, `--move` and `--where` do it without the window. RecompLauncher and `--data-dir` decide alone, as before.
+  - [x] `scripts/check_folder_choice.py` works the real windows with stand-ins for PowerShell and the game, without a disc: first start, a later program elsewhere, an installation of 1.0.x, moving on one drive and to another, during the setup and the game.
+    - Windows 11, 30 December 2026: 41 checks, seven runs, none failed. Only one drive was used there.
+    - Wine: 30 of them passed in two runs, the move to another drive letter among them. In one of two runs the program did not end within 60 s after its start window was closed. The cause is not known; it did not happen on Windows 11.
+  - [ ] The same on GitHub's Windows machine with two drives.
+  - The files of 1.0.x lie beside the EXE and are used there. It left no note about them, so a newer EXE in another folder has to be shown the old one.
+  - By reading the code, a finished game does not depend on its folder: the programs that are compiled late are found by the generator, the headers and the flags, and the headers are inside the game. Only CMake's own notes name the folder. They are deleted after a move, and a game that was not prepared to the end is built again.
+  - A path of more than 90 characters is refused, not 110 as in other ports: the setup checks its tools in a folder of their own, up to 163 characters deeper, and Windows stops at 260 unless long paths are switched on. Worked out, not tried.
+  - Open: a finished game moved and started on a real Windows computer.
 - [x] The delay of XGKICK (`vu-xgkick-delay.patch`, `vu-kick-store.patch` of other games) is not needed: it matters only where the instruction after an XGKICK writes to the drawing unit's memory, and none of the 466 in the 184 drawing programs of the American disc does. The same search finds such places in Kaido Battle 2 and Wangan Midnight. The other editions were not looked at.
 
 ## Version 1.0.3, in preparation

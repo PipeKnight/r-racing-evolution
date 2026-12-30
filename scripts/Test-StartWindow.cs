@@ -1,6 +1,6 @@
 // Checks the start window without a disc: saved settings come back, choices for one start are not saved.
 // Build: csc /r:System.Windows.Forms.dll /r:System.Drawing.dll /main:TestStartWindow Test-StartWindow.cs StartWindow.cs
-//        OptionList.cs RRacingRecomp.cs ToolIntegrity.cs. Argument: an empty folder.
+//        OptionList.cs RRacingRecomp.cs ToolIntegrity.cs GameFolder.cs FolderLine.cs. Argument: an empty folder.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -57,6 +57,26 @@ internal static class TestStartWindow
         File.WriteAllText(Path.Combine(data, "keys.ini"), "display = fullscreen\npicture_format = 16:9\n");
         new StartWindow(data, data, none).FirstChoices();
         Check(Saved(data, "display") == "fullscreen" && Saved(data, "picture-format") == "16:9", "only once");
+
+        // a folder that is only suggested: nothing is written before Play, and the other choice is kept as well
+        var files = new FolderLine(false);
+        if (files.Used) Check(false, "there is an installation beside this program");
+        files.Data = Path.Combine(root, "suggested");
+        window = new StartWindow(null, null, none, files);
+        window.FirstChoices();
+        TextBox disc1;
+        CheckBox quick1;
+        using (Form form = window.Build("", "R: Racing Evolution", "PS2 DVD images (*.iso)|*.iso", true, false, out disc1, out quick1))
+        {
+            form.CreateControl();
+            Check((string)Box(form, "display").SelectedItem == "Fullscreen" && !Directory.Exists(files.Data), "the first choices are shown, but not saved before Play");
+            Box(form, "display").SelectedIndex = Array.IndexOf(Option.Find("display").Words, "windowed");
+            window.Save();
+        }
+        Check(Saved(files.Data, "display") == "windowed" && Saved(files.Data, "picture-format") == "wide", "after Play they are saved, a changed one too");
+        files.Used = true;
+        new StartWindow(null, null, none, files).FirstChoices();
+        Check(Saved(files.Data, "display") == "windowed", "and stay at the next start");
 
         data = Path.Combine(root, "every");
         // all settings at once, round after round, until the longest list is through

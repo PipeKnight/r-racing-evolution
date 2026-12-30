@@ -24,8 +24,10 @@ internal static class RRacingRecomp
     private const string Help =
         "R: Racing Evolution Recomp\n\n" +
         "RRacingRecomp.exe [--disc PATH] [--data-dir PATH] [--setup-dir PATH]\n" +
+        "              [--where | --move [PATH]]\n" +
         "              [--prepare | --inspect-disc | --direct]\n" +
         "              [--frame-limit N] [--headless] [--no-save]\n\n" +
+        "--where lists where the game's files are. --move moves them to another folder; without PATH a window asks for it.\n" +
         "Choose a retail PlayStation 2 ISO. The launcher builds the runner locally.\n" +
         "Use --version to print the launcher version.\n\n" +
         "Settings are saved in keys.ini in the data folder, where the F1 menu keeps them too.\n" +
@@ -92,6 +94,8 @@ internal static class RRacingRecomp
         string mode = "Play";
         bool direct = false;
         bool headless = false;
+        bool where = false, move = false;
+        string target = null;
         var options = new List<string>();
         var given = new Dictionary<string, string>();
         for (int i = 0; i < args.Length; i++)
@@ -104,6 +108,11 @@ internal static class RRacingRecomp
                 case "--prepare": mode = "Prepare"; break;
                 case "--inspect-disc": mode = "Inspect"; break;
                 case "--direct": direct = true; break;
+                case "--where": where = true; break;
+                case "--move":
+                    move = true;
+                    if (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal)) target = Value(args, ref i);
+                    break;
                 case "--no-save": options.Add("-NoSave"); break;
                 case "--headless": headless = true; options.Add("-Headless"); break;
                 case "--frame-limit": AddOption(options, "-FrameLimit", Value(args, ref i)); break;
@@ -121,20 +130,39 @@ internal static class RRacingRecomp
         bool quiet = direct && GetConsoleProcessList(new uint[2], 2) < 2;
         if (quiet) FreeConsole();
 
-        data = Path.GetFullPath(String.IsNullOrEmpty(data)
-            ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RRacingRecompData") : data);
-        setup = Path.GetFullPath(String.IsNullOrEmpty(setup) ? Path.Combine(data, "cache", "setup") : setup);
+        // RecompLauncher, or whoever else names the folder, decides; then nothing here changes it.
+        bool interactive = disc == null && !direct && mode == "Play" && !where && !move;
+        FolderLine files = null;
+        if (String.IsNullOrEmpty(data))
+        {
+            files = new FolderLine(interactive);
+            data = files.Data;
+        }
+        else if (move) throw new ArgumentException("--move does not go with --data-dir.");
+        data = Path.GetFullPath(data);
+        setup = String.IsNullOrEmpty(setup) ? null : Path.GetFullPath(setup);
+        if (where)
+        {
+            FolderLine.Where(data, setup ?? Path.Combine(data, "cache", "setup"), files == null || files.Used);
+            return 0;
+        }
+        if (move)
+        {
+            files.Move(target);
+            return 0;
+        }
         bool portable = !direct && mode == "Play" && !headless &&
             Environment.GetEnvironmentVariable("RECOMPLAUNCHER") != "1";
-        var window = new StartWindow(data, setup, given);
+        var window = new StartWindow(data, setup, given, interactive ? files : null);
         if (portable) window.FirstChoices();
-        string lastDisc = Path.Combine(data, "disc.txt");
-        if (disc == null && !direct && mode == "Play")
+        if (interactive)
         {
-            string previous = File.Exists(lastDisc) ? File.ReadAllText(lastDisc).Trim() : "";
-            disc = window.SelectDisc(previous, "R: Racing Evolution", "PS2 DVD images (*.iso)|*.iso", portable && args.Length == 0);
+            disc = window.SelectDisc(window.LastDisc(), "R: Racing Evolution", "PS2 DVD images (*.iso)|*.iso", portable && args.Length == 0);
             if (disc == null) return 0;
+            data = window.Data;  // the player may have changed it in the window
         }
+        setup = window.Setup;
+        if (files != null && mode != "Inspect") Console.WriteLine("The game's files are in " + data);
         if (disc == null || !File.Exists(disc) || !String.Equals(Path.GetExtension(disc), ".iso", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Choose a readable retail PS2 DVD ISO.");
         if (direct && mode != "Play") throw new ArgumentException("--direct is a play option.");
@@ -167,7 +195,7 @@ internal static class RRacingRecomp
             "-BackendArchive", Path.Combine(support, "sources", Backend)
         };
         command.AddRange(options);
-        if (mode != "Inspect") File.WriteAllText(lastDisc, Path.GetFullPath(disc), Encoding.UTF8);
+        if (mode != "Inspect") File.WriteAllText(window.DiscFile, Path.GetFullPath(disc), Encoding.UTF8);
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
         return RunProcess(powershell, command, data) == 0 ? 0 : 3;
     }
