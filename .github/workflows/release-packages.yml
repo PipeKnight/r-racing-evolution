@@ -76,6 +76,11 @@ jobs:
         shell: pwsh
         timeout-minutes: 30
         run: python -B scripts/check_marked_setup.py build/ci/release/RRacingRecomp-Windows-x64.exe
+      - name: See which paths the build script gives to Windows programs in a folder with square brackets
+        timeout-minutes: 10
+        env:
+          RECOMP_BACKEND_ARCHIVE: ${{ github.workspace }}/build/ci/backend.zip
+        run: python -B -m unittest discover -s scripts -p test_windows_paths.py
       - name: Set up in a folder with square brackets and letters of several languages, without BusyBox, whose site refuses GitHub's machines
         if: ${{ !cancelled() }}
         shell: pwsh

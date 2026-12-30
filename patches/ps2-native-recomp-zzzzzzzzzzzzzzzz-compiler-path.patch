@@ -1,0 +1,36 @@
+Give CMake the compiler's path as Windows writes it
+
+"command -v" names the compiler as /c/folder/clang++.exe in Git's shell. The shell turns that into C:/folder for a Windows program by itself, but
+not when the path has square brackets in it, and CMake then said that there is no such compiler. All other paths of the setup are in that form
+already. Own work.
+
+diff --git a/scripts/cxx.sh b/scripts/cxx.sh
+--- a/scripts/cxx.sh
++++ b/scripts/cxx.sh
+@@ -12,11 +12,16 @@
+ cxx_stamp=
+ cxx_cache="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/build/cxx_flags"
+ cxx_stat() { stat -c '%s %Y' "$1" 2> /dev/null || stat -f '%z %m' "$1" 2> /dev/null; }
++# Git's shell on Windows: C:/folder/file for /c/folder/file. Everywhere else the path stays as it is.
++cxx_native() {
++  local folder
++  if folder=$(cd "$(dirname "$1")" 2> /dev/null && pwd -W 2> /dev/null); then printf '%s/%s' "${folder%/}" "$(basename "$1")"; else printf '%s' "$1"; fi
++}
+ cached_env=; cached_cxx=; cached_stamp=; cached_stdlib=; cached_probe=
+ [ ! -f "$cxx_cache" ] || { IFS= read -r cached_env; IFS= read -r cached_cxx; IFS= read -r cached_stamp; IFS= read -r cached_stdlib; IFS= read -r cached_probe; } < "$cxx_cache" || true
+ # the fifth line names the probe; a file the older probe wrote (it also took g++) means probing again
+ if [ -n "$cached_cxx" ] && [ "$cached_probe" = clang-vector ] && [ "$cached_env" = "${CXX:-}" ] && [ -f "$cached_cxx" ] && [ "$(cxx_stat "$cached_cxx")" = "$cached_stamp" ]; then
+-  cxx_flags=(-DCMAKE_CXX_COMPILER="$cached_cxx")
++  cxx_flags=(-DCMAKE_CXX_COMPILER="$(cxx_native "$cached_cxx")")
+   cxx_bin=$cached_cxx
+   cxx_stdlib=$cached_stdlib
+   cxx_stamp=$cached_stamp
+@@ -44,7 +49,7 @@
+       if "$cxx" -std=c++20 $stdlib "$cxx_probe/t.cpp" -o "$cxx_probe/t" 2> /dev/null; then
+         cxx=$(command -v "$cxx")
+         [ -f "$cxx.exe" ] && cxx="$cxx.exe"
+-        cxx_flags=(-DCMAKE_CXX_COMPILER="$cxx")
++        cxx_flags=(-DCMAKE_CXX_COMPILER="$(cxx_native "$cxx")")
+         cxx_bin=$cxx
+         cxx_stdlib=$stdlib
+         break 2
