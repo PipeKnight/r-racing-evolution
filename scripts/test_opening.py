@@ -147,15 +147,19 @@ class OpeningCache(unittest.TestCase):
         self.assertEqual(len(list(Path(env["PS2_VU_PREPARE"]).glob("*.bin"))), 7)
         self.assertEqual(len(list((work / "vu0").glob("*.bin"))), 2)
         (self.args.cache / "vu" / ("00000001-rest" + self.suffix)).write_bytes(b"test")
-        if self.late:
+        self.assertEqual(env["PS2_VU_LIVE_DRAIN"], "1")  # the game waits for its compiler
+        if self.late == "killed":
             raise subprocess.TimeoutExpired("ps2run", limit)
+        if self.late:
+            log.write_text("[vu] 7 vector programs to prepare from x, 0 known already\nstopped after 2 frames\n" + self.late, encoding="ascii")
+            raise subprocess.CalledProcessError(1, "ps2run")
         log.write_text("[vu] 7 vector programs to prepare from x, 0 known already\nstopped after 2 frames", encoding="ascii")
 
     def test_every_edition_gets_the_programs_of_its_boot_program(self):
         self.with_boot_program()
         self.args.serial = "SLES-52309"
-        for self.late in (False, True):
-            self.args.version = f"1.0{self.late:d}"
+        for number, self.late in enumerate(("", "killed", "[vu-live] setup did not finish compiling the queued programs")):
+            self.args.version = f"1.0{number}"
             with patch.object(stage, "run_bounded", side_effect=self.prepare) as run, patch.object(stage, "compile_vu0") as physics:
                 with patch("sys.stdout"):
                     stage.warm(self.args)
@@ -163,14 +167,21 @@ class OpeningCache(unittest.TestCase):
                 self.assertEqual(run.call_count, 1)
                 physics.assert_called_once()
 
+    def test_a_crash_is_not_taken_for_programs_left_over(self):
+        self.with_boot_program()
+        self.args.serial, self.late = "SLES-52309", "[crash] the program stopped"
+        with patch.object(stage, "run_bounded", side_effect=self.prepare), self.assertRaises(subprocess.CalledProcessError):
+            stage.warm(self.args)
+        self.assertFalse(list(self.args.cache.glob(".easy-setup-*")))
+
     def test_the_known_edition_plays_its_opening_first(self):
         self.with_boot_program()
-        self.late = False
+        self.late = ""
         steps = []
 
         def both(command, work, env, log, limit=900, look=None):
             steps.append("PS2_VU_PREPARE" in env)
-            (self.prepare if steps[-1] else self.compile)(command, work, env, log)
+            (self.prepare if steps[-1] else self.compile)(command, work, env, log, limit)
 
         with patch.object(stage, "run_bounded", side_effect=both), patch.object(stage, "compile_vu0"):
             stage.warm(self.args)
