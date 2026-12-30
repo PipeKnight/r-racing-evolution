@@ -25,6 +25,8 @@ On the European, Japanese and Asian discs, choose an ANALOG entry with Cross and
 
 On Windows you can choose where the game's files go. The start window shows the folder and the free space of the drive, and **Change...** picks another one before the setup. Without a change everything goes next to the EXE, as before. If the game is set up already, the same button moves it: memory card, keys, quick saves and logs are copied and compared first, and only then the old folder is deleted. Nothing is moved while the game or its setup runs.
 
+Less is left behind after the setup. The files that only the build needed are deleted: on Windows more than 600 MB of tools and the files of the build, on Linux about 250 MB. The game starts once without a window before anything goes for good, and if it does not run without them, they stay. On Windows the setup also kept a second name for your disc image, so deleting the image did not free its space. That name goes too. An update that builds the game again downloads the tools once more on Windows, about 286 MB.
+
 ## Upcoming v1.0.3
 
 On Windows, the first setup stopped at the build tools with a message about a "network location" when the EXE came straight from a browser, because Windows marks such files. This affected every version from 0.1.20 to 1.0.2. It works now, and you do not need to unblock the file.

@@ -14,11 +14,16 @@
   - [x] `scripts/check_folder_choice.py` works the real windows with stand-ins for PowerShell and the game, without a disc: first start, a later program elsewhere, an installation of 1.0.x, moving on one drive and to another, during the setup and the game.
     - Windows 11, 30 December 2026: 41 checks, seven runs, none failed. Only one drive was used there.
     - Wine: 30 of them passed in two runs, the move to another drive letter among them. In one of two runs the program did not end within 60 s after its start window was closed. The cause is not known; it did not happen on Windows 11.
-  - [ ] The same on GitHub's Windows machine with two drives.
+  - [x] The same 41 checks on GitHub's Windows machine, [run 52786490509](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52786490509) of `4f42727`: the installation was moved from its drive D: to C:.
   - The files of 1.0.x lie beside the EXE and are used there. It left no note about them, so a newer EXE in another folder has to be shown the old one.
   - By reading the code, a finished game does not depend on its folder: the programs that are compiled late are found by the generator, the headers and the flags, and the headers are inside the game. Only CMake's own notes name the folder. They are deleted after a move, and a game that was not prepared to the end is built again.
   - A path of more than 90 characters is refused, not 110 as in other ports: the setup checks its tools in a folder of their own, up to 163 characters deeper, and Windows stops at 260 unless long paths are switched on. Worked out, not tried.
   - Open: a finished game moved and started on a real Windows computer.
+- [ ] Clean-up after the setup (`scripts/Tidy-Build.py`, from WRC: Rally Evolved Recomp `b763258` and `33b0114`, after The Fast and the Furious Recomp). It waits until every edition built in the folder is prepared to the end, because the preparation links the game once more.
+  - [x] Linux, American disc, 30 December 2026: a whole setup in 1,040 s; the folder of the build has 69 MB instead of about 330 afterwards. The game starts, a second setup finds it ready after 3 s, and a build from what is left works without a download (780 s). After both builds the memory after 900 pictures is the same.
+  - [x] Windows' tools: what is left of the real compiler archive (339 of 714 MB) has the checksum that `scripts/ToolIntegrity.cs` accepts for a start. With made-up tools, the check on Windows 11 accepts the small set for a start and refuses it for a build, which fetches what is missing; damaged files are refused.
+  - [ ] The whole setup, the clean-up and an update after it on a real Windows computer. An update there needs about 286 MB from the internet again.
+  - Not cleaned: on Linux 444 MB of downloaded packages stay, so that damaged tools can be repaired without a download.
 - [x] The delay of XGKICK (`vu-xgkick-delay.patch`, `vu-kick-store.patch` of other games) is not needed: it matters only where the instruction after an XGKICK writes to the drawing unit's memory, and none of the 466 in the 184 drawing programs of the American disc does. The same search finds such places in Kaido Battle 2 and Wangan Midnight. The other editions were not looked at.
 
 ## Version 1.0.3, in preparation

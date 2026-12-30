@@ -24,7 +24,7 @@ internal sealed class FolderLine
     // interactive: the start window follows and shows the folder. Otherwise a new installation goes beside the program, as in every version before.
     internal FolderLine(bool interactive)
     {
-        folder = new GameFolder(Title, Name, 2560L << 20, 1536L << 20, Marks);
+        folder = new GameFolder(Title, Name, 2560L << 20, 768L << 20, Marks);
         folder.AfterMove = "The compiled game moves along. A setup that was not finished starts again at the next start.";
         string found = folder.Find(interactive);
         Used = found != null;

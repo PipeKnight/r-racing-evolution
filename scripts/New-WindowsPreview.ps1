@@ -28,6 +28,7 @@ $resources = [ordered]@{
     'support/scripts/Run-PreparedWindows.py' = (Join-Path $PSScriptRoot 'Run-PreparedWindows.py')
     'support/scripts/Warm-Stage.py' = (Join-Path $PSScriptRoot 'Warm-Stage.py')
     'support/scripts/Vector-Programs.py' = (Join-Path $PSScriptRoot 'Vector-Programs.py')
+    'support/scripts/Tidy-Build.py' = (Join-Path $PSScriptRoot 'Tidy-Build.py')
     'support/scripts/options.py' = (Join-Path $PSScriptRoot 'options.py')
     'support/scripts/options.json' = (Join-Path $PSScriptRoot 'options.json')
     'support/scripts/analog-pedals-slus-20721.txt' = (Join-Path $PSScriptRoot 'analog-pedals-slus-20721.txt')
