@@ -40,7 +40,19 @@
 
 ## Version 1.0.3, in preparation
 
-Release commit `8b0397c`, checked on 30 December 2026. An earlier build, `359444f`, had been through the full check; the game, its patches and all files inside the Linux and macOS packages are the same in both. So driving, sound, picture scale and the 61 settings were not run again.
+**Release commit `38583bf`, checked on 30 December 2026.** It is `8b0397c` with one repair. `8b0397c` was checked before, see below, but the game in it waited only 90 seconds for the compiler of its graphics programs. On two slow processor cores 66 of 184 were ready then, the setup said "Cache preparation failed", and the physics programs were left out. No version with that fault was published.
+
+- [x] The repair (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzz-vu-progress.patch` as in the other games, `scripts/Warm-Stage.py`): on the same two cores all 182 different graphics programs were ready after 166 s, and the setup went on with the physics programs. In a race the missing physics programs cost about 19 million processor cycles per picture on the thread that runs the game, 57 instead of 38 (300 pictures from a quick save, two runs each).
+- [x] All six files of [run 52821943218](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52821943218): checksums, contents as in the commit, 78 of 78 patches, icons, version. Against the files of `8b0397c` only the setup script and the new patch differ. Of the DMG only the checksum.
+- [x] The EXE under Wine with a stand-in for PowerShell and the game: start without a console, a wrong disc and an empty file refused, a folder of 0.1.20. A second start and the end of only the EXE were not repeated, that code is the same.
+- [x] A complete setup on Linux with the American disc: 1,134 s, 191 lines, never backwards, no pause longer than 21 s, 182 graphics and 25 physics programs, two starts. The tar.gz on the same data: a second setup in 10 s and a start.
+- [x] The game against the published 1.0.2 with the same presses: a race from power-on, saving, loading the card of 1.0.2, a quick save of 1.0.2. All 412 pictures, the sound and the saved card are the same.
+- [x] The update over the published 1.0.2: 1,315 s on a busy server, saved game, keys, settings and quick saves unchanged, the old build folder removed, a start.
+- [x] After that update, in a window on the NVIDIA card: a quick save of 1.0.2 loaded with F8, F1 opened and closed the menu, a second start was refused, card, keys and saves stayed as they were. The opening was shown, no race.
+- [x] The changed file through the pinned Windows compiler under Wine, with the flags of a real setup: no error. On GitHub's Windows machine the marked EXE of `38583bf` installed five of the six tools; then the site of BusyBox refused the machine, so nothing of this commit was compiled there.
+- [ ] A complete setup and the game on a real Windows computer, and on a Mac. The opening that the setup plays unseen still has its own limit of 15 minutes, as in 1.0.2; past it the programs of all scenes are left out.
+
+The check of `8b0397c`, 30 December 2026. An earlier build, `359444f`, had been through the full check; the game, its patches and all files inside the Linux and macOS packages are the same in both. So driving, sound, picture scale and the 61 settings were not run again.
 
 - [x] All six files of [run 52646210357](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52646210357): checksums, contents as in the commit, 77 of 77 patches, icons, version. Of the DMG only the checksum.
 - [x] The EXE under Wine with a stand-in for PowerShell and the game: start without a console, a wrong disc and an empty file refused, a folder of 0.1.20, a second start refused. When only the EXE was ended, the open game ended too.
