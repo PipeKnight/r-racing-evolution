@@ -82,6 +82,13 @@ class RefusedTests(unittest.TestCase):
         pins = (Path(__file__).resolve().parent / "ToolIntegrity.cs").read_text(encoding="utf-8")
         self.assertEqual({*check.TOOLS, "busybox"}, set(re.findall(r'\{"([\w-]+)", "[0-9a-f]{64}"\}', pins)))
 
+    def test_trouble_without_busybox(self):
+        cache = self.portable.parent / f"{self.portable.name}-none"
+        self.assertEqual(check.trouble("progress 0.28 Translating the program of the game\n", cache), [])
+        self.assertTrue(check.trouble("UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d", cache))
+        self.assertTrue(check.trouble("scripts/cxx.sh: line 12: stat: command not found", cache))
+
+
 
 if __name__ == "__main__":
     unittest.main()

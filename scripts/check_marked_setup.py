@@ -6,7 +6,10 @@ holds no game. The EXE, its data folder and the disc image lie under names with 
 The site of BusyBox, the last of the tools, often refuses GitHub's machines with a 403. When that alone is missing and all other tools are installed, the
 check says so and passes. Everything else is a failure.
 
-    check_marked_setup.py EXE"""
+With --built the EXE is the one of New-LettersTest.ps1, which leaves BusyBox out. Then --prepare goes on until the game of the disc is compiled, and no refusal
+is passed over.
+
+    check_marked_setup.py EXE [--built]"""
 import argparse
 import ctypes
 from ctypes import wintypes
@@ -135,7 +138,17 @@ def translated(cache):
     return next(cache.glob("backend-*/generated/*/*.cpp"), None)
 
 
-def run(exe, disc, folder, double_click, limit, seen, what):
+def built(cache):
+    return next(cache.glob("backend-*/build/native-*/.rre-ready"), None)
+
+
+def trouble(said, cache):
+    """What must not be in the output of the EXE without BusyBox, and BusyBox itself."""
+    found = re.findall(r"codec can|Unicode\w*Error|command not found", said)
+    return found + ["BusyBox is there"] * (cache / "portable/busybox").exists()
+
+
+def run(exe, disc, folder, double_click, limit, seen, what, without_busybox=False):
     """Goes on until SEEN finds something, then ends only the EXE. Returns what went wrong, or None."""
     name = f"{'double-click' if double_click else '--prepare'}, {what}"
     cache = folder / "RRacingRecompData/cache/setup"
@@ -147,7 +160,7 @@ def run(exe, disc, folder, double_click, limit, seen, what):
             if process.poll() is not None:
                 if not double_click:
                     process.reader.join(10)
-                if seen is translated and only_busybox_refused(process.returncode, (folder / "said.txt").read_text(errors="replace"), cache / "portable"):
+                if seen is translated and not without_busybox and only_busybox_refused(process.returncode, (folder / "said.txt").read_text(errors="replace"), cache / "portable"):
                     print(f"::warning::{name}: not reached. The site of BusyBox refused this machine (403) after {passed:.0f} s; the marked EXE installed all other tools", flush=True)
                     return None
                 return f"{name}: not reached, the setup ended with code {process.returncode} after {passed:.0f} s"
@@ -167,6 +180,8 @@ def run(exe, disc, folder, double_click, limit, seen, what):
     print(f"{name}: {len(before)} programs worked, {len(left)} were left after the EXE was ended", flush=True)
     if len(before) < 2:
         return f"{name}: the setup was not seen at work"
+    if without_busybox and (wrong := trouble((folder / "said.txt").read_text(encoding="utf-8", errors="replace"), cache)):
+        return f"{name}: {', '.join(sorted(set(wrong)))}"
     return f"{name}: went on after the EXE was ended: {left}" if left else None
 
 
@@ -174,16 +189,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("exe", type=Path)
     parser.add_argument("--limit", type=int, default=1200, help="seconds for each start")
+    parser.add_argument("--built", action="store_true", help="the EXE without BusyBox, up to the compiled game")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="backslashreplace")
     with tempfile.TemporaryDirectory(prefix="marked-", ignore_cleanup_errors=True) as temp:
         temp = Path(temp).resolve()
         disc = temp / f"made up {LETTERS}.iso"
         make_disc(disc)
+        if args.built:
+            print("THIS TEST LEAVES BUSYBOX OUT: not downloaded, not replaced", flush=True)
+
         def both(way):
             name, double_click = way
-            return [run(args.exe.resolve(), disc, temp / f"{name}-{short} {LETTERS}", double_click, args.limit, seen, what)
-                    for short, seen, what in (("tools", downloading, "tools being downloaded"), ("whole", translated, "program translated"))]
+            whole = ("whole", built, "game compiled") if args.built and not double_click else ("whole", translated, "program translated")
+            parts = [whole] if args.built else [("tools", downloading, "tools being downloaded"), whole]
+            return [run(args.exe.resolve(), disc, temp / f"{name}-{short} {LETTERS}", double_click, args.limit, seen, what, args.built) for short, seen, what in parts]
         with ThreadPoolExecutor(2) as pool:
             wrong = [w for some in pool.map(both, (("marked-prepare", False), ("marked-click", True))) for w in some if w]
         if wrong:
