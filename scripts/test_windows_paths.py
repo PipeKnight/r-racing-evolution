@@ -1,7 +1,7 @@
 """Windows only: which paths does the build script give to Windows programs, in a folder with square brackets in its path?
 
 Git's shell turns /c/folder into C:/folder for them by itself, but not when the path has brackets in it. The real port.sh runs here in Git's shell, with
-small stand-ins for CMake, Ninja, the compiler, the translator and Python that write down what they are given. Nothing is compiled or downloaded.
+small stand-ins for CMake, Ninja, the compiler, the translator, Python and the programs of BusyBox that write down what they are given. Nothing is compiled or downloaded.
 Needs Git for Windows and the pinned archive as a ZIP in RECOMP_BACKEND_ARCHIVE."""
 import os
 from pathlib import Path
@@ -31,6 +31,15 @@ static class Stand {
                 return real.ExitCode;
             }
         }
+        string last = args.Length > 0 ? args[args.Length - 1] : "";
+        if (name == "stat") {  // -c "%s %Y" file
+            if (!File.Exists(last)) return 1;
+            Console.Write(new FileInfo(last).Length + " 1\n");
+        }
+        if (name == "ln") {
+            if (args.Length < 2 || !File.Exists(args[args.Length - 2])) return 1;
+            File.Copy(args[args.Length - 2], last, true);
+        }
         for (int i = 0; i + 1 < args.Length; i++) {
             if (name == "cmake" && args[i] == "-B") { Directory.CreateDirectory(args[i + 1]); File.WriteAllText(Path.Combine(args[i + 1], "build.ninja"), ""); }
             if (name != "ninja" || args[i] != "-C") continue;
@@ -55,7 +64,7 @@ class WindowsPaths(unittest.TestCase):
             (top / "stand.cs").write_text(STAND, encoding="utf-8")
             compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
             subprocess.run([compiler, "/nologo", f"/out:{stands / 'cmake.exe'}", top / "stand.cs"], check=True)
-            for name in ("ninja", "clang++", "python", "python3"):
+            for name in ("ninja", "clang++", "python", "python3", "stat", "ln"):
                 shutil.copy(stands / "cmake.exe", stands / f"{name}.exe")
             with zipfile.ZipFile(ARCHIVE) as source:
                 source.extractall(top)
@@ -80,7 +89,7 @@ class WindowsPaths(unittest.TestCase):
         wrong = sorted({f"{call[0]}: {arg}" for call in calls for arg in call[1:] if re.search(r"(^|[=;])/", arg)})
         self.assertEqual(wrong, [], run.stdout[-3000:])
         self.assertEqual(run.returncode, 0, run.stdout[-3000:])
-        self.assertLessEqual({"clang++", "cmake", "ninja", "eerecomp"}, {call[0] for call in calls})
+        self.assertLessEqual({"clang++", "cmake", "ninja", "eerecomp", "stat"}, {call[0] for call in calls})
         self.assertTrue(any(call[0].startswith("python") for call in calls))
         for_cmake = [arg for call in calls if call[0] == "cmake" for arg in call[1:] if arg.startswith("-DCMAKE_CXX_COMPILER=")]
         self.assertEqual(len(for_cmake), 3)  # the translator, the runtime and the game
