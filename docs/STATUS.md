@@ -1,5 +1,17 @@
 # Status
 
+## After version 1.0.3
+
+- [ ] Gradual throttle and brake with the racing triggers and the wheel (`scripts/analog-pedals-slus-20721.txt`, `patches/ps2-native-recomp-zzzzzzzzzzzzzz-pad-pedal-range.patch` after Enthusia Professional Racing Recomp `cd51d2d`).
+  - [x] How the game answers, American disc 1.00, 30 December 2026: with its choice ANALOG the throttle and the brake begin at pressure 2, rise evenly and are full from 88. With the standard choice every pressure is full. After 16 s from the start a pressure of 20 held 23 mph, 45 gave about 58 mph, and 88 the same as 255.
+  - [x] Player 1: the choice made from outside in the main menu holds through the menus into the race, for each pedal by itself and for both.
+  - [x] Player 2: the bytes are those that the game sets when ANALOG is chosen on that player's page. No race with two players was driven.
+  - [x] A fresh Linux package of `6d8978a` on an installed game: with Classic the game keeps its standard choice, with the racing triggers and with the wheel both players have ANALOG. Controller tests with native SDL2: 192 checks classic, 185 with the triggers, 22 for the wheel, and with the pedal range 31 for the triggers and 22 for the wheel, none failed. The complete setup, 959 s, ran with `5e7b288`, which has the same patches.
+  - The options page keeps showing the player's own choice. Not looked at: whether the choice made from outside gets into a saved game.
+  - [ ] The other three editions keep these bytes elsewhere. Their players choose ANALOG in the game. Needs the discs.
+  - [ ] A real controller and a real wheel in a race.
+- [x] The delay of XGKICK (`vu-xgkick-delay.patch`, `vu-kick-store.patch` of other games) is not needed: it matters only where the instruction after an XGKICK writes to the drawing unit's memory, and none of the 466 in the 184 drawing programs of the American disc does. The same search finds such places in Kaido Battle 2 and Wangan Midnight. The other editions were not looked at.
+
 ## Version 1.0.3, in preparation
 
 Release commit `8b0397c`, checked on 30 December 2026. An earlier build, `359444f`, had been through the full check; the game, its patches and all files inside the Linux and macOS packages are the same in both. So driving, sound, picture scale and the 61 settings were not run again.
@@ -20,8 +32,8 @@ Release commit `8b0397c`, checked on 30 December 2026. An earlier build, `359444
   - [x] On GitHub's Windows machine with the real setup, see above.
   - [ ] On Windows with the real game.
 - [ ] The racing triggers and the pedals of the wheel layout work as switches. The finished 1.0.3 with the American disc in an arcade race, one constant pressure per run from the same state (30 December 2026): from 1 to 255 on Cross, and on Square while braking, the picture and the whole memory were the same except for the four words that hold the pressure. Runs that reached their time limit are not counted; 0 and 255 differed clearly. So a range of pressures as in Enthusia Professional Racing would change nothing here.
-  - [x] README and `docs/wheel.md` say so.
-  - [ ] The game has an analog way that is off by default: Options, Controller, Accelerator/Brakes, the choices with ANALOG. How it answers to the pressure is being measured. For the version after this one.
+  - [x] README and `docs/wheel.md` of 1.0.3 say so.
+  - The game has an analog way that is off by default: Options, Controller, Accelerator/Brakes, the choices with ANALOG. The version after this one uses it, see above.
 - [ ] Setup prepares the vector programs of every accepted edition from the player's boot program (`scripts/Vector-Programs.py`, second step of `scripts/Warm-Stage.py`, `patches/ps2-native-recomp-zzzzzzzzzzzz-vu1-prepare-programs.patch` from Kaido Battle 2 Recomp).
   - [x] The reader names no address. On the boot program of SLUS-20721 it finds 182 different programs of the drawing unit and 26 of the physics unit, among them all that any run of this game has ever compiled (42 and 15). Unit tests read a made-up boot program at three addresses.
   - [x] A complete setup on Linux with the American disc treated as an unknown edition, so without the opening sequence: 1,149 s on a busy server, 111 s of them for these programs. All 182 were compiled.
@@ -65,7 +77,8 @@ Published on 29 December 2026 from `837a1f5`, built in [run 52476461548](https:/
   - Not done: the interruption of this version's setup, a complete setup on Windows, a Mac.
 - [ ] A setup that was closed while it unpacked wgpu-native no longer blocks every later one (`patches/ps2-native-recomp-zzzzzzzzzz-setup-complete-downloads.patch`, from Drift 2 Recomp).
   - The fault, with the published 1.0.1 for Linux: stopped with 4 of 52 MB unpacked, the next start fails while linking after 14.5 minutes, the one after it again after 24 s. Only a fresh build folder helped there. Windows has the same check in its script; the fault was not provoked there.
-  - Open: the same interruption with this version, and an update over a stuck 1.0.1, on Linux and Windows. An update over a sound 1.0.1 passed on Linux.
+  - [x] The repair, on Linux (30 December 2026): the stuck build folder of 1.0.1 with its 4 of 52 MB and this patch added. The next normal start noticed the half library, fetched it whole, finished the setup in 118 s, and the game started.
+  - Open: the same interruption with the finished files of this version, and an update over a stuck 1.0.1, on Linux and Windows. An update over a sound 1.0.1 passed on Linux.
 - [x] The sound comes back after its device was lost (`patches/ps2-native-recomp-zzzzzzzzzzz-sound-device-back.patch`, from Kaido Racer Recomp `eacab98`).
   - [x] On Linux, in a race in a window with a sound server of its own: killed and started again, the server has the game's sound again within two seconds, without the patch never. Frozen for five seconds, or with its device removed beside a second one, the sound goes on with and without the patch. That was on a build that also held changes which are not in this version.
   - [x] 15 pictures of a race are the same with and without the patch, at 1x and at 2x.

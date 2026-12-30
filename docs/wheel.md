@@ -2,9 +2,11 @@
 
 The optional **Wheel and pedals** layout reads raw SDL2 joystick axes on Windows and Linux.
 It feeds a DualShock 2 on port 1. Steering uses the left stick. Gas and brake press Cross
-and Square with pressure from 0 to 255. With its standard controls the game does not use
-that pressure: the pedals work as switches, and a light press is already full throttle or
-full braking. The game can apply its own steering assist. Keep the original in-game pad bindings for this mapping.
+and Square with pressure, spread over the range that the game answers to (2 to 88 of 255).
+On the American disc (SLUS-20721 version 1.00) this layout also makes the game use that
+pressure, so throttle and brake are gradual. On other discs choose an ANALOG entry with Cross
+and Square under Options, Controller, Accelerator/Brakes; until then the pedals work as
+switches. The game can apply its own steering assist. Keep the original in-game pad bindings for this mapping.
 
 ## First drive
 

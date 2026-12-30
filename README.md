@@ -17,6 +17,12 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
+## After v1.0.3
+
+**Racing Triggers** and **Wheel and pedals** now give you a gradual throttle and brake on the American disc (SLUS-20721 version 1.00): a light press is a little throttle, a full press is full throttle. Until now both worked as switches, because the game only listens to the pressure after ANALOG was chosen under **Options → Controller → Accelerator/Brakes**. These two layouts now make that choice for you each time they are used, and the whole travel of the pedal is spread over the range the game answers to. The game's own options page still shows your earlier choice. **Classic** stays as it was. The way to spread the travel comes from Enthusia Professional Racing Recomp.
+
+On the European, Japanese and Asian discs, choose an ANALOG entry with Cross and Square on that page yourself. I could not test those discs.
+
 ## Upcoming v1.0.3
 
 On Windows, the first setup stopped at the build tools with a message about a "network location" when the EXE came straight from a browser, because Windows marks such files. This affected every version from 0.1.20 to 1.0.2. It works now, and you do not need to unblock the file.
@@ -302,7 +308,7 @@ Use the launcher setting or pass `--vsync auto`, `--vsync on` or `--vsync off`. 
 
 The keys fit the standard layout in the game's own controller menu. There only the left stick steers, and Cross is the throttle and also chooses in every menu. So the arrow keys do not drive. **F1 → Change keys** changes them.
 
-Classic is the default controller layout. The optional --controller-layout racing-triggers puts Cross on RT and Square on LT, which are throttle and brake in the game's standard controls. Both face buttons remain available. **The triggers work as switches:** the game gets their pressure, but with its standard controls it does not use it. In my tests a light press gave full throttle or full braking. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
+Classic is the default controller layout. The optional --controller-layout racing-triggers puts Cross on RT and Square on LT, which are throttle and brake in the game's standard controls. Both face buttons remain available. On the American disc (SLUS-20721 version 1.00) throttle and brake are gradual with this layout. On the other discs they work as switches until you choose an ANALOG entry with Cross and Square under Options, Controller, Accelerator/Brakes. Use --widescreen to request a 16:9 picture or --window-size 3840x2160 to change the output size independently of rendering resolution.
 
 ## Build
 
