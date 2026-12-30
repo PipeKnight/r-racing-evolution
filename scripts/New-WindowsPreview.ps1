@@ -30,6 +30,7 @@ $resources = [ordered]@{
     'support/scripts/Vector-Programs.py' = (Join-Path $PSScriptRoot 'Vector-Programs.py')
     'support/scripts/options.py' = (Join-Path $PSScriptRoot 'options.py')
     'support/scripts/options.json' = (Join-Path $PSScriptRoot 'options.json')
+    'support/scripts/analog-pedals-slus-20721.txt' = (Join-Path $PSScriptRoot 'analog-pedals-slus-20721.txt')
     'support/recomplauncher.json' = (Join-Path $root 'recomplauncher.json')
     'support/LICENSE' = (Join-Path $root 'LICENSE')
     "support/sources/$backend" = $archive

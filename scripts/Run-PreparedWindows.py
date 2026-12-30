@@ -235,7 +235,7 @@ def launch(args, disc, backend, identity, slot):
     # The saved settings of keys.ini and this command line's own, as the runner's switches.
     table = OPTIONS["load"]()
     given, kept = OPTIONS["parse_given"](args.Options, table), OPTIONS["saved"](player, table)
-    switches, remove, arguments = OPTIONS["environment"](given, kept, args.Headless, env)
+    switches, remove, arguments = OPTIONS["environment"](given, kept, args.Headless, env, f"{identity['serial']} {identity['version']}")
     for name in remove:
         env.pop(name, None)
     env.update(switches)

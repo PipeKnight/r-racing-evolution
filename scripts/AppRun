@@ -184,7 +184,7 @@ if [[ $settings != skip ]]; then
     PS2_KEYS= "$runner" --settings "$data/keys.ini" >>"$data/logs/settings.log" 2>&1 || shown=$?
     [[ $shown != 10 ]] || exit 0  # closed without Play
 fi
-options=(--data "$data" --given "$given")
+options=(--data "$data" --given "$given" --disc "$serial $disc_version")
 if (( headless )); then options+=(--headless); fi
 switches=$(python3 -B -I "$support/options.py" environment --shell "${options[@]}") || fail 2 'The settings could not be read.'
 option_args=()

@@ -143,13 +143,19 @@ def take_argument(arguments, table):
 
 # ---- the runner's switches ----
 
-def environment(given, kept, headless=False, current=None):
+# The game answers to the pressure of its throttle and brake buttons only after ANALOG was chosen in its controller options. Files for the runner's
+# --patches that make this choice for both players in every picture: "1 ADDRESS BYTES VALUE", all in hex. Each disc has addresses of its own. In 1.00 of
+# SLUS-20721 the choices of a player are ten bytes, from 0x48FB75 and from 0x48FB7F; the seventh is the throttle's, the eighth the brake's.
+ANALOG_PEDALS = {"SLUS-20721 1.00": "analog-pedals-slus-20721.txt"}
+
+
+def environment(given, kept, headless=False, current=None, disc=""):
     """The switches for one start: (environment to set, names to remove, runner arguments).
 
     given: settings of this command line. kept: the ones saved in keys.ini. The runner reads
     keys.ini too, so a saved value that it applies itself is not repeated here: a switch would
     lock the F1 menu's entry. A switch the player set in the environment stays when neither
-    names the setting."""
+    names the setting. disc: serial and version, for what has to know the game's memory."""
     current = os.environ if current is None else current
     env, remove, arguments = {}, [], []
     kept = {} if headless else kept
@@ -204,6 +210,10 @@ def environment(given, kept, headless=False, current=None):
     for name, switch in (("mip-filter", "PS2_MIP_FILTER"), ("controller-layout", "PS2_PAD_PROFILE")):
         if value(name):
             env[switch] = value(name)
+    if value("controller-layout") in ("racing-triggers", "wheel"):
+        env["PS2_PAD_PEDAL_RANGE"] = "2-88,2-88"  # the first pressure that this game answers to, and the first that is full
+        if disc in ANALOG_PEDALS:
+            arguments += ["--patches", str(HERE / ANALOG_PEDALS[disc])]
     # The runner reads these from keys.ini itself. Only a command line choice needs a switch.
     if "text-filter" in given:
         env["PS2_SHARP_2D"] = {"soft": "0", "sharp": "1", "sharpest": "2"}[given["text-filter"]]
@@ -359,6 +369,7 @@ def main():
     switches.add_argument("--data", required=True)
     switches.add_argument("--given", default="")
     switches.add_argument("--headless", action="store_true")
+    switches.add_argument("--disc", default="", help="serial and version")
     switches.add_argument("--shell", action="store_true", help="lines for bash instead of JSON")
     args = parser.parse_args()
     table = load()
@@ -375,7 +386,7 @@ def main():
                 return 1
             print(f"{found[2]} {found[0]}={found[1]}")
         else:
-            env, remove, arguments = environment(parse_given(args.given, table), saved(args.data, table), args.headless)
+            env, remove, arguments = environment(parse_given(args.given, table), saved(args.data, table), args.headless, disc=args.disc)
             if args.shell:
                 import shlex
                 for name in remove:

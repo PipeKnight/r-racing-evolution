@@ -111,7 +111,8 @@ try {
         }
     }
     # One place turns the settings into the runner's switches: options.py, for every platform.
-    $settingArguments = @((Join-Path $PSScriptRoot 'options.py'), 'environment', '--data', [IO.Path]::GetFullPath($DataDirectory), "--given=$Options")
+    $settingArguments = @((Join-Path $PSScriptRoot 'options.py'), 'environment', '--data', [IO.Path]::GetFullPath($DataDirectory), "--given=$Options",
+        '--disc', "$($identity.serial) $($identity.version)")
     if ($Headless) { $settingArguments += '--headless' }
     $settingsJson = & $python -B -I @settingArguments
     if ($LASTEXITCODE) { throw 'The launch options could not be read.' }
