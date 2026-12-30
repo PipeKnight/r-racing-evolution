@@ -164,6 +164,10 @@ def compile_programs(command, work, env, cache, news):
     except subprocess.TimeoutExpired:
         print("Not all graphics programs were prepared in time. The game compiles the others while you play.", flush=True)
         return
+    except subprocess.CalledProcessError:
+        # The game ends like this when programs are left over. What is finished counts all the same.
+        if "did not finish compiling" not in log.read_text(encoding="utf-8", errors="replace"):
+            raise
     text = log.read_text(encoding="utf-8", errors="replace")
     if "stopped after 2 frames" not in text or "vector programs to prepare" not in text:
         raise OSError("The preparation of the graphics programs did not finish.")
