@@ -145,7 +145,8 @@ def take_argument(arguments, table):
 
 # The game answers to the pressure of its throttle and brake buttons only after ANALOG was chosen in its controller options. Files for the runner's
 # --patches that make this choice for both players in every picture: "1 ADDRESS BYTES VALUE", all in hex. Each disc has addresses of its own. In 1.00 of
-# SLUS-20721 the choices of a player are ten bytes, from 0x48FB75 and from 0x48FB7F; the seventh is the throttle's, the eighth the brake's.
+# SLUS-20721 the choices in force are ten bytes for each player, from 0x48FB75 and from 0x48FC51; the seventh is the throttle's, the eighth the brake's.
+# The options page shows a copy (from 0x48FB93 and 0x48FC6F), which stays as the player left it.
 ANALOG_PEDALS = {"SLUS-20721 1.00": "analog-pedals-slus-20721.txt"}
 
 
