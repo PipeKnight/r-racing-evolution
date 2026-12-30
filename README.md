@@ -29,6 +29,8 @@ Less is left behind after the setup. The files that only the build needed are de
 
 On macOS 14.4 and later the threads of the game wake each other at once. Until now a thread without work slept for a millisecond and then looked again.
 
+The setup now also works in a folder with square brackets in its path, such as `Games [PS2]`. Until now the build tools did not recognise their own compiler there, and the setup stopped.
+
 ## Upcoming v1.0.3
 
 On Windows, the first setup stopped at the build tools with a message about a "network location" when the EXE came straight from a browser, because Windows marks such files. This affected every version from 0.1.20 to 1.0.2. It works now, and you do not need to unblock the file.

@@ -128,6 +128,7 @@ try {
     if (!$Direct -and !$built) {
         # The tidied tools are not enough for a build: the full check, which fetches what is missing.
         Initialize-VerifiedTools $toolchain (Join-Path $backend 'scripts/portable.ps1') $LauncherAssembly -Progress:($Mode -eq 'Prepare')
+        Repair-CompilerSearch (Join-Path $toolchain 'cmake')
     }
 
     $env:MSYSTEM = 'MINGW64'

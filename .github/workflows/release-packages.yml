@@ -76,6 +76,14 @@ jobs:
         shell: pwsh
         timeout-minutes: 30
         run: python -B scripts/check_marked_setup.py build/ci/release/RRacingRecomp-Windows-x64.exe
+      - name: Set up in a folder with square brackets and letters of several languages, without BusyBox, whose site refuses GitHub's machines
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        timeout-minutes: 60
+        run: |
+          ./scripts/New-LettersTest.ps1 -BackendArchive build/ci/backend.zip -Destination build/ci/letters
+          python -B scripts/check_marked_setup.py build/ci/letters/RRacingRecomp-Windows-x64.exe --built --limit 1500
+          exit $LASTEXITCODE
       - name: Upload Windows release files
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
@@ -133,6 +141,7 @@ jobs:
         run: |
           python3 -B scripts/test_linux_tools.py
           python3 -B scripts/test_backend_name.py
+          python3 -B scripts/test_brackets.py
           python3 -B scripts/test_tidy_build.py
           python3 -B scripts/test_tidied_tools.py
           python3 -B scripts/test_macos_package.py
