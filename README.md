@@ -17,7 +17,7 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 **Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
 
-## After v1.0.3
+## Upcoming v1.0.4
 
 **Racing Triggers** and **Wheel and pedals** now give you a gradual throttle and brake on the American disc (SLUS-20721 version 1.00): a light press is a little throttle, a full press is full throttle. Until now both worked as switches, because the game only listens to the pressure after ANALOG was chosen under **Options → Controller → Accelerator/Brakes**. These two layouts now make that choice for you each time they are used, and the whole travel of the pedal is spread over the range the game answers to. The game's own options page still shows your earlier choice. **Classic** stays as it was. The way to spread the travel comes from Enthusia Professional Racing Recomp.
 
@@ -33,9 +33,11 @@ Two new settings, both off at first: **Less input lag** lets no picture wait to 
 
 The setup plays the opening of the game unseen and gives it 15 minutes. A computer that needs longer now still gets the graphics and physics programs of all scenes prepared. Until now they were left out as well.
 
+When you close the game while it still compiles something, the compilers now end with it on Linux and macOS, also after a crash. Until now they went on until their work was done and slowed down whatever you did next.
+
 The setup now also works in a folder with square brackets in its path, such as `Games [PS2]`. Until now the build tools did not recognise their own compiler there, and the setup stopped.
 
-## Upcoming v1.0.3
+## Changes in v1.0.3
 
 On Windows, the first setup stopped at the build tools with a message about a "network location" when the EXE came straight from a browser, because Windows marks such files. This affected every version from 0.1.20 to 1.0.2. It works now, and you do not need to unblock the file.
 

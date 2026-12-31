@@ -1,7 +1,15 @@
 # Status
 
-## After version 1.0.3
+## Version 1.0.4, in preparation
 
+- [ ] The compilers end with the game (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzz-stop-compilers.patch`, from WRC II Extreme Recomp `0c0f0b2`, with parts of the engine ps2nr; one line placed by hand). On Linux and macOS they went on after the window was closed. On every system a game that is closed while it waits for one no longer waits until it is done.
+  - [x] The real game on Linux, American disc, 31 December 2026, in a window with nothing compiled before: closed, ended with Quit in F1 and killed while two compilers worked. With 1.0.3 both compilers were still there a second after each end, now none. The closed game itself was gone after 1 to 5 s, with 1.0.3 as well.
+  - [x] The engine's own test on Linux (`tests/exit_compilers.cpp`, now part of `scripts/check_queue_wakes.py`). It runs on GitHub's Linux and Mac in every "Release packages" run.
+  - [ ] A Mac, and closing the real game on Windows.
+- Left out: the places of the smaller texture copies (`mip-addresses`, Tokyo Xtreme Racer 3 Recomp). It only matters where a game sets the bit MTBA. Counted with software drawing, American disc, 31 December 2026: about 30 million texture setups, 64,700 with smaller copies, none with the bit. That was a drive from a quick save, the start of the demonstration races and the menus up to the race; the other runs reached their time limit. With the patch in, 412 pictures of a race, saving, loading and a quick save were the same as with 1.0.2.
+- [x] The test version of these changes on Linux, American disc: the setup over an installed 1.0.3 in 989 s, and in those 412 pictures, the sound and the memory card nothing differs from 1.0.2. It held the patch above and a counter, which the version for release does not.
+- [x] The folder of a clean-up that was ended by force goes at the next setup (`scripts/Tidy-Build.py`, after WRC II Extreme Recomp `96eb32c`). Unit test, and a made-up folder of that kind in the setup named above.
+- [x] "Release packages" takes AppImage's tools from releases that stay as they are, and starts the finished AppImage mounted too where the system allows it (after Rumble Racing Recomp `6940504`). `scripts/test_repository.py` finds a patch that the setup would refuse and a workflow that names a file which is not in Git.
 - [ ] **Less input lag** and **Show speed** (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzz-option-list.patch`, `patches/ps2-native-recomp-zzzzzzzzzzzzzzzzz-speed-and-lag.patch`), after the Display page of Battle Gear 3 Recomp `38e429b` with the same words and behaviour. R already offered VSync, window size and full screen, so the two are lines of its own list: RecompLauncher, the window before the start, F1 → More settings and the command line. Both are off without a choice.
   - `scripts/options.py` leaves the released patch of the list alone and writes what is new into a patch of its own. After the next release the next change needs a new name again (`LIST_CHANGES`); `scripts/test_options.py` watches the released one.
   - [x] Linux, 31 December 2026: 129 unit tests, and the setup over an installed 1.0.3 in 1,028 s. `scripts/Test-Options.cpp`: every value of the list is read, changed and written back, the pages fit from 640x480 to 1920x1080, and the speed stays small in the corner up to 3840x2160.
@@ -54,7 +62,9 @@
   - [ ] GitHub's Windows, in every "Release packages" run: the whole setup with a made-up disc in such a folder up to the compiled game (`scripts/New-LettersTest.ps1`, `scripts/check_marked_setup.py --built`). BusyBox is left out there, because its site refuses those machines.
 - [x] The delay of XGKICK (`vu-xgkick-delay.patch`, `vu-kick-store.patch` of other games) is not needed: it matters only where the instruction after an XGKICK writes to the drawing unit's memory, and none of the 466 in the 184 drawing programs of the American disc does. The same search finds such places in Kaido Battle 2 and Wangan Midnight. The other editions were not looked at.
 
-## Version 1.0.3, in preparation
+## Version 1.0.3
+
+Published on 31 December 2026 from `38583bf`, built in [run 52821943218](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52821943218). The six [public files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.3) have the checksums of the ones checked here. Its card in RecompLauncher's Developer Hub has not been looked at yet.
 
 **Release commit `38583bf`, checked on 30 December 2026.** It is `8b0397c` with one repair. `8b0397c` was checked before, see below, but the game in it waited only 90 seconds for the compiler of its graphics programs. On two slow processor cores 66 of 184 were ready then, the setup said "Cache preparation failed", and the physics programs were left out. No version with that fault was published.
 
