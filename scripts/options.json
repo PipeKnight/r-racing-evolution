@@ -1,7 +1,7 @@
 {
   "options": [
     {
-      "id": "display", "key": "display", "label": "Display mode", "group": "Picture", "menu": "main", "live": true,
+      "id": "display", "key": "display", "label": "Display mode", "group": "Picture", "menu": "display", "live": true,
       "default": "windowed", "first": "fullscreen",
       "choices": [
         {"word": "windowed", "label": "Windowed", "flag": "--windowed"},
@@ -9,7 +9,7 @@
       ]
     },
     {
-      "id": "window-size", "key": "window_size", "label": "Window size", "group": "Picture", "menu": "more",
+      "id": "window-size", "key": "window_size", "label": "Window size", "group": "Picture", "menu": "display",
       "help": "Only for the windowed display mode.",
       "default": "auto", "size": true,
       "choices": [
@@ -34,7 +34,7 @@
       ]
     },
     {
-      "id": "camera-distance", "key": "camera_distance", "label": "Camera distance", "group": "Picture", "menu": "main", "live": true,
+      "id": "camera-distance", "key": "camera_distance", "label": "Camera distance", "group": "Picture", "menu": "display", "live": true,
       "help": "How far the camera behind the car stands. The driver's view and the replays stay the same.",
       "default": "standard",
       "choices": [
@@ -100,7 +100,7 @@
       ]
     },
     {
-      "id": "vsync", "key": "vsync", "label": "VSync", "group": "Picture", "menu": "more",
+      "id": "vsync", "key": "vsync", "label": "VSync", "group": "Picture", "menu": "display",
       "default": "auto",
       "choices": [
         {"word": "auto", "label": "Auto"},
@@ -117,7 +117,7 @@
       ]
     },
     {
-      "id": "less-lag", "key": "less_lag", "label": "Less input lag", "group": "Picture", "menu": "more", "live": true, "env": "PS2_PICTURE_QUEUE",
+      "id": "less-lag", "key": "less_lag", "label": "Less input lag", "group": "Picture", "menu": "display", "live": true, "env": "PS2_PICTURE_QUEUE",
       "help": "Less input lag; can cost speed on slow PCs.",
       "default": "off",
       "choices": [
@@ -126,7 +126,7 @@
       ]
     },
     {
-      "id": "show-speed", "key": "show_speed", "label": "Show speed", "group": "Picture", "menu": "more", "live": true, "env": "PS2_SHOW_SPEED",
+      "id": "show-speed", "key": "show_speed", "label": "Show speed", "group": "Picture", "menu": "display", "live": true, "env": "PS2_SHOW_SPEED",
       "help": "Pictures a second in the corner: now / full.",
       "default": "off",
       "choices": [
@@ -135,7 +135,7 @@
       ]
     },
     {
-      "id": "mix-headroom", "key": "mix_headroom_db", "label": "Mix headroom", "group": "Sound", "menu": "main", "live": true, "env": "PS2_MIX_HEADROOM",
+      "id": "mix-headroom", "key": "mix_headroom_db", "label": "Mix headroom", "group": "Sound", "menu": "sound", "live": true, "env": "PS2_MIX_HEADROOM",
       "help": "A quieter mix leaves room for loud peaks. Try it if loud sounds crackle.",
       "default": "0",
       "choices": [

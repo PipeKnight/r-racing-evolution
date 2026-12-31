@@ -7,7 +7,7 @@ Every setting of the F1 menu can be chosen before the game runs. All of them are
 - **Windows:** the window that asks for the disc lists the settings. **Change keys...** opens the keyboard and gamepad pages once the first setup is done.
 - **Linux and macOS:** the same menu as F1 opens before the game. It works with keyboard, mouse and controller. Choose **Play** to start. On Linux it opens when you start the AppImage without options, or with `--settings`.
 - **RecompLauncher:** the settings on the game's page change the same file, the keyboard keys included.
-- **In the game:** press **F1**. **More settings** holds the rest. Most of them count from the next start; a line that says **at once** changes the running game.
+- **In the game:** press **F1**. **Display settings**, **Sound** and **More settings** hold the rest. Most of them count from the next start; a line that says **at once** changes the running game.
 
 To go straight to the game, select **Skip this window next time** on Windows, or set **More settings → Window before the start** to Skip. To see it again, hold **Shift** while opening the EXE or set it back to Show in F1. On Windows it also returns when the disc image has moved.
 
@@ -15,7 +15,13 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 ## Camera distance
 
-**Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once in F1 and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
+**Camera distance** moves the camera behind the car back: **Standard** is the game's own view, **Farther** and **Farthest** show more of the road around the car. In metres behind the car that is about 5.4, 7.3 and 9.2. It changes at once under **F1 → Display settings** and works together with the wide race camera. The driver's view, the replays and looking back stay as they are. Checked on the American disc (SLUS-20721).
+
+## After v1.0.4
+
+**F1 → Steering wheel**, also on **F6**, sets up a wheel in the picture instead of the window's title, so it works in full screen too. It has a line for everything you can do in this game, asks for all of them in turn or for one, and shows what each line uses. Until now only L1, R1, Circle, Cross and Start could be put on the wheel: gears could not be changed and the menus not be used with it. Your old settings are read. The page comes from Enthusia Professional Racing Recomp and is described in the [wheel guide](docs/wheel.md). It was tested with a virtual wheel only, not with a real one.
+
+The F1 menu has bigger letters in small windows, and its settings stand on three pages now. **Display settings** has the display mode (F11 as before), window size, VSync, less input lag, the speed display, the camera distance and **Reset picture filters**. **Sound** has the mix headroom. The rest is under **More settings**. All of them work as before.
 
 ## Upcoming v1.0.4
 
@@ -243,9 +249,9 @@ Windows checks on SLUS-20721 covered the starts at Twin Ring Motegi, Green Field
 
 The runner now writes a snapshot of the memory card in the background after 50 quiet frames. Normal exit waits for pending saves. Existing card files and backups keep their format. Set `PS2_CARD_TIMING=1` to log validation, backup and replacement times.
 
-Open **F1 → Reset picture filters** and confirm the reset to restore the default picture look and text filter. The picture look changes immediately. The text filter takes effect on restart. Launch overrides, resolution, fullscreen mode and controller bindings stay in place.
+Open **F1 → Display settings → Reset picture filters** and confirm the reset to restore the default picture look and text filter. The picture look changes immediately. The text filter takes effect on restart. Launch overrides, resolution, fullscreen mode and controller bindings stay in place.
 
-If loud sounds crackle, try **F1 → Mix headroom**. Start with 3 dB and raise it to 6, 9 or 12 dB if needed. Higher values make the whole mix quieter so peaks have more room before clipping. The change takes effect on resume and is saved as `mix_headroom_db` in `keys.ini`. Choose 0 dB for original volume. This setting cannot restore distortion in the original recording or prevent stalls.
+If loud sounds crackle, try **F1 → Sound → Mix headroom**. Start with 3 dB and raise it to 6, 9 or 12 dB if needed. Higher values make the whole mix quieter so peaks have more room before clipping. The change takes effect on resume and is saved as `mix_headroom_db` in `keys.ini`. Choose 0 dB for original volume. This setting cannot restore distortion in the original recording or prevent stalls.
 
 The audio player can slow down sooner when a frame blocks sound production. It shortens the search for matching audio samples when the buffer is nearly empty and reduces the extra latency after a stall. This helps with brief interruptions. A long graphics or disk stall can still cause silence.
 
@@ -268,8 +274,8 @@ See the [acceptance checklist](PLAN.md) for what has actually been tested. Ident
 ## Steering wheel and pedals
 
 Choose **Wheel and pedals** under Controller layout or launch with
-`--controller-layout wheel`. Press **F6** in windowed mode and follow the title bar.
-See the [calibration guide](docs/wheel.md) for separate USB pedals, shared axes and testing.
+`--controller-layout wheel`. Press **F6** in the game or open **F1 → Steering wheel**.
+See the [wheel guide](docs/wheel.md) for separate USB pedals, shared axes and testing.
 
 ## Windows
 

@@ -1,0 +1,40 @@
+diff --git a/host/option_list.hpp b/host/option_list.hpp
+--- a/host/option_list.hpp
++++ b/host/option_list.hpp
+@@ -5,7 +5,7 @@
+ 
+ namespace options {
+ 
+-enum class Place { main, more, keys };  // the page of the quick menu that shows it
++enum class Place { main, display, more, sound, keys };  // the page of the quick menu that shows it
+ 
+ struct Choice {
+     const char *word;   // in keys.ini
+@@ -42,20 +42,20 @@
+ inline constexpr Choice k_start_window[] = {{"show", "Show", false}, {"skip", "Skip", false}};
+ 
+ inline constexpr Option kAll[] = {
+-    {"display", "Display mode", "windowed", k_display, 2, Place::main, false},
+-    {"window_size", "Window size", "auto", k_window_size, 8, Place::more, true},
++    {"display", "Display mode", "windowed", k_display, 2, Place::display, false},
++    {"window_size", "Window size", "auto", k_window_size, 8, Place::display, true},
+     {"picture_format", "Picture format", "original", k_picture_format, 3, Place::more, false},
+-    {"camera_distance", "Camera distance", "standard", k_camera_distance, 3, Place::main, false},
++    {"camera_distance", "Camera distance", "standard", k_camera_distance, 3, Place::display, false},
+     {"scale", "Internal resolution", "1", k_scale, 9, Place::main, false},
+     {"look", "Picture look", "sharp_edges", k_look, 6, Place::main, false},
+     {"sharp_2d", "Text and menus", "sharp", k_sharp_2d, 3, Place::main, false},
+     {"road_filter", "Anisotropic filtering", "off", k_road_filter, 3, Place::more, false},
+     {"mip_filter", "Texture mip levels", "guest", k_mip_filter, 3, Place::more, false},
+-    {"vsync", "VSync", "auto", k_vsync, 3, Place::more, false},
++    {"vsync", "VSync", "auto", k_vsync, 3, Place::display, false},
+     {"presentation", "Window presentation", "standard", k_presentation, 2, Place::more, false},
+-    {"less_lag", "Less input lag", "off", k_less_lag, 2, Place::more, false},
+-    {"show_speed", "Show speed", "off", k_show_speed, 2, Place::more, false},
+-    {"mix_headroom_db", "Mix headroom", "0", k_mix_headroom_db, 5, Place::main, false},
++    {"less_lag", "Less input lag", "off", k_less_lag, 2, Place::display, false},
++    {"show_speed", "Show speed", "off", k_show_speed, 2, Place::display, false},
++    {"mix_headroom_db", "Mix headroom", "0", k_mix_headroom_db, 5, Place::sound, false},
+     {"controller_layout", "Controller layout", "classic", k_controller_layout, 3, Place::more, false},
+     {"pad_buttons", "Gamepad buttons", "Cross, Circle, Square, Triangle, L1, R1, L3, R3", k_pad_buttons, 6, Place::keys, false},
+     {"start_window", "Window before the start", "show", k_start_window, 2, Place::more, false},

@@ -1,0 +1,1809 @@
+F1 -> "Steering wheel", also on F6: what the wheel, the pedals and every button do, one line for each action of the game. The page asks for
+all lines in turn or for one, shows how far each is pressed, and says when something is used twice. Buttons, the directions of a hat and further
+pedals count. Until now F6 asked in the window's title only, which full screen does not have, and left out L2, R2, Triangle, Square, Select and
+the D-pad: in this game that meant no gear change and no menus on the wheel. The game's own lines come from scripts/options.py (PS2_WHEEL_ACTIONS).
+wheel.ini of the released versions is read, and they can read the new one.
+
+The page, its rules and its test are those of Enthusia Professional Racing Recomp 2987c60 and of the engine ps2nr 528ca56 and 88c354b (MIT,
+Copyright (c) 2026 PipeKnight, Copyright (c) 2026 Samir Nuri, Copyright (c) 2026 exoteric33), put into this game's own menu.
+
+The menu's pages take the size of their letters from the window alone and move their lines closer together before the letters get small (also ps2nr):
+in a window 448 lines high the letters are twice as big as before. The settings stand on three pages,
+"Display settings", "More settings" and "Sound", with the names and rows of ps2nr 151187f.
+
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -14,6 +14,7 @@
+ #include <SDL.h>
+ #include "ps2/os.hpp"
+ #include "wheel.hpp"
++#include "../tests/released_wheel.hpp"
+ #include "keymap.hpp"
+ #include "start_hint.hpp"
+ #include "pad_ports.hpp"
+@@ -23,6 +24,9 @@
+ #include <cstdarg>
+ #include <cstdint>
+ #include <cstdio>
++#include <cstring>
++#include <filesystem>
++#include <fstream>
+ #include <string>
+ #include <tuple>
+ #include <utility>
+@@ -174,108 +178,295 @@
+ 
+ }
+ 
+-// What the game gets for a pedal pressure of the wheel: spread over PS2_PAD_PEDAL_RANGE when it is there
+-int in_range(bool brake, int pressure) {
+-    int r[4] = {1, 255, 1, 255};
+-    if (const char *spec = SDL_getenv("PS2_PAD_PEDAL_RANGE")) std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]);
+-    const int low = r[brake * 2], high = r[brake * 2 + 1];
+-    return low + ((pressure - 1) * (high - low) + 127) / 254;
+-}
+-
++// The page "Steering wheel" (wheel.hpp) with a virtual wheel of 2 axes, 14 buttons and a hat, and pedals with 3 axes. PS2_WHEEL_ACTIONS names the lines.
+ int test_wheel() {
+-    // Isolate calibration files from the player's profile.
+-    auto file = std::filesystem::temp_directory_path() /
+-        ("ps2padtest-" + std::to_string(SDL_GetPerformanceCounter()) + ".ini");
++    auto file = std::filesystem::temp_directory_path() / ("ps2padtest-" + std::to_string(SDL_GetPerformanceCounter()) + ".ini");  // not the player's
+     wheel::load(file);
+-    int wi = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_WHEEL, 2, 6, 0);
+-    int pi = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_THROTTLE, 2, 0, 0);
++    int wi = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_WHEEL, 2, 14, 1);
++    int pi = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_THROTTLE, 3, 0, 0);
+     auto *w = SDL_JoystickOpen(wi), *p = SDL_JoystickOpen(pi);
+     if (!w || !p) { std::printf("Virtual device failure: %s\n", SDL_GetError()); return 1; }
+-    auto move = [](SDL_Joystick *j, int index, int value) {
++    Uint32 now = 1000;
++    const auto move = [](SDL_Joystick *j, int index, int value) {
+         SDL_JoystickSetVirtualAxis(j, index, static_cast<Sint16>(value));
+         pump();
+     };
+-    auto key = [](SDL_Scancode code = SDL_SCANCODE_F6) {
+-        SDL_Event e{};
+-        e.type = SDL_KEYDOWN;
+-        e.key.keysym.scancode = code;
+-        SDL_PushEvent(&e);
+-        pump();
+-    };
+-    auto calibrate = [&]() {
+-        key();
+-        key();
+-        move(w, 0, 32767); key();
+-        move(w, 0, -32768); key();
+-        move(w, 0, 0);
+-    };
++    const auto press = [&](int button, bool down) {
++        SDL_JoystickSetVirtualButton(w, button, down);
++        pump();
++    };
++    const auto hat = [&](int way) {
++        SDL_JoystickSetVirtualHat(w, 0, static_cast<Uint8>(way));
++        pump();
++    };
++    const auto wait = [&](int ms) {
++        for (; ms > 0; ms -= 50) now += 50, wheel::tick(now);
++    };
++    const int count = static_cast<int>(wheel::actions().size());
++    const auto line = [&](int button, bool menu = false) {  // the line for a button of the console's pad
++        for (int i = wheel::kButtons; i < count; ++i)
++            if (wheel::actions()[i].button == button && (!menu || wheel::actions()[i].menu)) return i;
++        return -1;
++    };
++    const auto idle = [&] { move(p, 0, 32767), move(p, 1, -32768), move(p, 2, -32768), move(w, 0, 0), move(w, 1, 0), hat(0); };
++    static bool driving = false;
++    wheel::player_drives = [] { return driving; };
++    const auto drive = [](bool on) { driving = on; };
+     pump();
+     set_up_pad(0);
+-    move(p, 0, 32767);
+-    move(p, 1, -32768);
+-    check(buttons(poll_state(0)) == 0, "unconfigured wheel is neutral");
+-    calibrate();
+-    move(p, 0, -32768); key();
+-    move(p, 0, 32767);
+-    move(p, 1, 32767); key();
+-    for (int i = 0; i < 5; ++i) {
+-        SDL_JoystickSetVirtualButton(w, i, 1); pump();
+-        SDL_JoystickSetVirtualButton(w, i, 0); pump();
+-    }
+-    check(wheel::step < 0 && wheel::ready && !wheel::armed, "wizard saved, held brake disarms input");
+-    move(p, 1, -32768);
++    idle();
++    check(buttons(poll_state(0)) == 0 && !wheel::ready, "a wheel that is not set up does nothing");
++
++    // everything, one after the other
++    wheel::ask(0, true, now);
++    wait(500);
++    check(wheel::asking() && wheel::question.stage == wheel::Stage::rest, "first the hands go off");
++    wait(1000);
++    check(wheel::question.stage == wheel::Stage::move, "then it asks for the left lock");
++    move(w, 0, 12000), wait(300), move(w, 0, 20000), wait(300), move(w, 0, 32767), wait(400);
++    check(wheel::question.line == wheel::kLeft && wheel::question.stage == wheel::Stage::move, "a wheel on its way is not taken too early");
++    wait(700);
++    check(wheel::question.stage == wheel::Stage::release, "held left: taken");
++    wait(1000);
++    check(wheel::question.line == wheel::kLeft, "the next line waits until the wheel is let go");
++    move(w, 0, 0), wait(400);
++    check(wheel::question.line == wheel::kRight, "the right lock is next");
++    move(w, 0, 32767), wait(1200);
++    check(wheel::question.line == wheel::kRight && wheel::notice == "The other way, please", "left again is refused: %s", wheel::notice.c_str());
++    move(p, 1, 32767), move(w, 0, 0), wait(1200);
++    check(wheel::question.line == wheel::kRight && wheel::notice == "That is not the wheel's axis", "a pedal is refused: %s", wheel::notice.c_str());
++    move(p, 1, -32768), move(w, 0, -32768), wait(1200), move(w, 0, 0), wait(400);
++    check(wheel::question.line == wheel::kGas, "right taken, the accelerator is next");
++    move(p, 0, -32768), wait(1200), move(p, 0, 32767), wait(400);
++    move(p, 0, -32768), wait(1200);
++    check(wheel::question.line == wheel::kBrake && wheel::notice == "That is the accelerator", "the accelerator again is refused: %s", wheel::notice.c_str());
++    move(p, 0, 32767), wait(100), move(p, 1, 32767), wait(1200), move(p, 1, -32768), wait(400);
++    check(wheel::ready && wheel::question.line == wheel::kButtons, "steering and pedals are there, the buttons follow");
++    std::vector<int> made(count, -1);
++    int next = 0;
++    const int clutch = line(11);
++    for (int i = wheel::kButtons; i < count; ++i) {
++        const auto &a = wheel::actions()[i];
++        bool right = wheel::question.line == i;
++        const int way = a.button == 5 ? SDL_HAT_UP : a.button == 6 ? SDL_HAT_RIGHT : a.button == 7 ? SDL_HAT_DOWN : a.button == 8 ? SDL_HAT_LEFT : 0;
++        if (i == clutch) move(p, 2, 32767), wait(400), move(p, 2, -32768);
++        else if (way) hat(way), wait(100), hat(0);
++        else made[i] = next++, press(made[i], true), wait(100), press(made[i], false);
++        wait(400);
++        right = right && wheel::active.map[i].set() && wheel::active.map[i].kind == (i == clutch ? 'a' : way ? 'h' : 'b');
++        check(right, "%s: %s", a.label.c_str(), wheel::text(i).c_str());
++    }
++    check(!wheel::asking() && wheel::ready, "all %d lines are done: %s", count, wheel::notice.c_str());
++
++    // a released version reads the same file: steering, pedals and the five buttons that it knows
++    const auto released_reads = [&] {
++        released_wheel::load(file);
++        bool same = released_wheel::ready && released_wheel::active.dead == wheel::active.dead && released_wheel::active.range == wheel::active.range;
++        for (int i = 0; i < wheel::kButtons; ++i) {
++            const auto &a = released_wheel::active.map[i];
++            const auto &b = wheel::active.map[i];
++            same = same && a.id == b.id && a.index == b.index && std::abs(a.idle - b.idle) <= 1200 && a.end == b.end;
++        }
++        constexpr int buttons[] = {11, 12, 14, 15, 4};
++        for (int i = 0; i < 5; ++i) {
++            const auto &a = released_wheel::active.map[4 + i];
++            const int n = line(buttons[i]);
++            const bool has = n >= 0 && wheel::active.map[n].set() && wheel::active.map[n].kind == 'b';
++            same = same && a.index == (has ? wheel::active.map[n].index : -1) && (!has || a.id == wheel::active.map[n].id);
++        }
++        return same;
++    };
++    check(released_reads(), "a released version reads what was set up");
++
++    // after a new start every line does its button, in menus and while driving
+     wheel::load(file);
+     pump();
+-    check(wheel::armed && poll_state(0)[7] == 128, "reloaded calibration, center and idle");
++    check(wheel::ready && poll_state(0)[7] == 128 && wheel::armed, "read again after a new start, straight and released");
++    const auto expect = [&](int i, bool driving) {
++        const int button = wheel::button_now(wheel::actions()[i], driving);
++        return button ? 1u << (button - 1) : 0u;
++    };
++    for (int i = 0; i < count; ++i)  // the game's controller menu as it is at first
++        if (const auto &a = wheel::actions()[i]; a.place) {
++            const std::uint32_t number = static_cast<std::uint32_t>(a.button);
++            std::memcpy(&ps2::g_ram[a.place], &number, 4);
++        }
++    for (const bool driving : {false, true}) {
++        drive(driving);
++        for (int i = wheel::kButtons; i < count; ++i) {
++            const auto &b = wheel::active.map[i];
++            const auto set = [&](bool on) {
++                if (b.kind == 'a') move(p, b.index, on ? 32767 : -32768);
++                else if (b.kind == 'h') hat(on ? b.index & 15 : 0);
++                else press(b.index, on);
++            };
++            set(true);
++            const unsigned got = buttons(poll_state(0));
++            set(false);
++            check(got == expect(i, driving), "%s %s: %04X", driving ? "driving," : "menu,", wheel::actions()[i].label.c_str(), got);
++        }
++    }
++    drive(false);
++    // the game's own controller menu, when its places are known: gas on R2, brake on L2, gear up on Circle
++    int up = -1;
++    for (int i = wheel::kButtons; i < count; ++i)
++        if (wheel::actions()[i].place && wheel::actions()[i].button == 10) up = i;
++    if (up >= 0) {
++        const auto table = [](int i, std::uint32_t v) { std::memcpy(&ps2::g_ram[wheel::actions()[i].place], &v, 4); };
++        for (int i = 0; i < count; ++i)
++            if (wheel::actions()[i].place) table(i, static_cast<std::uint32_t>(wheel::actions()[i].button));
++        table(wheel::kGas, 10), table(wheel::kBrake, 9), table(up, 14);
++        drive(true);
++        move(p, 0, 0), press(wheel::active.map[up].index, true);
++        auto a = poll_state(0);
++        check(buttons(a) == ((1u << 9) | (1u << 13)) && a[20] > 20 && a[20] < 140 && !a[15], "driving with a changed KEY CONFIG: gas on R2 half (%d), gear up on Circle", a[20]);
++        drive(false), pump(), a = poll_state(0);
++        check(buttons(a) == ((1u << 14) | (1u << 9)), "in a menu they are Cross and R2: %04X", buttons(a));
++        press(wheel::active.map[up].index, false), move(p, 0, 32767);
++        for (int i = 0; i < count; ++i)
++            if (wheel::actions()[i].place) table(i, static_cast<std::uint32_t>(wheel::actions()[i].button));
++    }
++
++    // a single line, an empty one, the same button twice, stopping
++    const int pause = line(4), first = line(12);
++    wheel::clear(pause);
++    press(made[pause], true);
++    check(!buttons(poll_state(0)) && wheel::text(pause) == "-", "an emptied line does nothing");
++    press(made[pause], false);
++    wheel::ask(pause, false, now), wait(1200), press(made[first], true), wait(100), press(made[first], false), wait(400);
++    check(!wheel::asking() && wheel::active.twin(pause) == first && wheel::text(pause).find("also: ") != std::string::npos, "the same button twice is said: %s", wheel::text(pause).c_str());
++    wheel::ask(pause, false, now), wait(1200), press(made[pause], true), wait(100), press(made[pause], false), wait(400);
++    check(wheel::active.twin(pause) < 0, "and another one puts it right");
++    const auto before = wheel::active.map[pause];
++    wheel::ask(pause, false, now), wait(1200), wheel::skip(now);
++    check(!wheel::asking() && wheel::active.map[pause].same(before), "left as it is");
++    wheel::ask(0, true, now), wait(1200), wheel::stop();
++    check(!wheel::asking() && wheel::ready, "stopped: the old setting stays");
++    pump(), poll_state(0);
++
++    // steering
+     move(w, 0, 600);
+     check(poll_state(0)[7] == 128, "dead zone");
+     move(w, 0, 32767);
+     check(poll_state(0)[7] == 0, "inverted steering left");
+     move(w, 0, -32768);
+     check(poll_state(0)[7] == 255, "inverted steering right");
++    {
++        // PS2_PAD_WHEEL_CURVE: a game that ignores <dead> steps and raises the rest to <power> gets back the position of the wheel.
++        // PS2_PAD_WHEEL_CURVE_BAD=1: the window code has to refuse the value and pass the wheel on unchanged.
++        double dead = 0, power = 1;
++        const char *spec = SDL_getenv("PS2_PAD_WHEEL_CURVE");
++        if (spec && !SDL_getenv("PS2_PAD_WHEEL_CURVE_BAD")) std::sscanf(spec, "%lf,%lf", &dead, &power);
++        double worst = 0;
++        int last = 256, back = 0, centre = 0;
++        for (int raw = -32768; raw <= 32767; raw += 257) {  // this wheel is set up the wrong way round: right is negative
++            move(w, 0, raw);
++            const int x = poll_state(0)[7];
++            if (x > last) ++back;
++            last = x;
++            const double turn = std::clamp((std::abs(raw) / 32767.5 - 0.03) / 0.97, 0.0, 1.0), stick = std::abs(x - 128) / (x > 128 ? 127.0 : 128.0);
++            const double game = std::pow(std::max(0.0, stick - dead / 127) / (1 - dead / 127), power);
++            worst = std::max(worst, std::abs(game - turn));
++            if (turn == 0 && x != 128) ++centre;
++        }
++        check(worst < 0.02, "steering in the game follows the wheel (dead %g, power %g), largest difference %.3f of full lock", dead, power, worst);
++        check(back == 0 && centre == 0, "steering never goes back and rests at the centre");
++    }
+     move(w, 0, 0);
+-    move(p, 0, 0);
+-    move(p, 1, 0);
++    // pedals. PS2_PAD_PEDAL_STICK: in this game they move the right stick
++    if (const char *spec = SDL_getenv("PS2_PAD_PEDAL_STICK")) {
++        int r[4] = {};
++        check(std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]) == 4, "readable range");
++        const auto half = [&](int i) { return r[i] + 123 * (r[i + 1] - r[i]) / 254.0; };
++        move(p, 0, 0);
++        auto a = poll_state(0);
++        check(!buttons(a) && std::abs(a[6] - half(0)) <= 1, "half throttle: no button, stick at %d", a[6]);
++        press(made[line(15)], true);
++        a = poll_state(0);
++        check(buttons(a) == 0x4000 && a[15] == 255 && std::abs(a[6] - 128) <= 1, "digital Cross wins over the pedal");
++        press(made[line(15)], false);
++        move(p, 1, 0);
++        a = poll_state(0);
++        check(!buttons(a) && std::abs(a[6] - half(2)) <= 1, "both half: the stick brakes at %d", a[6]);
++        move(p, 0, -32768), move(p, 1, 32767);
++        a = poll_state(0);
++        check(buttons(a) == 0x4000 && a[6] == r[3], "both down: Cross, and the stick brakes at %d", a[6]);
++        move(p, 1, -32768);
++        a = poll_state(0);
++        check(!buttons(a) && a[6] == r[1], "full throttle: stick at %d", a[6]);
++        move(p, 0, 32767);
++        a = poll_state(0);
++        check(!buttons(a) && std::abs(a[6] - 128) <= 1, "released pedals");
++        wheel::close();
++        std::filesystem::remove(file);
++        std::printf("wheel test: %d checks, %d failed\n", g_checks, g_failed);
++        return g_failed != 0;
++    }
++    int gas_low = 1, gas_high = 255, brake_low = 1, brake_high = 255;
++    if (const char *range = SDL_getenv("PS2_PAD_PEDAL_RANGE"); range && !SDL_getenv("PS2_PAD_PEDAL_RANGE_BAD"))
++        check(std::sscanf(range, "%d-%d,%d-%d", &gas_low, &gas_high, &brake_low, &brake_high) == 4, "test pedal range");
++    // the middle of each virtual pedal gives raw pressure 124
++    const int gas_mid = gas_low + static_cast<int>((gas_high - gas_low) * (123.0 / 254.0) + 0.5);
++    const int brake_mid = brake_low + static_cast<int>((brake_high - brake_low) * (123.0 / 254.0) + 0.5);
++    move(p, 0, 0), move(p, 1, 0);
+     auto a = poll_state(0);
+-    check(a[1] == 0x79 && buttons(a) == 0xc000 && a[15] == in_range(false, 124) && a[16] == in_range(true, 124) &&
+-          !a[19] && !a[20], "simultaneous half pressure, no L2/R2: %d %d", a[15], a[16]);
+-    SDL_JoystickSetVirtualButton(w, 3, 1); pump();
+-    check(poll_state(0)[15] == in_range(false, 255) && poll_state(0)[16] == in_range(true, 124), "digital Cross wins over pedal");
+-    SDL_JoystickSetVirtualButton(w, 3, 0); pump();
+-    check(poll_state(0)[15] == in_range(false, 124), "analog pressure resumes");
+-    move(p, 0, -32768);
+-    move(p, 1, 32767);
+-    check(poll_state(0)[15] == in_range(false, 255) && poll_state(0)[16] == in_range(true, 255), "full pedal pressure");
+-    move(p, 0, 32767);
+-    move(p, 1, -32768);
++    check(a[1] == 0x79 && buttons(a) == 0xc000 && a[15] == gas_mid && a[16] == brake_mid && !a[19] && !a[20], "both pedals half, no L2 or R2: %d %d", a[15], a[16]);
++    if (const int choose = line(15); choose >= 0) {
++        press(made[choose], true);
++        check(poll_state(0)[15] >= gas_high && poll_state(0)[16] == brake_mid, "the button for Cross wins over the pedal");
++        press(made[choose], false);
++        check(poll_state(0)[15] == gas_mid, "then the pedal's pressure is back");
++    }
++    move(p, 0, -32768), move(p, 1, 32767);
++    check(poll_state(0)[15] == gas_high && poll_state(0)[16] == brake_high, "full pedal pressure");
++    move(p, 0, 32767), move(p, 1, -32768);
+     a = poll_state(0);
+     check(!buttons(a) && !a[15] && !a[16], "released pedals");
++
++    // steering asked for once more, with the wheel resting a little to the side
++    move(w, 0, 900), wheel::ask(wheel::kRight, false, now), wait(1200), move(w, 0, -32768), wait(1200), move(w, 0, 0), wait(400);
++    check(!wheel::asking() && wheel::ready && wheel::active.map[wheel::kRight].idle != wheel::active.map[wheel::kLeft].idle && released_reads(), "a released version also reads a line that was asked for alone");
++    wheel::load(file);
++    check(wheel::ready && wheel::active.map[wheel::kRight].idle != wheel::active.map[wheel::kLeft].idle, "this version reads its own part");
++
++    // a file of the version before
++    wheel::load(file);
++    {
++        const auto &m = wheel::active.map;
++        std::ofstream old(file);
++        old << "wheel-v1 3 100\n";
++        for (int i = 0; i < 4; ++i) old << m[i].id << ' ' << m[i].index << ' ' << m[i].idle << ' ' << m[i].end << '\n';
++        for (int i = 0; i < 5; ++i) old << (i == 2 ? "-" : m[0].id) << ' ' << (i == 2 ? -1 : i) << " 0 0\n";
++    }
++    wheel::load(file);
++    pump(), poll_state(0);
++    constexpr int bits[] = {10, 11, -1, 14, 3};
+     for (int i = 0; i < 5; ++i) {
+-        const int bits[] = {10,11,13,14,3};
+-        SDL_JoystickSetVirtualButton(w, i, 1); pump();
+-        check(buttons(poll_state(0)) == (1 << bits[i]), "wheel button %d", i);
+-        SDL_JoystickSetVirtualButton(w, i, 0); pump();
+-    }
+-    key(); key(); key();
+-    check(wheel::step == 1, "reject stationary axis");
+-    key(SDL_SCANCODE_ESCAPE);
+-    check(wheel::step == -1 && wheel::ready, "cancel keeps calibration");
++        press(i, true);
++        const unsigned got = buttons(poll_state(0));
++        press(i, false);
++        if (i != 3 || line(15) >= 0) check(got == (bits[i] < 0 ? 0u : 1u << bits[i]), "wheel.ini of the version before, button %d: %04X", i + 1, got);
++    }
++
+     move(p, 0, -32768);
+     SDL_JoystickClose(p);
+-    SDL_JoystickDetachVirtual(pi); pump();
+-    check(!buttons(poll_state(0)) && !wheel::armed, "unplugging pedals releases throttle");
+-    calibrate();
+-    move(w, 1, 32767); key();
+-    move(w, 1, -32768); key();
+-    for (int i = 0; i < 5; ++i) key();
+-    move(w, 1, 0);
++    SDL_JoystickDetachVirtual(pi), pump();
++    check(!buttons(poll_state(0)) && !wheel::armed, "unplugging the pedals releases the accelerator");
++    // both pedals on one axis of the wheel, everything else left out
++    wheel::ask(0, true, now), wait(1200);
++    move(w, 0, 32767), wait(1200), move(w, 0, 0), wait(400), move(w, 0, -32768), wait(1200), move(w, 0, 0), wait(400);
++    move(w, 1, 32767), wait(1200), move(w, 1, 0), wait(400), move(w, 1, -32768), wait(1200), move(w, 1, 0), wait(400);
++    while (wheel::asking()) wheel::skip(now);
++    pump(), poll_state(0);
+     move(w, 1, 32767);
+-    check(buttons(poll_state(0)) == 0x4000 && poll_state(0)[15] == in_range(false, 255), "combined throttle");
++    check(wheel::ready && buttons(poll_state(0)) == 0x4000 && poll_state(0)[15] == gas_high, "one axis for both pedals: accelerator");
+     move(w, 1, -32768);
+-    check(buttons(poll_state(0)) == 0x8000 && poll_state(0)[16] == in_range(true, 255), "combined brake");
++    check(buttons(poll_state(0)) == 0x8000 && poll_state(0)[16] == brake_high, "one axis for both pedals: brake");
+     SDL_JoystickClose(w);
+-    SDL_JoystickDetachVirtual(wi); pump();
+-    check(!buttons(poll_state(0)) && poll_state(0)[7] == 128, "wheel unplug neutral");
++    SDL_JoystickDetachVirtual(wi), pump();
++    check(!buttons(poll_state(0)) && poll_state(0)[7] == 128, "wheel unplugged: nothing pressed, straight");
++    wheel::ask(0, true, now);
++    check(!wheel::asking() && !wheel::notice.empty(), "without a wheel: %s", wheel::notice.c_str());
+     wheel::close();
+     std::filesystem::remove(file);
+     SDL_Quit();
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -113,11 +113,10 @@
+     Command command;
+     const char *key;  // the program's key for the same thing, shown dim at the right end of the entry
+ };
+-constexpr Entry kInGame[] = {{Command::resume, "F1"}, {Command::save, "F5"}, {Command::load, "F8"}, {Command::camera, ""}, {Command::look, "F2"},
+-                             {Command::scale, ""}, {Command::sharp_2d, ""}, {Command::reset_picture, ""}, {Command::fullscreen, "F11"},
+-                             {Command::headroom, ""}, {Command::more, ""}, {Command::keys, ""}, {Command::change_keys, ""}, {Command::quit, ""}};
+-constexpr Entry kBeforeStart[] = {{Command::resume, ""}, {Command::camera, ""}, {Command::look, ""}, {Command::scale, ""}, {Command::sharp_2d, ""},
+-                                  {Command::reset_picture, ""}, {Command::fullscreen, ""}, {Command::headroom, ""}, {Command::more, ""},
++constexpr Entry kInGame[] = {{Command::resume, "F1"}, {Command::save, "F5"}, {Command::load, "F8"}, {Command::look, "F2"},
++                             {Command::scale, ""}, {Command::sharp_2d, ""}, {Command::display_page, ""}, {Command::more, ""}, {Command::sound, ""}, {Command::keys, ""},
++                             {Command::change_keys, ""}, {Command::wheel, "F6"}, {Command::quit, ""}};
++constexpr Entry kBeforeStart[] = {{Command::resume, ""}, {Command::look, ""}, {Command::scale, ""}, {Command::sharp_2d, ""}, {Command::display_page, ""}, {Command::more, ""}, {Command::sound, ""},
+                                   {Command::change_keys, ""}, {Command::quit, ""}};
+ struct Entries {
+     const Entry *list;
+@@ -128,14 +127,17 @@
+     return {kInGame, static_cast<int>(std::size(kInGame))};
+ }
+ constexpr int kVisibleRows = 11;  // lines of the keys page shown at once; the page scrolls
+-constexpr int kKeysPageChars = 58;
++constexpr int kKeysPageChars = 58, kWheelPageChars = 64;
++constexpr int kMainPageChars = 49;  // of the main page and More settings: two window pixels for one font pixel in a window 640 wide
++constexpr int kRoomForRows = 17;    // the letters of both are chosen as if they had this many rows, so they stay the same with 11 or 16
++constexpr int kTableRowsMin = 6;
+ 
+ constexpr std::uint32_t rgba(int r, int g, int b, int a) {
+     return static_cast<std::uint32_t>(r) | static_cast<std::uint32_t>(g) << 8 | static_cast<std::uint32_t>(b) << 16 | static_cast<std::uint32_t>(a) << 24;
+ }
+ constexpr std::uint32_t kPanel = rgba(12, 14, 20, 215), kFrame = rgba(96, 104, 124, 255), kTitle = rgba(240, 200, 110, 255),
+                         kText = rgba(226, 229, 236, 255), kBar = rgba(236, 190, 88, 248), kBarText = rgba(16, 16, 20, 255),
+-                        kDim = rgba(140, 146, 162, 255), kBarDim = rgba(84, 62, 24, 255);
++                        kDim = rgba(140, 146, 162, 255), kBarDim = rgba(84, 62, 24, 255), kCaptureBar = rgba(196, 92, 52, 248);
+ 
+ struct Canvas {
+     Picture &p;
+@@ -155,6 +157,54 @@
+     }
+ };
+ 
++// The empty space of a page, in font pixels. Every page is: edge, title, line, rows (with `gap` between groups of them), line, a few lines of
++// small print, edge.
++struct Space {
++    int edge, title, after_line, gap, before_line, below_line, print;
++    int without_rows(int gaps, int prints) const { return 2 * edge + title + after_line + gaps * gap + before_line + below_line + (prints - 1) * print + 8; }
++};
++constexpr Space kRoomy{8, 14, 6, 4, 5, 6, 11}, kTight{3, 10, 2, 2, 2, 3, 9};
++constexpr int kRowMin = 9;  // font pixels: a letter with its tail, and one free
++
++struct PageSize {
++    int letters;    // one font pixel is this many window pixels: whole numbers only, so that the letters stay sharp
++    int row;        // the height of a row in window pixels
++    int scrolling;  // how many of the scrolling rows are shown
++    int height;     // of the panel, in window pixels
++    Space space;
++    int text_y() const { return (row - 7 * letters) / 2; }  // in a row; capitals are 7 font pixels high
++};
++
++struct PageNeeds {
++    int width, height;  // of the page with few rows and roomy spacing, in font pixels: the letters are as big as lets this fill 80 % of the window
++    int row;            // the roomy height of a row
++    int fixed, scrolling, scrolling_min;  // rows
++    int gaps, prints;
++    int room_for = 0;  // rows to leave room for when the letters are chosen
++};
++
++// The size of the letters depends on the window only, not on how many rows the page has at the moment. More rows first take more of the
++// window's height, then stand closer together, then scroll (where the page can).
++PageSize page_size(int window_width, int window_height, const PageNeeds &n) {
++    const int least = kTight.without_rows(n.gaps, n.prints) + kRowMin * std::max(n.fixed + n.scrolling_min, n.room_for);
++    PageSize p{};
++    int &s = p.letters;
++    s = std::clamp(std::min(window_height * 4 / 5 / n.height, window_width * 23 / 25 / n.width), 1, 6);
++    if (s == 1 && 2 * n.width <= window_width && 2 * least <= window_height) s = 2;  // 1x is hard to read: rather a full window
++    const int room = std::max(window_height * 23 / 25, std::min(window_height, least * s)), rows = n.fixed + n.scrolling;
++    p.space = kRoomy;
++    p.row = (room - kRoomy.without_rows(n.gaps, n.prints) * s) / rows;
++    if (p.row < 11 * s) {
++        p.space = kTight;
++        p.row = (room - kTight.without_rows(n.gaps, n.prints) * s) / rows;
++    }
++    p.row = std::clamp(p.row, kRowMin * s, n.row * s);
++    const int rest = p.space.without_rows(n.gaps, n.prints) * s;
++    p.scrolling = std::clamp((room - rest) / p.row - n.fixed, std::min(1, n.scrolling), n.scrolling);
++    p.height = rest + (n.fixed + p.scrolling) * p.row;
++    return p;
++}
++
+ // The labels come from the same list as the start window's and RecompLauncher's
+ const char *label(const char *key) {
+     for (const options::Option &o : options::kAll)
+@@ -162,29 +212,25 @@
+     return key;
+ }
+ 
+-std::string row(const char *name, const std::string &value) { return std::string(name) + ":  < " + value + " >"; }
+-
+-std::string entry_text(Command c, const Values &v, bool before_start, bool quit_armed, bool confirm_picture) {
++std::string row(const char *name, const std::string &value) { return std::string(name) + ": < " + value + " >"; }
++
++std::string entry_text(Command c, const Values &v, bool before_start, bool quit_armed) {
+     switch (c) {
+     case Command::resume: return before_start ? "Play" : "Resume";
+     case Command::save: return "Quick save";
+     case Command::load: return "Quick load";
+-    case Command::camera: return row(label("camera_distance"), v.camera);
+     case Command::look: return row(label("look"), v.look);
+     case Command::scale:
+-        return row(label("scale"), v.scale) + (before_start ? "" : v.scale_waits ? "  at the next start" : v.scale_changed ? "  on resume" : "");
++        return row("Resolution", v.scale) + (!before_start && v.scale_changed && !v.scale_waits ? "  on resume" : "");  // when it waits, the line below says so
+     case Command::sharp_2d: {
+         const auto name = [](int n) { return options::k_sharp_2d[n >= 0 && n <= 2 ? n : 1].label; };
+         if (v.sharp_locked) return std::string(label("sharp_2d")) + ": " + name(v.sharp_now) + " (set at launch)";
+         return row(label("sharp_2d"), name(v.sharp_next)) + (!before_start && v.sharp_next != v.sharp_now ? "  at the next start" : "");
+     }
+-    case Command::reset_picture: return confirm_picture ? "Reset filters?  Enter / Cross again" : "Reset picture filters";
+-    case Command::fullscreen: return row(label("display"), options::k_display[v.fullscreen ? 1 : 0].label);
+-    case Command::headroom:
+-        for (const options::Choice &choice : options::k_mix_headroom_db)
+-            if (choice.word == std::to_string(v.headroom_db)) return row(label("mix_headroom_db"), choice.label);
+-        return row(label("mix_headroom_db"), std::to_string(v.headroom_db));
++    case Command::display_page: return "Display settings";
+     case Command::more: return "More settings";
++    case Command::sound: return "Sound";
++    case Command::wheel: return "Steering wheel";
+     case Command::keys: return "Show keys";
+     case Command::change_keys: return "Change keys";
+     case Command::quit:
+@@ -196,7 +242,32 @@
+ 
+ }  // namespace
+ 
+-int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : page_ == Page::more ? more_rows_ + 1 : entries(before_start_).count; }
++std::vector<int> Menu::shown_entries() const {
++    const Entries all = entries(before_start_);
++    std::vector<int> shown;
++    for (int i = 0; i < all.count; ++i)
++        if (all.list[i].command != Command::wheel || wheel_row_) shown.push_back(i);
++    return shown;
++}
++
++int Menu::count() const {
++    if (page_ == Page::keys) return key_rows_ + 2;
++    if (page_ == Page::more) return more_rows_ + reset_rows() + 1;  // and "Back"
++    if (page_ == Page::wheel) return wheel_rows_ + 2;
++    return static_cast<int>(shown_entries().size());
++}
++
++void Menu::show_wheel(int rows, int line) {
++    if (page_ == Page::main) main_selected_ = selected_;
++    stop_capture();
++    quit_armed_ = defaults_armed_ = false;
++    page_ = Page::wheel;
++    wheel_rows_ = rows;
++    wheel_top_ = 0;
++    highlight_wheel(line);
++}
++
++void Menu::highlight_wheel(int line) { selected_ = std::clamp(line, 0, wheel_rows_ + 1); }
+ 
+ void Menu::fit() {
+     const int shown = std::min(key_rows_, kVisibleRows);
+@@ -208,9 +279,10 @@
+ }
+ 
+ bool Menu::back() {
+-    if (page_ == Page::more) {
++    if (page_ == Page::more || page_ == Page::wheel) {
+         page_ = Page::main;
+         selected_ = main_selected_;
++        defaults_armed_ = false;
+         return true;
+     }
+     if (page_ != Page::keys) return false;
+@@ -286,11 +358,21 @@
+     }
+     if (page_ == Page::more) {
+         if (selected_ < more_rows_) return Command::option;
++        if (selected_ < more_rows_ + reset_rows()) {
++            defaults_armed_ = !defaults_armed_;  // asks once
++            return defaults_armed_ ? Command::none : Command::reset_picture;
++        }
+         back();
+         return Command::none;
+     }
+-    const Command c = entries(before_start_).list[selected_].command;
+-    if (c == Command::more) {
++    if (page_ == Page::wheel) {
++        if (selected_ <= wheel_rows_) return selected_ < wheel_rows_ ? Command::wheel_line : Command::wheel_all;
++        back();
++        return Command::none;
++    }
++    const Command c = entries(before_start_).list[shown_entries()[static_cast<std::size_t>(selected_)]].command;
++    if (c == Command::display_page || c == Command::more || c == Command::sound) {
++        option_page_ = c == Command::display_page ? options::Place::display : c == Command::sound ? options::Place::sound : options::Place::more;
+         main_selected_ = selected_;
+         page_ = Page::more;
+         selected_ = 0;
+@@ -305,10 +387,6 @@
+         defaults_armed_ = false;
+         return c;
+     }
+-    if (c == Command::reset_picture) {
+-        defaults_armed_ = !defaults_armed_;
+-        return defaults_armed_ ? Command::none : c;
+-    }
+     if (c != Command::quit || before_start_) return c;
+     if (quit_armed_) return c;
+     quit_armed_ = true;  // asks once
+@@ -316,10 +394,10 @@
+ }
+ 
+ Command Menu::side() const {
+-    if (page_ == Page::keys) return Command::none;
++    if (page_ == Page::keys || page_ == Page::wheel) return Command::none;
+     if (page_ == Page::more) return selected_ < more_rows_ ? Command::option : Command::none;
+-    const Command c = entries(before_start_).list[selected_].command;
+-    return c == Command::camera || c == Command::look || c == Command::scale || c == Command::sharp_2d || c == Command::fullscreen || c == Command::headroom ? c : Command::none;
++    const Command c = entries(before_start_).list[shown_entries()[static_cast<std::size_t>(selected_)]].command;
++    return c == Command::look || c == Command::scale || c == Command::sharp_2d ? c : Command::none;
+ }
+ 
+ bool Menu::select_at(int x, int y) {
+@@ -331,6 +409,13 @@
+         if (now < 0) return false;
+         if (now != selected_) defaults_armed_ = false;
+         selected_ = now;
++        return true;
++    }
++    if (page_ == Page::wheel) {
++        if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_) return false;
++        if (y >= rows_y_ && y < rows_y_ + wheel_shown_ * entry_h_) selected_ = wheel_top_ + (y - rows_y_) / entry_h_;
++        else if (y >= footer_y_ && y < footer_y_ + 2 * entry_h_) selected_ = wheel_rows_ + (y - footer_y_) / entry_h_;
++        else return false;
+         return true;
+     }
+     if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + count() * entry_h_) return false;
+@@ -407,31 +492,97 @@
+     c.text(text_x, y, s, pad_page_ ? "Triggers and menu controls stay the same." : kFixed, kDim);
+ }
+ 
++// The page "Steering wheel": what each line uses now and how far it is pressed. While a line is asked for, the question stands below the lines.
++void Menu::draw_wheel(int window_width, int window_height, const Values &values, Picture &out) {
++    wheel_rows_ = static_cast<int>(values.wheel_rows.size());
++    selected_ = std::clamp(selected_, 0, wheel_rows_ + 1);
++    const int pad = 8, bar_pad = 5, label_chars = 22, text_chars = kWheelPageChars - label_chars;
++    const int units_w = 2 * pad + 2 * bar_pad + kWheelPageChars * 6;
++    const PageSize page = page_size(window_width, window_height, {units_w, 238, 14, 2, wheel_rows_, std::min(wheel_rows_, kTableRowsMin), 1, 3});
++    const int s = page.letters, row_h = page.row, text_dy = page.text_y();
++    wheel_shown_ = page.scrolling;
++    if (selected_ < wheel_rows_) wheel_top_ = std::clamp(wheel_top_, selected_ - wheel_shown_ + 1, selected_);
++    wheel_top_ = std::clamp(wheel_top_, 0, std::max(0, wheel_rows_ - wheel_shown_));
++    out.width = units_w * s;
++    out.height = page.height;
++    out.x = std::max(0, (window_width - out.width) / 2);
++    out.y = std::max(0, (window_height - out.height) / 2);
++    out.rgba.assign(static_cast<std::size_t>(out.width) * out.height, kPanel);
++    Canvas c{out};
++    const int frame = std::max(1, s / 2), text_x = (pad + bar_pad) * s, inner_w = out.width - 2 * pad * s;
++    c.fill(0, 0, out.width, frame, kFrame);
++    c.fill(0, out.height - frame, out.width, frame, kFrame);
++    c.fill(0, 0, frame, out.height, kFrame);
++    c.fill(out.width - frame, 0, frame, out.height, kFrame);
++    const auto fit_text = [](const std::string &t, int max) { return static_cast<int>(t.size()) <= max ? t : t.substr(0, static_cast<std::size_t>(max - 3)) + "..."; };
++    const bool asked = !values.wheel_prompt.empty();
++    int y = page.space.edge * s;
++    c.text(text_x, y, s, "Steering wheel - the game waits", kTitle);
++    if (wheel_shown_ < wheel_rows_) {
++        const std::string where = std::to_string(wheel_top_ + 1) + "-" + std::to_string(wheel_top_ + wheel_shown_) + " of " + std::to_string(wheel_rows_);
++        c.text(out.width - text_x - static_cast<int>(where.size()) * 6 * s + s, y, s, where, kDim);
++    }
++    y += page.space.title * s;
++    c.fill(pad * s, y, inner_w, frame, kFrame);
++    y += page.space.after_line * s;
++    entry_x_ = out.x + pad * s;
++    entry_w_ = inner_w;
++    entry_h_ = row_h;
++    rows_y_ = out.y + y;
++    const auto line = [&](int index, const std::string &label, const std::string &text) {
++        const bool lit = index == selected_;
++        if (lit) c.fill(pad * s, y, inner_w, row_h, asked ? kCaptureBar : kBar);
++        c.text(text_x, y + text_dy, s, fit_text(label, text.empty() ? kWheelPageChars : label_chars - 1), lit ? kBarText : kText);
++        c.text(text_x + label_chars * 6 * s, y + text_dy, s, fit_text(text, text_chars), lit ? kBarText : kText);
++        y += row_h;
++    };
++    for (int i = wheel_top_; i < wheel_top_ + wheel_shown_; ++i) line(i, values.wheel_rows[static_cast<std::size_t>(i)].label, asked && i == selected_ ? "..." : values.wheel_rows[static_cast<std::size_t>(i)].text);
++    y += page.space.gap * s;
++    footer_y_ = out.y + y;
++    line(wheel_rows_, "Ask for all, one after the other", "");
++    line(wheel_rows_ + 1, "Back", "");
++    y += page.space.before_line * s;
++    c.fill(pad * s, y, inner_w, frame, kFrame);
++    y += page.space.below_line * s;
++    c.text(text_x, y, s, fit_text(asked ? values.wheel_prompt : values.wheel_note, kWheelPageChars), kTitle);
++    y += page.space.print * s;
++    c.text(text_x, y, s, asked ? fit_text(values.wheel_note, kWheelPageChars) : "Enter: ask for this line     Delete: nothing on it", asked ? kTitle : kDim);
++    y += page.space.print * s;
++    c.text(text_x, y, s, asked ? "Space: leave it as it is     Esc: stop" : "F6 / F1: back to the game     Esc: back", kDim);
++}
++
+ void Menu::draw(int window_width, int window_height, const Values &values, Picture &out) {
++    if (page_ == Page::wheel) {
++        draw_wheel(window_width, window_height, values, out);
++        return;
++    }
+     if (page_ == Page::keys) {
+         draw_keys(window_width, window_height, values, out);
+         return;
+     }
+     const bool more = page_ == Page::more;
+     more_rows_ = static_cast<int>(values.more_rows.size());
+-    const std::string kTitleText = more ? (before_start_ ? "More settings" : "More settings - used at the next start") : before_start_ ? "Settings before the start" : "Quick menu - the game waits";
+-    const std::string kHint = more || before_start_ ? "Left / right: change     Esc / Circle: back" : "Enter / Cross: OK     F1 / Esc / Circle: back";
+-    const Entries shown = entries(before_start_);
++    const bool wait = std::any_of(values.more_rows.begin(), values.more_rows.end(), [](const Values::KeyRow &r) { return !r.at_once; });
++    const std::string name = entry_text(option_page_ == options::Place::display ? Command::display_page : option_page_ == options::Place::sound ? Command::sound : Command::more, values, before_start_, false);
++    const std::string kTitleText = more ? name + (before_start_ ? "" : wait ? " - used at the next start" : " - the game waits") : before_start_ ? "Settings before the start" : "Quick menu - the game waits";
++    const std::string kHint = !more && !before_start_ && values.scale_waits ? "The resolution counts from the next start" : more || before_start_ ? "Left / right: change     Esc / Circle: back" : "Enter / Cross: OK     F1 / Esc / Circle: back";
++    const Entry *const list = entries(before_start_).list;
++    const std::vector<int> shown = shown_entries();
+     const int kEntries = count();
+     std::vector<std::string> lines(static_cast<std::size_t>(kEntries));
+-    std::size_t chars = std::max(kTitleText.size(), kHint.size());
+     for (int i = 0; i < kEntries; ++i) {
+-        if (more) lines[i] = i < more_rows_ ? row(values.more_rows[i].label.c_str(), values.more_rows[i].keys) + (values.more_rows[i].at_once && !before_start_ ? "  at once" : "") : "Back";
+-        else lines[i] = entry_text(shown.list[i].command, values, before_start_, quit_armed_, defaults_armed_);
+-        chars = std::max(chars, lines[i].size() + 5);  // room for the dim key at the right end
+-    }
+-    // everything in font pixels first; one font pixel is `s` window pixels, as big as fits in about 80 % of the window
+-    const int pad = 8, bar_h = 14, bar_pad = 5;
+-    const int units_w = 2 * pad + 2 * bar_pad + static_cast<int>(chars) * 6;
+-    const int units_h = pad + 8 + 12 + kEntries * bar_h + 11 + 8 + pad;
+-    const int s = std::clamp(std::min(window_height * 4 / 5 / units_h, window_width * 23 / 25 / units_w), 1, 6);
++        if (more) lines[i] = i < more_rows_ ? row(values.more_rows[i].label.c_str(), values.more_rows[i].keys) + (values.more_rows[i].at_once && !before_start_ ? "  at once" : "") :
++                                 i >= more_rows_ + reset_rows() ? "Back" : defaults_armed_ ? "Reset filters?  Enter / Cross again" : "Reset picture filters";
++        else lines[i] = entry_text(list[shown[i]].command, values, before_start_, quit_armed_);
++        if (lines[i].size() > static_cast<std::size_t>(kMainPageChars)) lines[i] = lines[i].substr(0, kMainPageChars - 3) + "...";
++    }
++    // everything in font pixels first; one font pixel is `s` window pixels, chosen by the window alone (page_size)
++    const int pad = 8, bar_pad = 5;
++    const int units_w = 2 * pad + 2 * bar_pad + kMainPageChars * 6;
++    const PageSize page = page_size(window_width, window_height, {units_w, 251, 14, kEntries, 0, 0, 0, 1, kRoomForRows});
++    const int s = page.letters, bar_h = page.row, text_dy = page.text_y();
+     out.width = units_w * s;
+-    out.height = units_h * s;
++    out.height = page.height;
+     out.x = std::max(0, (window_width - out.width) / 2);
+     out.y = std::max(0, (window_height - out.height) / 2);
+     out.rgba.assign(static_cast<std::size_t>(out.width) * out.height, kPanel);
+@@ -441,26 +592,26 @@
+     c.fill(0, out.height - frame, out.width, frame, kFrame);
+     c.fill(0, 0, frame, out.height, kFrame);
+     c.fill(out.width - frame, 0, frame, out.height, kFrame);
+-    int y = pad * s;
++    int y = page.space.edge * s;
+     c.text((pad + bar_pad) * s, y, s, kTitleText, kTitle);
+-    y += 8 * s + 6 * s;
++    y += page.space.title * s;
+     c.fill(pad * s, y, out.width - 2 * pad * s, std::max(1, s / 2), kFrame);
+-    y += 6 * s;
++    y += page.space.after_line * s;
+     entry_x_ = out.x + pad * s;
+     entry_y_ = out.y + y;
+     entry_w_ = out.width - 2 * pad * s;
+-    entry_h_ = bar_h * s;
++    entry_h_ = bar_h;
+     for (int i = 0; i < kEntries; ++i) {
+         const bool lit = i == selected_;
+-        if (lit) c.fill(pad * s, y, out.width - 2 * pad * s, bar_h * s, kBar);
+-        c.text((pad + bar_pad) * s, y + 3 * s, s, lines[i], lit ? kBarText : kText);
+-        const std::string key = more ? "" : shown.list[i].key;
+-        c.text(out.width - (pad + bar_pad) * s - static_cast<int>(key.size()) * 6 * s + s, y + 3 * s, s, key, lit ? kBarDim : kDim);
+-        y += bar_h * s;
+-    }
+-    y += 5 * s;
++        if (lit) c.fill(pad * s, y, out.width - 2 * pad * s, bar_h, kBar);
++        c.text((pad + bar_pad) * s, y + text_dy, s, lines[i], lit ? kBarText : kText);
++        const std::string key = more ? "" : list[shown[i]].key;
++        c.text(out.width - (pad + bar_pad) * s - static_cast<int>(key.size()) * 6 * s + s, y + text_dy, s, key, lit ? kBarDim : kDim);
++        y += bar_h;
++    }
++    y += page.space.before_line * s;
+     c.fill(pad * s, y, out.width - 2 * pad * s, std::max(1, s / 2), kFrame);
+-    y += 6 * s;
++    y += page.space.below_line * s;
+     c.text((pad + bar_pad) * s, y, s, kHint, kDim);
+ }
+ 
+diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -6,6 +6,8 @@
+ // window lays over the game's picture: the WebGPU present pass (runtime/src/gs/gpu/overlay.hpp) or the SDL renderer. The game itself,
+ // its saved pictures and its save states never see it.
+ 
++#include "option_list.hpp"
++
+ #include <cstdint>
+ #include <string>
+ #include <vector>
+@@ -13,9 +15,11 @@
+ namespace quickmenu {
+ 
+ enum class Command {
+-    none, resume, save, load, camera, look, scale, sharp_2d, reset_picture, fullscreen, headroom, keys, quit,
+-    more,          // the main menu's entry that opens the page of settings for the next start
+-    option,        // that page: another value for the highlighted setting (option_row())
++    none, resume, save, load, look, scale, sharp_2d, fullscreen, keys, quit,
++    wheel, wheel_line, wheel_all,  // the main menu's entry that opens the page "Steering wheel", one of its lines, all of them (wheel.hpp)
++    display_page, more, sound,  // the main menu's entries that open the pages Display settings, More settings and Sound (option_page())
++    option,        // those pages: another value for the highlighted setting (option_row())
++    reset_picture, // Display settings: the line below the settings (asked once)
+     change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
+     key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
+     pad_swap, pad_defaults,
+@@ -26,12 +30,11 @@
+ // What the entries show; the window fills it in before each drawing.
+ struct Values {
+     std::string look;       // "Sharp + smooth edges"
+-    std::string scale, camera;  // values as the option list words them
++    std::string scale;          // as the option list words it
+     bool scale_waits = false;   // counts from the next start
+     bool scale_changed = false; // counts when the menu closes
+     int sharp_now = 1, sharp_next = 1;  // the 2D art filter (0 soft, 1 sharp, 2 sharpest): this run's, and keys.ini's for the next start
+     bool sharp_locked = false;  // PS2_SHARP_2D is set
+-    int headroom_db = 0;
+     bool fullscreen = false;
+     // the keys page: one row per button (label and its keys, in the order of keys.ini) and a message line (what the last change did)
+     struct KeyRow {
+@@ -39,8 +42,14 @@
+         bool at_once = false;  // a setting that changes the running game
+     };
+     std::vector<KeyRow> key_rows;
+-    std::vector<KeyRow> more_rows;  // the page More settings: label and value
++    std::vector<KeyRow> more_rows;  // the page of settings that is shown (option_page()): label and value
+     std::string key_note;
++    // the page "Steering wheel": its lines, a message, and what is asked for now
++    struct WheelRow {
++        std::string label, text;
++    };
++    std::vector<WheelRow> wheel_rows;
++    std::string wheel_note, wheel_prompt;
+ };
+ 
+ // The panel: straight (not premultiplied) RGBA, one std::uint32_t per pixel with red in the low byte, placed at x, y in window pixels.
+@@ -63,6 +72,7 @@
+     // --- the keys page (Change keys): the same panel, one line per button ---
+     bool on_keys_page() const { return page_ == Page::keys; }
+     void set_more_rows(int count) { more_rows_ = count; }
++    options::Place option_page() const { return option_page_; }  // which settings the page shows: of the picture, of the sound or the others
+     int option_row() const { return page_ == Page::more && selected_ < more_rows_ ? selected_ : -1; }
+     bool on_pad_page() const { return on_keys_page() && pad_page_; }
+     int pad_first() const { return first_; }
+@@ -73,6 +83,12 @@
+     int key_row() const { return selected_ - 1; }            // the highlighted line (a button of the controller, in the order of keys.ini)
+     void stop_capture() { capturing_ = false; }
+     bool back();                                         // from the keys page to the main page; false when already there              // the mouse: highlight the entry under the pointer (window pixels); false when none is
++    // --- the page "Steering wheel": a line for each action, "Ask for all", "Back". The window knows how many lines there are and moves the highlight while it asks ---
++    void set_wheel_row(bool shown) { wheel_row_ = shown; }  // the main page has its entry only in a program that is played with a wheel
++    bool on_wheel_page() const { return page_ == Page::wheel; }
++    void show_wheel(int rows, int line);
++    void highlight_wheel(int line);
++    int wheel_line() const { return selected_; }
+     void draw(int window_width, int window_height, const Values &values, Picture &out);
+     // A small panel with one line of text at the top of the window (for a few seconds after the menu is closed: "Saved", "Loaded")
+     static void draw_note(int window_width, int window_height, const std::string &text, Picture &out);
+@@ -82,9 +98,11 @@
+     bool open_ = false;
+     int selected_ = 0;
+     bool quit_armed_ = false;  // Quit was chosen once; the next Enter ends the game, anything else takes it back
+-    enum class Page { main, more, keys } page_ = Page::main;
++    enum class Page { main, more, keys, wheel } page_ = Page::main;
+     bool before_start_ = false;
++    options::Place option_page_ = options::Place::more;
+     int more_rows_ = 0;
++    int reset_rows() const { return option_page_ == options::Place::display ? 1 : 0; }  // "Reset picture filters"
+     int main_selected_ = 0;    // the main page's highlight while the keys page is shown
+     int key_rows_ = 0, top_ = 0;  // keys page: number of lines, first line shown
+     int keys_shown_ = 0;       // lines the last drawing showed
+@@ -95,6 +113,10 @@
+     void fit();                // scrolls the keys page so that the highlighted line is shown
+     int count() const;         // lines that can be highlighted on the current page
+     void draw_keys(int window_width, int window_height, const Values &values, Picture &out);
++    void draw_wheel(int window_width, int window_height, const Values &values, Picture &out);
++    std::vector<int> shown_entries() const;  // of the main page
++    bool wheel_row_ = false;
++    int wheel_rows_ = 0, wheel_top_ = 0, wheel_shown_ = 0;  // lines, the first one shown, how many are shown
+     int rows_y_ = 0, footer_y_ = 0;
+     // where the last drawing put the entries, for the mouse
+     int entry_x_ = 0, entry_y_ = 0, entry_w_ = 0, entry_h_ = 0;
+diff --git a/host/wheel.hpp b/host/wheel.hpp
+--- a/host/wheel.hpp
++++ b/host/wheel.hpp
+@@ -3,85 +3,218 @@
+ #include <algorithm>
+ #include <array>
+ #include <cmath>
++#include <cstdint>
++#include <cstring>
+ #include <filesystem>
+ #include <fstream>
++#include <sstream>
+ #include <string>
+ #include <vector>
+ 
++#include "ps2/memory.hpp"
++#include "ps2/os.hpp"
++
+ // The game still sees a DualShock 2. Keep raw SDL joysticks out of the
+ // GameController path so that one physical axis cannot be applied twice.
++//
++// What the wheel, the pedals and the buttons do is chosen on the page "Steering wheel" of the quick menu (F1 or F6), one line for each action of the
++// game. The page asks and shows what it recognised; this file has the rules, host/window.cpp feeds them and host/quickmenu.cpp draws the page.
+ namespace wheel {
++
++// --- the actions ---
++// The first four are steering and pedals. The others press one button of the console's pad. Without a table every button of the pad has a line
++// with its own name; a program can name what they do in its game:
++//   PS2_WHEEL_ACTIONS=<word>|<label>|<button>|<where>;...
++//   word: the name in wheel.ini
++//   button: 1 Select, 2 L3, 3 R3, 4 Start, 5 up, 6 right, 7 down, 8 left, 9 L2, 10 R2, 11 L1, 12 R1, 13 Triangle, 14 Circle, 15 Cross, 16 Square
++//   where: empty (always this button), "menu" (only while the player does not drive), or a place in memory (hex) with the number of the button that
++//   the game's own controller menu has for this action: it counts while the player drives. "gas" and "brake" can be given a place as well.
++// "menu" and a place need to know when the player drives. A game's profile that knows it sets player_drives; without it the usual button counts.
++struct Action {
++    std::string word, label;
++    int button = 0;
++    std::uint32_t place = 0;
++    bool menu = false;
++};
++constexpr int kLeft = 0, kRight = 1, kGas = 2, kBrake = 3, kButtons = 4;
++inline bool (*player_drives)() = nullptr;
++inline bool driving() { return player_drives && player_drives(); }
++
++inline std::vector<Action> read_actions(const std::string &spec) {
++    std::vector<Action> list{{"left", "Steer left"}, {"right", "Steer right"}, {"gas", "Accelerator", 15}, {"brake", "Brake", 16}};
++    std::istringstream all(spec);
++    for (std::string one; std::getline(all, one, ';');) {
++        std::istringstream in(one);
++        Action a;
++        std::string button, where;
++        if (!std::getline(in, a.word, '|') || !std::getline(in, a.label, '|') || !std::getline(in, button, '|')) continue;
++        std::getline(in, where, '|');
++        a.button = std::atoi(button.c_str());
++        if (a.word.empty() || a.word.find_first_of(" \t") != std::string::npos || a.button < 1 || a.button > 16) continue;
++        if (where == "menu") a.menu = true;
++        else a.place = static_cast<std::uint32_t>(std::strtoul(where.c_str(), nullptr, 16));
++        if (a.place % 4 || a.place >= ps2::kRamSize - 4) a.place = 0;
++        const auto known = std::find_if(list.begin(), list.end(), [&](const Action &b) { return b.word == a.word; });
++        if (known == list.end()) list.push_back(a);
++        else known->place = a.place;
++    }
++    return list;
++}
++inline const std::vector<Action> &actions() {
++    static const std::vector<Action> list = [] {
++        const std::string spec = ps2::os::env("PS2_WHEEL_ACTIONS");
++        return read_actions(!spec.empty() ? spec : "l1|L1|11;r1|R1|12;l2|L2|9;r2|R2|10;cross|Cross|15;circle|Circle|14;triangle|Triangle|13;square|Square|16;start|Start|4;select|Select|1;"
++                                                   "up|D-pad up|5;down|D-pad down|7;dleft|D-pad left|8;dright|D-pad right|6;l3|L3|2;r3|R3|3");
++    }();
++    return list;
++}
++// The button of an action now: 0 for none. Only the game's own table can name another one than the usual.
++inline int button_now(const Action &a, bool driving) {
++    if (a.menu && driving) return 0;
++    if (!driving || !a.place) return a.button;
++    std::uint32_t number = 0;
++    std::memcpy(&number, &ps2::g_ram[a.place], 4);
++    return number >= 1 && number <= 16 ? static_cast<int>(number) : 0;
++}
++
+ struct Device {
+     SDL_Joystick *handle;
+     std::string id;
+-    std::vector<int> rest;
++    std::vector<int> rest, last;  // the axes: released, and at the last look
+ };
+ struct Binding {
+     std::string id = "-";
+     int index = -1, idle = 0, end = 0;
+-    bool same(const Binding &b) const { return id == b.id && index == b.index; }
++    char kind = 'a';  // a: axis, from idle to end; b: button; h: a direction of a hat, index = hat * 16 + SDL_HAT_...
++    bool set() const { return index >= 0; }
++    bool same(const Binding &b) const { return id == b.id && index == b.index && kind == b.kind; }
++    bool same_way(const Binding &b) const { return same(b) && (kind != 'a' || (end < idle) == (b.end < b.idle)); }
+ };
+ struct Profile {
+-    // Left, right, throttle, brake, L1, R1, Circle, Cross, Start.
+-    std::array<Binding, 9> map;
++    std::vector<Binding> map = std::vector<Binding>(actions().size());
+     int dead = 3, range = 100;
+-    bool valid() const {
++    bool valid() const {  // steering and both pedals: enough to drive
+         if (dead < 0 || dead > 20 || range < 25 || range > 100) return false;
+-        for (int i = 0; i < 9; ++i) {
+-            const auto &b = map[i];
+-            if (i >= 4 && b.id == "-" && b.index == -1) continue;
+-            if (b.id.size() < 33 || b.index < 0 || b.index > 255 ||
+-                b.id.size() > 40 || b.id == "-") return false;
+-            if (i >= 4) continue;
+-            if (b.idle < -32768 || b.idle > 32767 || b.end < -32768 || b.end > 32767 ||
+-                std::abs(b.end - b.idle) < 4096) return false;
++        for (int i = 0; i < kButtons; ++i)
++            if (const auto &b = map[i]; !b.set() || b.kind != 'a' || std::abs(b.end - b.idle) < 4096) return false;
++        return problem(kRight).empty() && problem(kGas).empty() && problem(kBrake).empty();
++    }
++    // Why the binding of this line cannot stay; empty when it can
++    std::string problem(int line) const {
++        const Binding &b = map[line];
++        if (!b.set()) return {};
++        if (line == kRight && map[kLeft].set()) {
++            if (!b.same(map[kLeft])) return "That is not the wheel's axis";
++            if (b.same_way(map[kLeft])) return "The other way, please";
+         }
+-        auto opposite = [&](int n) {
+-            auto &a = map[n], &b = map[n+1];
+-            return a.idle == b.idle && (a.end < a.idle) != (b.end < b.idle);
+-        };
+-        return map[0].same(map[1]) && opposite(0) && !map[0].same(map[2]) &&
+-               !map[0].same(map[3]) && (!map[2].same(map[3]) || opposite(2));
++        if (line == kGas || line == kBrake) {
++            if (b.same(map[kLeft])) return "That is the steering";
++            if (b.same_way(map[line == kGas ? kBrake : kGas])) return line == kGas ? "That is the brake" : "That is the accelerator";
++        }
++        return {};
++    }
++    // Another line that uses the same button or pedal; -1 for none
++    int twin(int line) const {
++        for (int i = 0; i < static_cast<int>(map.size()); ++i)
++            if (i != line && map[line].set() && map[line].same_way(map[i])) return i;
++        return -1;
+     }
+ };
+ 
+ inline std::vector<Device> devices;
+-inline Profile active, draft;
++inline Profile active;
+ inline std::filesystem::path file;
+ inline bool ready = false, armed = false;
+-inline int step = -1;
+-inline std::string notice;
++inline std::string notice;  // the message line of the page
+ inline bool enabled() {
+     static const bool use = ps2::os::env("PS2_PAD_PROFILE") == "wheel";
+     return use;
+ }
++
++// wheel.ini has two parts. The released games read the first and stop there, so a player can go back to them: "wheel-v1 <dead zone> <range>", then nine
++// lines in a fixed order, without words and with buttons only: left, right, throttle, brake, L1, R1, Circle, Cross, Start. The second part has everything
++// and counts here: "wheel-v2 <dead zone> <range>", then a line for each action that has something: word, device, kind, number, released, pressed.
++constexpr int kOldButtons[] = {11, 12, 14, 15, 4};
++inline bool parse(std::istream &in, Profile &p) {
++    std::string version;
++    if (!(in >> version >> p.dead >> p.range)) return false;
++    const auto sound = [](const Binding &b) { return b.id.size() >= 33 && b.id.size() <= 40 && b.index >= 0 && b.index <= 255 && std::abs(b.idle) <= 32768 && std::abs(b.end) <= 32768; };
++    if (version == "wheel-v1") {
++        for (int i = 0; i < 9; ++i) {
++            Binding b;
++            if (!(in >> b.id >> b.index >> b.idle >> b.end)) return false;
++            if (!sound(b)) continue;
++            if (i < kButtons) p.map[i] = b;
++            else
++                for (std::size_t n = kButtons; n < p.map.size(); ++n)
++                    if (actions()[n].button == kOldButtons[i - kButtons]) {
++                        b.kind = 'b', p.map[n] = b;
++                        break;
++                    }
++        }
++        if (!(in >> version) || version != "wheel-v2") return true;  // written by a released version
++        p = {};
++        if (!(in >> p.dead >> p.range)) return false;
++    }
++    if (version != "wheel-v2") return false;
++    std::string word;
++    for (Binding b; in >> word >> b.id >> b.kind >> b.index >> b.idle >> b.end; b = {})
++        for (std::size_t n = 0; n < p.map.size(); ++n)
++            if (actions()[n].word == word && sound(b) && (b.kind == 'a' || (n >= kButtons && (b.kind == 'b' || b.kind == 'h')))) p.map[n] = b;
++    return true;
++}
+ inline void load(const std::filesystem::path &path) {
+     file = path;
+     armed = ready = false;
++    active = {};
+     std::ifstream in(file);
+-    Profile p;
+-    std::string version;
+-    if (!(in >> version >> p.dead >> p.range) || version != "wheel-v1") return;
+-    for (auto &b : p.map) if (!(in >> b.id >> b.index >> b.idle >> b.end)) return;
+-    if (p.valid()) { active = p; ready = true; }
++    if (Profile p; parse(in, p)) active = p, ready = p.valid();
+ }
+ inline bool save() {
+     auto tmp = file;
+     tmp += ".tmp";
+     std::ofstream out(tmp);
+-    out << "wheel-v1 " << draft.dead << ' ' << draft.range << '\n';
+-    for (auto &b : draft.map)
+-        out << b.id << ' ' << b.index << ' ' << b.idle << ' ' << b.end << '\n';
++    const auto old_line = [&](Binding b) { out << b.id << ' ' << b.index << ' ' << b.idle << ' ' << b.end << '\n'; };
++    out << "wheel-v1 " << active.dead << ' ' << active.range << '\n';
++    for (int i = 0; i < kButtons; ++i) {
++        Binding b = active.map[i];
++        // the released versions want one resting place for both ways of an axis; lines asked for one by one can differ by a little
++        if (const int other = i == kRight ? kLeft : kGas; (i == kRight || i == kBrake) && b.same(active.map[other])) b.idle = active.map[other].idle;
++        old_line(b);
++    }
++    for (const int button : kOldButtons) {
++        Binding b;
++        for (std::size_t n = kButtons; n < active.map.size() && !b.set(); ++n)
++            if (actions()[n].button == button && active.map[n].kind == 'b') b = active.map[n];
++        old_line(b);
++    }
++    out << "wheel-v2 " << active.dead << ' ' << active.range << '\n';
++    for (std::size_t i = 0; i < active.map.size(); ++i)
++        if (const auto &b = active.map[i]; b.set()) out << actions()[i].word << ' ' << b.id << ' ' << b.kind << ' ' << b.index << ' ' << b.idle << ' ' << b.end << '\n';
+     out.close();
+     if (!out) return false;
+     std::error_code ec;
+     std::filesystem::rename(tmp, file, ec);
+     return !ec;
+ }
++
++// --- asking for a line ---
++enum class Stage { rest, move, release };  // hands off; do it; let go again
++struct Question {
++    int line = -1;
++    bool all = false;       // the next line follows by itself
++    Stage stage = Stage::rest;
++    std::uint32_t since = 0;
++    Binding seen;           // the axis that is being moved
++    std::vector<Binding> held;  // buttons that were down already
++};
++inline Question question;
++inline bool asking() { return question.line >= 0; }
++
+ inline void close() {
+     for (auto &d : devices) SDL_JoystickClose(d.handle);
+     devices.clear();
+-    step = -1;
++    question = {};
+     armed = false;
+ }
+ inline void scan() {
+@@ -93,7 +226,7 @@
+         SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(j), guid, sizeof(guid));
+         int ordinal = 0;
+         for (auto &d : devices) if (d.id.compare(0, 32, guid) == 0) ++ordinal;
+-        devices.push_back({j, std::string(guid) + "-" + std::to_string(ordinal), {}});
++        devices.push_back({j, std::string(guid) + "-" + std::to_string(ordinal), {}, {}});
+     }
+     notice.clear();
+ }
+@@ -103,116 +236,225 @@
+     return nullptr;
+ }
+ inline bool connected() {
+-    for (int i = 0; i < 4; ++i) {
++    for (int i = 0; i < kButtons; ++i) {
+         const auto &b = active.map[i];
+         auto *d = find(b);
+         if (!d || b.index >= SDL_JoystickNumAxes(d->handle)) return false;
+     }
+     return true;
+ }
++// How far a binding is pressed, 0 to 1
++inline double travel(const Binding &b) {
++    const Device *d = b.set() ? find(b) : nullptr;
++    if (!d) return 0;
++    if (b.kind == 'b') return b.index < SDL_JoystickNumButtons(d->handle) && SDL_JoystickGetButton(d->handle, b.index);
++    if (b.kind == 'h') return b.index / 16 < SDL_JoystickNumHats(d->handle) && (SDL_JoystickGetHat(d->handle, b.index / 16) & (b.index & 15));
++    if (b.index >= SDL_JoystickNumAxes(d->handle) || b.end == b.idle) return 0;
++    return std::clamp(double(SDL_JoystickGetAxis(d->handle, b.index) - b.idle) / (b.end - b.idle), 0.0, 1.0);
++}
++
+ inline std::string title() {
+-    static const char *prompts[] = {
+-        "Center wheel and release pedals", "Hold left lock", "Hold right lock",
+-        "Center and hold only full throttle", "Hold only full brake",
+-        "L1 / left paddle", "R1 / right paddle", "Circle", "Cross / accept", "Start"
+-    };
+-    if (step >= 0)
+-        return "Wheel | " + notice + prompts[step] +
+-            (step < 5 ? " + F6 | Esc cancels" : " | press button or F6 to skip | Esc cancels");
+-    if (!notice.empty()) return "Wheel | " + notice;
+-    if (!ready) return "Wheel | F6 to calibrate in windowed mode";
+-    if (!connected()) return "Wheel | reconnect wheel and pedals | F6 to calibrate";
++    if (!ready) return "Wheel | F6 to set it up";
++    if (!connected()) return "Wheel | reconnect wheel and pedals | F6 to set them up";
+     if (!armed) return "Wheel | release both pedals to enable";
+     return {};
+ }
+-inline void capture() {
++
++// What the page shows for a line: "axis 2 +   57 %", "button 5   pressed", "-"
++inline std::string text(int line) {
++    const Binding &b = active.map[line];
++    if (!b.set()) return "-";
++    std::string out;
++    if (b.kind == 'a') out = "axis " + std::to_string(b.index + 1) + (b.end < b.idle ? " -" : " +");
++    else if (b.kind == 'b') out = "button " + std::to_string(b.index + 1);
++    else out = std::string("hat ") + (b.index & SDL_HAT_UP ? "up" : b.index & SDL_HAT_DOWN ? "down" : b.index & SDL_HAT_LEFT ? "left" : "right");
++    if (!find(b)) return out + "   not plugged in";
++    const double t = travel(b);
++    if (const int percent = static_cast<int>(std::lround(100 * t)); b.kind == 'a' && percent >= 3) out += "   " + std::to_string(percent) + " %";
++    else if (b.kind != 'a' && t > 0) out += "   pressed";
++    if (const int other = active.twin(line); other >= 0) out += "   also: " + actions()[other].label;
++    return out;
++}
++
++inline std::string prompt() {
++    const Action &a = actions()[question.line];
++    if (question.stage == Stage::release) return "Good. Let go.";
++    if (question.stage == Stage::rest) return "Wheel straight, let go of pedals and buttons...";
++    switch (question.line) {
++    case kLeft: return "Turn the wheel fully left and hold it";
++    case kRight: return "Turn the wheel fully right and hold it";
++    case kGas: return "Press the accelerator to the floor and hold it";
++    case kBrake: return "Press the brake to the floor and hold it";
++    default: return a.label + ": press its button, paddle or pedal";
++    }
++}
++
++inline std::vector<Binding> down_now() {
++    std::vector<Binding> list;
++    for (auto &d : devices) {
++        for (int i = 0; i < SDL_JoystickNumButtons(d.handle); ++i)
++            if (SDL_JoystickGetButton(d.handle, i)) list.push_back({d.id, i, 0, 0, 'b'});
++        for (int i = 0; i < SDL_JoystickNumHats(d.handle); ++i)
++            for (const int way : {SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT})
++                if (SDL_JoystickGetHat(d.handle, i) & way) list.push_back({d.id, i * 16 + way, 0, 0, 'h'});
++    }
++    return list;
++}
++
++inline void ask(int line, bool all, std::uint32_t now) {
++    if (line < 0 || line >= static_cast<int>(actions().size())) return;
+     notice.clear();
+-    if (step < 0) {
+-        scan();
+-        draft = Profile{};
+-        step = 0;
++    if (devices.empty()) {
++        notice = "No wheel is plugged in";
+         return;
+     }
+-    SDL_JoystickUpdate();
+-    if (step == 0) {
+-        if (devices.empty()) { notice = "No devices | "; return; }
+-        for (auto &d : devices) {
+-            d.rest.clear();
+-            for (int i = 0; i < SDL_JoystickNumAxes(d.handle); ++i)
+-                d.rest.push_back(SDL_JoystickGetAxis(d.handle, i));
+-        }
+-    } else if (step <= 4) {
+-        Binding best;
+-        int distance = 4095;
+-        for (auto &d : devices) for (int i = 0; i < static_cast<int>(d.rest.size()); ++i) {
+-            Binding b{d.id, i, d.rest[i], SDL_JoystickGetAxis(d.handle, i)};
+-            if (step == 2 && !b.same(draft.map[0])) continue;
+-            if (step >= 3 && b.same(draft.map[0])) continue;
+-            int delta = std::abs(b.end - b.idle);
+-            if (delta > distance) { distance = delta; best = b; }
+-        }
+-        if (best.index < 0) { notice = "Move axis further | "; return; }
+-        draft.map[step-1] = best;
+-        if (step == 2 && (best.end < best.idle) == (draft.map[0].end < best.idle)) {
+-            notice = "Use opposite direction | "; return;
+-        }
+-        if (step == 4 && !draft.valid()) { notice = "Invalid axes | "; return; }
+-    }
+-    if (++step == 10) {
+-        step = -1;
+-        active = draft;
+-        ready = true;
+-        armed = false;
+-        if (!save()) notice = "Save failed, session only | F6 to retry";
+-    }
+-}
+-inline bool event(const SDL_Event &e, SDL_Window *window) {
++    question = {line, all, Stage::rest, now, {}, {}};
++    for (auto &d : devices) d.rest.clear(), d.last.clear();
++    armed = false;
++}
++inline void stop() { question = {}; }
++inline void go_on(std::uint32_t now) {
++    if (!question.all || question.line + 1 >= static_cast<int>(actions().size())) {
++        if (question.all) notice = ready ? "Done. Release both pedals before you drive." : "Steering and pedals are not complete yet";
++        stop();
++        return;
++    }
++    question = {question.line + 1, true, Stage::move, now, {}, down_now()};  // the rest is known
++}
++inline void skip(std::uint32_t now) {
++    if (!asking()) return;
++    if (question.stage == Stage::rest) question.stage = Stage::move;  // nothing can be told from an axis that nobody has looked at
++    bool looked = true;
++    for (auto &d : devices) looked = looked && static_cast<int>(d.rest.size()) == SDL_JoystickNumAxes(d.handle);
++    const bool all = question.all;
++    const int line = question.line;
++    if (looked || !all) go_on(now);
++    else if (line + 1 < static_cast<int>(actions().size())) ask(line + 1, true, now);
++    else stop();
++}
++inline void clear(int line) {
++    if (line < 0 || line >= static_cast<int>(active.map.size())) return;
++    active.map[line] = {};
++    ready = active.valid();
++    armed = false;
++    notice = save() ? actions()[line].label + ": nothing" : "Could not be saved, it counts until you quit";
++}
++
++inline void accept(const Binding &b, std::uint32_t now) {
++    const Binding before = active.map[question.line];
++    active.map[question.line] = b;
++    if (question.all && question.line == kGas && b.same_way(active.map[kBrake])) active.map[kBrake] = {};
++    if (question.line == kLeft && active.map[kRight].set() && !active.problem(kRight).empty()) active.map[kRight] = {};  // another wheel, or turned round
++    if (const std::string why = active.problem(question.line); !why.empty()) {
++        active.map[question.line] = before;
++        notice = why;
++        question.seen = {};
++        question.held = down_now();
++        return;
++    }
++    if (question.all)  // what comes later in the row is asked anyway
++        for (int i = question.line + 1; i < static_cast<int>(active.map.size()); ++i)
++            if (b.same_way(active.map[i]) || (i < kButtons && question.line == kRight && b.same(active.map[i]))) active.map[i] = {};
++    ready = active.valid();
++    armed = false;
++    const int other = active.twin(question.line);
++    notice = !save() ? "Could not be saved, it counts until you quit" : other >= 0 ? "This is used for " + actions()[other].label + " as well" : std::string();
++    question.stage = Stage::release;
++    question.since = now;
++}
++
++// Looks at the devices while the page is open. True when something changed that the page shows.
++inline bool tick(std::uint32_t now) {
++    static std::string shown;
++    if (asking()) {
++        SDL_JoystickUpdate();
++        const auto down = down_now();
++        if (question.stage == Stage::rest) {
++            bool quiet = down.empty();
++            for (auto &d : devices) {
++                d.last.resize(SDL_JoystickNumAxes(d.handle), 1 << 20);
++                for (int i = 0; i < static_cast<int>(d.last.size()); ++i) {
++                    const int v = SDL_JoystickGetAxis(d.handle, i);
++                    if (std::abs(v - d.last[i]) > 1200) quiet = false, d.last[i] = v;
++                }
++            }
++            if (!quiet) question.since = now;
++            else if (now - question.since >= 1000) {
++                for (auto &d : devices) d.rest = d.last;
++                for (auto &d : devices)
++                    for (int i = 0; i < static_cast<int>(d.rest.size()); ++i) d.rest[i] = SDL_JoystickGetAxis(d.handle, i);
++                question.stage = Stage::move;
++                question.since = now;
++            }
++        } else if (question.stage == Stage::move) {
++            Binding best;
++            int distance = question.line < kButtons ? 8191 : 14000;
++            for (auto &d : devices)
++                for (int i = 0; i < static_cast<int>(d.rest.size()) && i < SDL_JoystickNumAxes(d.handle); ++i) {
++                    const Binding b{d.id, i, d.rest[i], SDL_JoystickGetAxis(d.handle, i), 'a'};
++                    if (question.line >= kGas && b.same(active.map[kLeft])) continue;  // a wheel that is not quite straight
++                    if (const int delta = std::abs(b.end - b.idle); delta > distance) distance = delta, best = b;
++                }
++            std::erase_if(question.held, [&](const Binding &h) { return std::none_of(down.begin(), down.end(), [&](const Binding &b) { return b.same(h); }); });
++            const auto pressed = std::find_if(down.begin(), down.end(), [&](const Binding &b) { return std::none_of(question.held.begin(), question.held.end(), [&](const Binding &h) { return h.same(b); }); });
++            if (question.line >= kButtons && pressed != down.end()) accept(*pressed, now);
++            else if (!best.set()) question.seen = {};
++            else if (!best.same_way(question.seen) || std::abs(best.end - question.seen.end) > 700) {  // still on its way
++                question.seen = best;
++                question.since = now;
++            } else if (now - question.since >= (question.line < kButtons ? 900u : 250u)) {
++                if (question.line >= kButtons) best.end = best.end > best.idle ? std::max(best.end, 32767 * 3 / 4) : std::min(best.end, -32768 * 3 / 4);
++                accept(best, now);
++            }
++        } else if (travel(active.map[question.line]) < 0.1 && now - question.since >= 250) go_on(now);
++    }
++    std::string all = notice + (asking() ? prompt() : std::string()) + std::to_string(question.line);
++    for (int i = 0; i < static_cast<int>(actions().size()); ++i) all += '\n' + text(i);
++    if (all == shown) return false;
++    shown.swap(all);
++    return true;
++}
++
++// The joystick events of a program with the wheel layout. F6 and the page's keys are the window's.
++inline bool event(const SDL_Event &e) {
+     if (!enabled()) return false;
+     if (e.type == SDL_JOYDEVICEADDED || e.type == SDL_JOYDEVICEREMOVED) {
++        const bool was = asking();
+         scan();
++        if (was) notice = "The devices have changed: please start again";
+         return true;
+     }
+-    if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED ||
+-        e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP ||
+-        e.type == SDL_CONTROLLERAXISMOTION) return true;
+-    if (e.type == SDL_KEYDOWN && !e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_F6)
+-        capture();
+-    else if (step < 0) return false;
+-    else if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) {
+-        step = -1;
+-        armed = false;
+-        notice.clear();
+-    } else if (step >= 5 && e.type == SDL_JOYBUTTONDOWN) {
+-        for (auto &d : devices) if (SDL_JoystickInstanceID(d.handle) == e.jbutton.which) {
+-            draft.map[step-1] = {d.id, e.jbutton.button};
+-            capture();
+-            break;
+-        }
+-    } else return e.type == SDL_KEYDOWN;
+-    if (window) SDL_SetWindowTitle(window, title().c_str());
+-    return true;
+-}
++    return e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED || e.type == SDL_CONTROLLERBUTTONDOWN ||
++           e.type == SDL_CONTROLLERBUTTONUP || e.type == SDL_CONTROLLERAXISMOTION;
++}
++
++// The buttons of the pad that the pedals press now, the brake first
++inline std::array<std::uint16_t, 2> pedal_buttons() {
++    const bool driving = wheel::driving();
++    const auto bit = [&](int line) {
++        const Action &a = actions()[line];
++        const int button = button_now(a, driving);
++        return static_cast<std::uint16_t>(1u << ((button ? button : a.button) - 1));
++    };
++    return {bit(kBrake), bit(kGas)};
++}
++
+ inline void read(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &brake, std::uint8_t &gas) {
+-    if (!ready || step >= 0 || !connected()) { armed = false; return; }
++    if (!ready || asking() || !connected()) { armed = false; return; }
+     auto axis = [](int i) {
+-        const auto &b = active.map[i];
+-        const int raw = SDL_JoystickGetAxis(find(b)->handle, b.index);
+-        double deflection = double(raw - b.idle) / (b.end - b.idle);
+         const double low = active.dead / 100.0, high = i < 2 ? active.range / 100.0 : 1.0;
+-        return std::clamp((deflection - low) / (high - low), 0.0, 1.0);
++        return std::clamp((travel(active.map[i]) - low) / (high - low), 0.0, 1.0);
+     };
+-    const int throttle = std::lround(255 * axis(2)), stop = std::lround(255 * axis(3));
++    const int throttle = std::lround(255 * axis(kGas)), stop = std::lround(255 * axis(kBrake));
+     if (!armed && (throttle || stop)) return;
+     armed = true;
+-    const double steering = axis(1) - axis(0);
++    const bool driving = wheel::driving();
++    const double steering = axis(kRight) - axis(kLeft);
+     if (steering != 0) lx = static_cast<std::uint8_t>(128 + std::lround(steering * (steering > 0 ? 127 : 128)));
+-    constexpr int bits[] = {10, 11, 13, 14, 3};
+-    for (int i = 4; i < 9; ++i) {
+-        const auto &b = active.map[i];
+-        if (auto *d = find(b); d && b.index < SDL_JoystickNumButtons(d->handle) &&
+-            SDL_JoystickGetButton(d->handle, b.index)) pressed |= 1u << bits[i-4];
+-    }
+-    if (throttle && !(pressed & 0x4000)) { gas = throttle; pressed |= 0x4000; }
+-    if (stop && !(pressed & 0x8000)) { brake = stop; pressed |= 0x8000; }
++    for (std::size_t i = kButtons; i < active.map.size(); ++i)
++        if (const int button = button_now(actions()[i], driving); button && travel(active.map[i]) > 0.5) pressed |= static_cast<std::uint16_t>(1u << (button - 1));
++    const auto [brake_bit, gas_bit] = pedal_buttons();
++    if (throttle && !(pressed & gas_bit)) { gas = throttle; pressed |= gas_bit; }
++    if (stop && !(pressed & brake_bit)) { brake = stop; pressed |= brake_bit; }
+ }
+ } // namespace wheel
+diff --git a/host/wheel_force.hpp b/host/wheel_force.hpp
+--- a/host/wheel_force.hpp
++++ b/host/wheel_force.hpp
+@@ -83,7 +83,7 @@
+ };
+ inline Motor motor;
+ inline bool focused(SDL_Window *w) {
+-    return w && SDL_GetKeyboardFocus() == w && wheel::armed && wheel::step < 0 && wheel::connected();
++    return w && SDL_GetKeyboardFocus() == w && wheel::armed && !wheel::asking() && wheel::connected();
+ }
+ inline void stop() {
+     usb::input = usb::axes(511, 0, 0);
+diff --git a/host/window.cpp b/host/window.cpp
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -41,7 +41,9 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <array>
+ #include <atomic>
++#include <bit>
+ #include <chrono>
+ #include <cmath>
+ #include <filesystem>
+@@ -1019,8 +1021,9 @@
+     // The racing layout presents the analog triggers as pressure-sensitive face buttons.
+     static const bool triggers = ps2::os::env("PS2_PAD_PROFILE") == "racing-triggers";
+     const bool racing = triggers || (port == 0 && wheel::enabled());
+-    const std::uint16_t left_trigger = racing ? kSquare : kL2;
+-    const std::uint16_t right_trigger = racing ? kCross : kR2;
++    // the buttons that brake and accelerator press: with a wheel its table can name others (wheel.hpp)
++    const std::array<std::uint16_t, 2> pedal_bits = port == 0 && wheel::enabled() ? wheel::pedal_buttons() : racing ? std::array<std::uint16_t, 2>{kSquare, kCross} : std::array<std::uint16_t, 2>{kL2, kR2};
++    const std::uint16_t left_trigger = pedal_bits[0], right_trigger = pedal_bits[1];
+     static bool plugged[2] = {true};
+     SDL_GameController *pad = g_pads[port];
+     if (const bool now = port_plugged(port); plugged[port] != now) {
+@@ -1070,7 +1073,7 @@
+     }
+     if (port == 0 && (keyboard || active())) pad_ports::in_use = !keyboard;
+     if (port == 0 && wheel::enabled()) wheel::read(pressed, lx, l2, r2);
+-    if (g_menu.is_open() || wheel::step >= 0) g_block_input[port] = true;
++    if (g_menu.is_open()) g_block_input[port] = true;
+     if (g_block_input[port]) {
+         if (!pressed) g_block_input[port] = false;  // all let go: from the next pass on the game gets this port again
+         pressed = 0;
+@@ -1096,8 +1099,12 @@
+                      static_cast<unsigned long long>(ps2::frames_run()), port + 1, pressed, names.empty() ? " none" : names.c_str(), lx, ly, rx, ry,
+                      pressed & left_trigger ? l2 : 0, pressed & right_trigger ? r2 : 0);
+     }
+-    ps2::set_pad_pressure(racing ? 15 : 8, l2, port);
+-    ps2::set_pad_pressure(racing ? 14 : 9, r2, port);
++    static std::array<std::uint16_t, 2> pressed_by[2];
++    for (int i = 0; i < 2; ++i)
++        if (pressed_by[port][i] && pressed_by[port][i] != pedal_bits[i]) ps2::set_pad_pressure(std::countr_zero(pressed_by[port][i]), 0xFF, port);  // it is a plain button again
++    pressed_by[port] = pedal_bits;
++    ps2::set_pad_pressure(std::countr_zero(left_trigger), l2, port);
++    ps2::set_pad_pressure(std::countr_zero(right_trigger), r2, port);
+     ps2::set_pad_buttons(pressed, port);
+     ps2::set_pad_axis(0, rx, port);
+     ps2::set_pad_axis(1, ry, port);
+@@ -1143,10 +1150,10 @@
+     return word;
+ }
+ 
+-// the settings of the page "More settings", in the order of the list
++// the settings of the page of F1 that is shown (Display settings, More settings or Sound), in the order of the list
+ const options::Option *later_option(int row) {
+     for (const options::Option &o : options::kAll)
+-        if (o.place == options::Place::more && row-- == 0) return &o;
++        if (o.place == g_menu.option_page() && row-- == 0) return &o;
+     return nullptr;
+ }
+ 
+@@ -1221,8 +1228,15 @@
+     return at >= 0 && options::k_scale[at].live;
+ }
+ 
+-// What a line of "More settings" says: the running game's value where it changes at once, else what keys.ini keeps for the next start.
++// What a line of these pages says: the running game's value where it changes at once, else what keys.ini keeps for the next start.
+ std::string more_word(const options::Option &o) {
++    if (!std::strcmp(o.key, "display")) return shown_fullscreen() ? "fullscreen" : "windowed";
++    if (!std::strcmp(o.key, "camera_distance")) {
++        int step = 0;
++        while (step + 1 < static_cast<int>(std::size(ps2::chase::steps)) && ps2::chase::factor.load() != ps2::chase::steps[step]) ++step;
++        return options::k_camera_distance[step].word;
++    }
++    if (!std::strcmp(o.key, "mix_headroom_db")) return std::to_string(g_keys.headroom_db);
+     if (!g_settings_only && !std::strcmp(o.key, "less_lag")) return ps2::picture_queue() < 2 ? "on" : "off";
+     if (!g_settings_only && !std::strcmp(o.key, "show_speed")) return g_show_speed ? "on" : "off";
+     return keymap::option_word(g_keys, o.key);
+@@ -1248,16 +1262,17 @@
+         v.scale = keymap::option_label("scale", scale);
+         v.scale_changed = !g_menu_scale_word.empty() && scale != scale_word();
+         v.scale_waits = v.scale_changed && !scale_is_live(scale);
+-        int step = 0;
+-        while (step + 1 < static_cast<int>(std::size(ps2::chase::steps)) && ps2::chase::factor.load() != ps2::chase::steps[step]) ++step;
+-        v.camera = options::k_camera_distance[step].label;
+         for (int i = 0; const options::Option *o = later_option(i); ++i)
+             v.more_rows.push_back({o->label, keymap::option_label(o->key, more_word(*o)), o->choices[0].live});
+         v.sharp_now = g_sharp_now;
+         v.sharp_next = g_sharp_next;
+         v.sharp_locked = g_sharp_locked;
+-        v.headroom_db = g_keys.headroom_db;
+         v.fullscreen = shown_fullscreen();
++        if (g_menu.on_wheel_page()) {
++            for (int i = 0; i < static_cast<int>(wheel::actions().size()); ++i) v.wheel_rows.push_back({wheel::actions()[static_cast<std::size_t>(i)].label, wheel::text(i)});
++            v.wheel_note = wheel::notice;
++            if (wheel::asking()) v.wheel_prompt = wheel::prompt();
++        }
+         if (g_menu.on_keys_page()) {
+             for (int a = 0; a < keymap::kChangeableCount; ++a) v.key_rows.push_back({keymap::action_label(a), keymap::keys_text(g_keys, a)});
+             if (g_menu.on_pad_page()) {
+@@ -1334,6 +1349,7 @@
+     g_note_text.clear();
+     g_key_note.clear();
+     g_menu.open(g_settings_only);
++    g_menu.set_wheel_row(wheel::enabled() && !g_settings_only);
+     g_menu.set_key_rows(keymap::kChangeableCount);
+     g_menu_hold.store(true, std::memory_order_release);
+     g_menu_opened_ticks = SDL_GetTicks();
+@@ -1349,6 +1365,7 @@
+ 
+ void close_menu(const char *why) {
+     if (!g_menu.is_open()) return;
++    wheel::stop();
+     // Apply just the final choice. Intermediate F1 values can each trigger a shader build.
+     if (!g_menu_scale_word.empty()) {
+         const std::string word = g_menu_scale_word;
+@@ -1446,11 +1463,18 @@
+     return true;
+ }
+ 
++// "Steering wheel" of F1, also on F6: what wheel, pedals and buttons do in this game (wheel.hpp)
++void show_wheel_page() {
++    const int rows = static_cast<int>(wheel::actions().size());
++    wheel::notice = wheel::devices.empty() ? "No wheel is plugged in" : wheel::ready ? "" : "Start with \"Ask for all\"";
++    g_menu.show_wheel(rows, wheel::ready ? 0 : rows);
++}
++
+ // what an entry does; step is -1 or 1 for left and right (Enter and a click go forward)
+ void menu_command(quickmenu::Command c, int step) {
+     using quickmenu::Command;
+     switch (c) {
+-    case Command::more:
++    case Command::display_page: case Command::more: case Command::sound:
+     case Command::none: menu_paint(); return;  // (Quit asked once: the entry shows the question)
+     case Command::resume:
+         g_settings_play = true;
+@@ -1467,22 +1491,24 @@
+         ps2::quick_request(ps2::QuickKey::load);
+         return;
+     case Command::look: cycle_look(step); break;
+-    case Command::camera: {
+-        const float now = ps2::chase::factor.load();
+-        int at = 0;
+-        while (at + 1 < static_cast<int>(std::size(ps2::chase::steps)) && now != ps2::chase::steps[at]) ++at;
+-        const std::string word = option_step("camera_distance", options::k_camera_distance[at].word, step);
+-        apply_camera(word);
+-        if (!g_camera_forced) save_option("camera_distance", word);
+-        break;
+-    }
+     case Command::option:
+         if (const options::Option *o = later_option(g_menu.option_row())) {
++            if (!std::strcmp(o->key, "display")) {
++                toggle_fullscreen();
++                break;
++            }
+             const std::string word = option_step(o->key, more_word(*o), step);
+             const bool lag = !std::strcmp(o->key, "less_lag"), speed = !std::strcmp(o->key, "show_speed");
+             if (lag) apply_less_lag(word == "on");
+             if (speed) apply_show_speed(word == "on");
+-            if (!(lag && g_lag_forced) && !(speed && g_speed_forced)) save_option(o->key, word);
++            const bool camera = !std::strcmp(o->key, "camera_distance"), headroom = !std::strcmp(o->key, "mix_headroom_db");
++            if (camera) apply_camera(word);
++            if (headroom) {
++                g_keys.headroom_db = std::atoi(word.c_str());
++                ps2::mix::headroom_db.store(g_keys.headroom_db, std::memory_order_relaxed);
++                set_notice(g_keys.headroom_db ? "Quieter mix to protect loud peaks" : "Original mix volume");
++            }
++            if (!(lag && g_lag_forced) && !(speed && g_speed_forced) && !(camera && g_camera_forced) && !(headroom && g_headroom_forced)) save_option(o->key, word);
+         }
+         break;
+     case Command::scale:
+@@ -1524,12 +1550,9 @@
+         break;
+     }
+     case Command::fullscreen: toggle_fullscreen(); break;
+-    case Command::headroom:
+-        g_keys.headroom_db = (g_keys.headroom_db + step * 3 + 15) % 15;
+-        ps2::mix::headroom_db.store(g_keys.headroom_db, std::memory_order_relaxed);
+-        if (!g_headroom_forced) save_option("mix_headroom_db", std::to_string(g_keys.headroom_db));
+-        set_notice(g_keys.headroom_db ? "Quieter mix to protect loud peaks" : "Original mix volume");
+-        break;
++    case Command::wheel: show_wheel_page(); break;
++    case Command::wheel_line: wheel::ask(g_menu.wheel_line(), false, SDL_GetTicks()); break;
++    case Command::wheel_all: wheel::ask(0, true, SDL_GetTicks()); break;
+     case Command::change_keys: g_key_note.clear(); break;  // (the menu has switched to its keys page)
+     case Command::key_edit: g_key_note.clear(); break;     // (the highlighted line waits for a key now)
+     case Command::ports_swap: {
+@@ -1603,9 +1626,36 @@
+     return g_menu.select_at(x * pw / std::max(ww, 1), y * ph / std::max(wh, 1));
+ }
+ 
++// The keys of the page "Steering wheel". While it asks, everything is the page's: a click must not choose another line.
++bool wheel_page_event(const SDL_Event &e) {
++    if (!wheel::enabled() || g_settings_only || g_menu.capturing()) return false;
++    if (e.type != SDL_KEYDOWN || e.key.repeat) return wheel::asking() && (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEWHEEL);
++    const SDL_Scancode k = e.key.keysym.scancode;
++    const bool page = g_menu.is_open() && g_menu.on_wheel_page();
++    if (k == SDL_SCANCODE_F6 && !page) {
++        open_menu("key F6");
++        show_wheel_page();
++    } else if (page && (k == SDL_SCANCODE_F6 || is_menu_key(k))) {
++        close_menu("its key");
++        return true;
++    } else if (wheel::asking()) {
++        if (k == SDL_SCANCODE_ESCAPE) wheel::stop();
++        else if (k == SDL_SCANCODE_SPACE) wheel::skip(SDL_GetTicks());
++        else return true;
++        if (wheel::asking()) g_menu.highlight_wheel(wheel::question.line);
++    } else if (page && k == SDL_SCANCODE_DELETE) {
++        wheel::clear(g_menu.wheel_line());
++    } else {
++        return false;
++    }
++    menu_paint();
++    return true;
++}
++
+ // Keys, buttons and the mouse for the menu. True when the event was the menu's (while it is open every key and button is).
+ bool menu_event(const SDL_Event &e) {
+     using quickmenu::Command;
++    if (wheel_page_event(e)) return true;
+     if (!g_menu.is_open()) {
+         if (e.type == SDL_KEYDOWN && !e.key.repeat && is_menu_key(e.key.keysym.scancode)) {
+             open_menu((std::string("key ") + SDL_GetScancodeName(e.key.keysym.scancode)).c_str());
+@@ -1808,7 +1858,7 @@
+     while (timed_poll_event(e)) {
+         window_stage("handling a window event");
+         const EventTimer event_timer{e.type};
+-        if (ra::event(e, g_menu.is_open() || wheel::step >= 0)) continue;
++        if (ra::event(e, g_menu.is_open())) continue;
+         if (wheel_force::event(e, g_window, g_menu.is_open())) continue;
+         if (e.type == SDL_AUDIODEVICEREMOVED && !e.adevice.iscapture) e.adevice.which || !sound_on_sdl3() ? g_sound.removed(e.adevice.which) : g_sound.suspect();
+         if (e.type == SDL_AUDIODEVICEADDED && !e.adevice.iscapture) g_sound.arrived();
+@@ -1820,7 +1870,7 @@
+         }
+         if (e.type == SDL_JOYBUTTONDOWN) join_pad(e.jbutton.which);
+         if (e.type == SDL_JOYDEVICEREMOVED) pad_guess::forget(e.jdevice.which);
+-        if (wheel::event(e, g_window)) continue;
++        if (wheel::event(e)) continue;
+         if (menu_event(e)) continue;
+         if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F11 && !e.key.repeat) toggle_fullscreen();
+         // F1 the quick menu (menu_event), F5 quick save, F8 quick load, F9 "something is wrong here" (the game's own buttons: keys.ini,
+@@ -1865,6 +1915,23 @@
+     const auto after_events = ps2::hitch::on() ? ps2::hitch::Clock::now() : ps2::hitch::Clock::time_point{};
+     poll_port(0);
+     poll_port(1);
++    if (wheel::enabled() && g_window) {
++        if (g_menu.is_open() && g_menu.on_wheel_page() && wheel::tick(SDL_GetTicks())) {
++            if (wheel::asking()) g_menu.highlight_wheel(wheel::question.line);
++            menu_paint();
++        }
++        static std::string told;
++        if (const std::string text = wheel::title(); text != told) {  // the title says it; full screen has none, so what has to be done also stands over the picture
++            told = text;
++            refresh_title();
++            if (!g_menu.is_open() && text.find("F6") != std::string::npos) {
++                g_note_text = text;
++                g_note_text.replace(g_note_text.find(" | "), 3, ": ");
++                g_note_until = SDL_GetTicks() + 8000;
++                menu_paint(false);
++            }
++        }
++    }
+     show_notice();
+     if (!g_menu.is_open()) {
+         auto msg = ra::notice();
+diff --git a/tests/released_wheel.hpp b/tests/released_wheel.hpp
+new file mode 100644
+--- /dev/null
++++ b/tests/released_wheel.hpp
+@@ -0,0 +1,53 @@
++#pragma once
++#include <array>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <string>
++
++// How the released games read wheel.ini, word for word from Tourist Trophy 1.0.1 (host/wheel.hpp, MIT, PipeKnight). ps2padtest reads with it what this
++// version wrote, because a player can go back. Not to be changed.
++namespace released_wheel {
++struct Binding {
++    std::string id = "-";
++    int index = -1, idle = 0, end = 0;
++    bool same(const Binding &b) const { return id == b.id && index == b.index; }
++};
++struct Profile {
++    // Left, right, throttle, brake, L1, R1, Circle, Cross, Start.
++    std::array<Binding, 9> map;
++    int dead = 3, range = 100;
++    bool valid() const {
++        if (dead < 0 || dead > 20 || range < 25 || range > 100) return false;
++        for (int i = 0; i < 9; ++i) {
++            const auto &b = map[i];
++            if (i >= 4 && b.id == "-" && b.index == -1) continue;
++            if (b.id.size() < 33 || b.index < 0 || b.index > 255 ||
++                b.id.size() > 40 || b.id == "-") return false;
++            if (i >= 4) continue;
++            if (b.idle < -32768 || b.idle > 32767 || b.end < -32768 || b.end > 32767 ||
++                std::abs(b.end - b.idle) < 4096) return false;
++        }
++        auto opposite = [&](int n) {
++            auto &a = map[n], &b = map[n+1];
++            return a.idle == b.idle && (a.end < a.idle) != (b.end < b.idle);
++        };
++        return map[0].same(map[1]) && opposite(0) && !map[0].same(map[2]) &&
++               !map[0].same(map[3]) && (!map[2].same(map[3]) || opposite(2));
++    }
++};
++
++inline Profile active;
++inline std::filesystem::path file;
++inline bool ready = false, armed = false;
++inline void load(const std::filesystem::path &path) {
++    file = path;
++    armed = ready = false;
++    std::ifstream in(file);
++    Profile p;
++    std::string version;
++    if (!(in >> version >> p.dead >> p.range) || version != "wheel-v1") return;
++    for (auto &b : p.map) if (!(in >> b.id >> b.index >> b.idle >> b.end)) return;
++    if (p.valid()) { active = p; ready = true; }
++}
++}  // namespace released_wheel

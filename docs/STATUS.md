@@ -1,5 +1,15 @@
 # Status
 
+## After version 1.0.4 (branch `next-wheel`)
+
+- [ ] **F1 → Steering wheel**, also on F6 (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzzz-wheel-page.patch`): the page of Enthusia Professional Racing Recomp `2987c60` and of the engine ps2nr `528ca56` and `88c354b`, with this game's own lines (`WHEEL_ACTIONS` in `scripts/options.py`). Before, F6 asked in the window's title only and knew L1, R1, Circle, Cross and Start.
+  - [x] `ps2padtest` with virtual devices, 31 December 2026: classic 192, racing triggers 185 and wheel 90 checks, and 79 with this game's lines and its range of pressures. None failed.
+  - [ ] The real game with a virtual wheel. With software drawing on the full server the drive of 31 December 2026 ended early, at picture 5,720 of 6,480. Until then half and full accelerator (pressure 23 and 88) and steering to both sides reached the game. Open: the buttons and the brake.
+  - [ ] A real wheel.
+- [ ] The settings in F1 stand on three pages with the names and rows of ps2nr `151187f`: **Display settings**, **More settings** and **Sound**. The main page has 13 lines with a wheel, 12 without, and its letters are twice as big as before in a window 448 lines high. One difference: before the start the mix headroom is on the page Sound, in ps2nr on the main page.
+  - [x] `scripts/Test-Options.cpp`: every setting is on a page, every page opens, fits and is found by the pointer from 640x448 to 3840x2160, no line is cut off, the reset asks once.
+  - [x] The real game in windows of 640x480 and 1280x720 with key presses, American disc, software drawing, 31 December 2026: F1 and F6 open their pages, a new camera distance is kept, a line of the wheel page is asked for, emptied and left as it is, F6 closes it. Without a `wheel.ini` nothing is pressed by itself, and at a start from power-on the note about F6 stands over the picture for its eight seconds.
+
 ## Version 1.0.4, in preparation
 
 - [ ] The compilers end with the game (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzz-stop-compilers.patch`, from WRC II Extreme Recomp `0c0f0b2`, with parts of the engine ps2nr; one line placed by hand). On Linux and macOS they went on after the window was closed. On every system a game that is closed while it waits for one no longer waits until it is done.

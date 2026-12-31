@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
+#include <tuple>
 
 namespace {
 int failures = 0;
@@ -70,10 +72,64 @@ int main(int argc, char **argv) {
     check(read(layout).pad.assignment[0] == 1 && keymap::option_word(read(layout), "vsync") == "on", "completed layout");
 
     quickmenu::Values v;
-    v.look = keymap::look_name(5), v.scale = keymap::option_label("scale", "1"), v.camera = keymap::option_label("camera_distance", "farther");
-    for (const options::Option &o : options::kAll)
-        if (o.place == options::Place::more) v.more_rows.push_back({o.label, o.choices[0].label, o.choices[0].live});
+    v.look = keymap::look_name(5), v.scale = keymap::option_label("scale", "1");
     quickmenu::Picture picture;
+    // the pages of settings, with the rows that the window gives them
+    const std::pair<const char *, options::Place> pages[] = {{"display", options::Place::display}, {"more", options::Place::more}, {"sound", options::Place::sound}};
+    const auto rows_of = [&](options::Place place) {
+        v.more_rows.clear();
+        for (const options::Option &o : options::kAll)
+            if (o.place == place) v.more_rows.push_back({o.label, o.choices[0].label, o.choices[0].live});
+        return static_cast<int>(v.more_rows.size());
+    };
+    const auto walk_to = [&](quickmenu::Menu &menu, options::Place place, bool before) {  // choosing its line opens a page, choosing anything else changes nothing here
+        for (int i = 0; i < 20; ++i) {
+            menu.open(before);
+            menu.set_more_rows(rows_of(place));
+            menu.move(i);
+            if (menu.choose() == quickmenu::Command::none && menu.option_row() == 0 && menu.option_page() == place) return true;
+        }
+        return false;
+    };
+    int main_rows = 0, other_rows = 0;
+    for (const options::Option &o : options::kAll) (o.place == options::Place::main ? main_rows : other_rows)++;
+    check(main_rows == 3 && rows_of(options::Place::display) + rows_of(options::Place::more) + rows_of(options::Place::sound) + 1 == other_rows, "every option has a page");
+    // no line is cut off, whatever is chosen: 49 letters fit (kMainPageChars)
+    const auto fits = [](const std::string &name, const char *value, std::size_t more) { check((name + ": < " + value + " >").size() + more <= 49, name + " fits: " + value); };
+    for (const options::Option &o : options::kAll)
+        for (int i = 0; i < o.count; ++i)
+            if (o.place != options::Place::keys)
+                fits(std::string(o.key) == "scale" ? "Resolution" : o.label, o.choices[i].label, std::string(o.key) == "sharp_2d" ? 19 : o.place != options::Place::main && o.choices[0].live ? 9 : 0);
+    // the letters of the main page and the pages of settings: twice the font from 640x448 on, the same with and without the wheel's line
+    for (const auto &[w, h, least] : {std::tuple{640, 448, 2}, std::tuple{640, 480, 2}, std::tuple{854, 480, 2}, std::tuple{1280, 720, 2}, std::tuple{1920, 1080, 3}, std::tuple{3840, 2160, 6}})
+        for (const bool wheel : {false, true}) {
+            quickmenu::Menu menu;
+            menu.open();
+            menu.set_wheel_row(wheel);
+            for (const char *page : {"main", "display", "more", "sound", "wheel"}) {
+                const std::string at = std::string(page) + " at " + std::to_string(w) + "x" + std::to_string(h);
+                int last = wheel ? 12 : 11;  // the last line of the main page
+                for (const auto &[name, place] : pages)
+                    if (!std::strcmp(page, name)) {
+                        check(walk_to(menu, place, false), at + " opens");
+                        last = rows_of(place) + (place == options::Place::display ? 1 : 0);
+                    }
+                if (page[0] == 'w') {
+                    if (!wheel) continue;
+                    v.wheel_rows.assign(16, {"Right: menus, display", "hat right   pressed"});
+                    menu.show_wheel(16, 15);
+                }
+                menu.draw(w, h, v, picture);
+                check(picture.width <= w && picture.height <= h, at + " fits");
+                if (page[0] != 'w') check(picture.width == 320 * least, at + " has letters of " + std::to_string(picture.width / 320));
+                if (argc > 1 && wheel) save(argv[1], (std::string("letters") + std::to_string(h) + page).c_str(), picture);
+                // the pointer on every line finds it: walking down the panel meets each line once, in order
+                std::vector<int> met;
+                for (int y = 0; y < h; ++y)
+                    if (menu.select_at(w / 2, y) && (met.empty() || met.back() != menu.wheel_line())) met.push_back(menu.wheel_line());
+                check(!met.empty() && std::is_sorted(met.begin(), met.end()) && met.back() == (page[0] == 'w' ? 17 : last), at + ": the pointer");
+            }
+        }
     for (const bool before : {false, true}) {
         for (const auto &[w, h] : {std::pair{640, 480}, std::pair{960, 720}, std::pair{1920, 1080}}) {
             quickmenu::Menu menu;
@@ -82,18 +138,21 @@ int main(int argc, char **argv) {
             const std::string name = std::string(before ? "before" : "game") + std::to_string(h);
             check(picture.width <= w && picture.height <= h, name + " fits");
             if (argc > 1) save(argv[1], name.c_str(), picture);
-            // walk to "More settings", change a row, come back
-            for (int i = 0; menu.option_row() < 0 && i < 20; ++i) {
-                if (menu.choose() == quickmenu::Command::none && menu.option_row() == 0) break;
-                menu.open(before);
-                for (int n = 0; n <= i; ++n) menu.move(1);
+            for (const auto &[page, place] : pages) {  // walk to the page, look at it, come back
+                const std::string at = name + page;
+                check(walk_to(menu, place, before) && menu.side() == quickmenu::Command::option, at + " opens");
+                rows_of(place);
+                menu.draw(w, h, v, picture);
+                check(picture.width <= w && picture.height <= h, at + " fits");
+                if (argc > 1) save(argv[1], at.c_str(), picture);
+                menu.move(-2);
+                if (place == options::Place::display)
+                    check(menu.choose() == quickmenu::Command::none && menu.choose() == quickmenu::Command::reset_picture, at + " reset asks once");
+                else check(menu.choose() == (menu.option_row() >= 0 ? quickmenu::Command::option : quickmenu::Command::none), at + " has no reset");
+                walk_to(menu, place, before);
+                menu.move(-1);
+                check(menu.choose() == quickmenu::Command::none && menu.option_row() < 0 && menu.is_open(), at + " back");
             }
-            check(menu.option_row() == 0 && menu.side() == quickmenu::Command::option, name + " more settings");
-            menu.draw(w, h, v, picture);
-            check(picture.width <= w && picture.height <= h, name + " more fits");
-            if (argc > 1) save(argv[1], (name + "more").c_str(), picture);
-            menu.move(-1);
-            check(menu.choose() == quickmenu::Command::none && menu.option_row() < 0 && menu.is_open(), name + " back");
         }
     }
     // the speed in the corner: small, inside the window, at the top right

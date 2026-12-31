@@ -111,7 +111,7 @@ class SavedSettings(unittest.TestCase):
         env, _, arguments = self.switches()
         self.assertEqual(arguments, ["--fullscreen", "--widescreen"])
         self.assertEqual(env, dict(PS2_WIDE_CAMERA="1", PS2_PRESENT_MODE="fifo", PS2_SDL_RENDERER="1", SDL_RENDER_VSYNC="1",
-                                   PS2_ROAD_AF="4", PS2_MIP_FILTER="blend", PS2_PAD_PROFILE="wheel", PS2_PAD_PEDAL_RANGE="2-88,2-88", PS2_WINDOW_SIZE="1000x700",
+                                   PS2_ROAD_AF="4", PS2_MIP_FILTER="blend", PS2_PAD_PROFILE="wheel", PS2_PAD_PEDAL_RANGE="2-88,2-88", PS2_WHEEL_ACTIONS=M["WHEEL_ACTIONS"], PS2_WINDOW_SIZE="1000x700",
                                    PS2_AUTO_SCALE="1"))
         # look, camera, headroom, text filter and the number of the resolution: the runner reads them itself, and F1 may change them
         self.assertEqual(self.switches(headless=True), ({}, [], []))
@@ -123,12 +123,26 @@ class SavedSettings(unittest.TestCase):
                 self.file.write_text(saved, encoding="utf-8")
                 for disc, count in (("SLUS-20721 1.00", 2), ("SLES-52309 1.00", 0), ("SLUS-20721 1.01", 0), ("", 0)):
                     env, _, arguments = M["environment"](M["parse_given"](given, TABLE), M["saved"](self.data, TABLE), False, {}, disc)
-                    self.assertEqual(env, dict(PS2_PAD_PROFILE=layout, PS2_PAD_PEDAL_RANGE="2-88,2-88"))
+                    wheel = dict(PS2_WHEEL_ACTIONS=M["WHEEL_ACTIONS"]) if layout == "wheel" else {}
+                    self.assertEqual(env, dict(PS2_PAD_PROFILE=layout, PS2_PAD_PEDAL_RANGE="2-88,2-88", **wheel))
                     self.assertEqual(len(arguments), count, disc)
         self.file.write_text("", encoding="utf-8")
         for given in ("", "controller-layout=classic"):
             env, _, arguments = M["environment"](M["parse_given"](given, TABLE), M["saved"](self.data, TABLE), False, {}, "SLUS-20721 1.00")
             self.assertEqual(arguments, []); self.assertNotIn("PS2_PAD_PEDAL_RANGE", env)
+
+    def test_wheel_actions(self):
+        """The page has room for 21 letters, a name is one word that wheel.ini keeps, and in a race no button of the console has two meanings."""
+        rows = [row.split("|") for row in M["WHEEL_ACTIONS"].split(";")]
+        self.assertEqual([row[0] for row in rows[:2]], ["gas", "brake"])
+        self.assertEqual(len({row[0] for row in rows}), len(rows))
+        for name, text, button, when in rows:
+            self.assertRegex(name, r"^[a-z_]+$")
+            self.assertLessEqual(len(text), 21)
+            self.assertIn(int(button), range(1, 17))
+            self.assertIn(when, ("", "menu"))
+        racing = [row[2] for row in rows if row[3] != "menu"]
+        self.assertEqual(len(set(racing)), len(racing))
 
     def test_analog_pedal_files(self):
         """The runner reads these files up to the first line it does not understand, and every package and start has to know them."""

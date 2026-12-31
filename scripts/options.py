@@ -23,7 +23,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LIST = HERE / "options.json"
 RUNNER_PATCH = "ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-option-list.patch"  # released, never written again
-LIST_CHANGES = "ps2-native-recomp-zzzzzzzzzzzzzzzzz-option-list.patch"  # from that list to the one of now; released with 1.0.4: then a new name
+RELEASED_CHANGES = ("ps2-native-recomp-zzzzzzzzzzzzzzzzz-option-list.patch",)  # in 1.0.4, never written again either
+LIST_CHANGES = "ps2-native-recomp-zzzzzzzzzzzzzzzzzz-option-list.patch"  # from the released list to the one of now; when it is released, it goes up there
 SIZE = re.compile(r"[0-9]{3,4}x[0-9]{3,4}")
 
 
@@ -152,6 +153,15 @@ def take_argument(arguments, table):
 ANALOG_PEDALS = {"SLUS-20721 1.00": "analog-pedals-slus-20721.txt"}
 
 
+# What a wheel's buttons and pedals can do in this game: the lines of F1's page "Steering wheel", "name|text|button|when" (host/wheel.hpp explains it).
+# The buttons are those of the standard layout in the game's own controller menu, which keeps its choices in numbers of its own. The last ones are for
+# the menus: there Cross is OK and Triangle is Cancel. In a race Cross is the throttle and Triangle does nothing.
+WHEEL_ACTIONS = ";".join((
+    "gas|Accelerator|15|", "brake|Brake|16|", "gear_up|Gear up|10|", "gear_down|Gear down|9|", "handbrake|Hand brake|14|", "view|Change view|12|",
+    "rear|Rear view|11|", "pause|Pause|4|", "choose|Menus: OK|15|menu", "back|Menus: cancel|13|menu", "up|Up: menus, display|5|", "down|Down: menus, display|7|",
+    "menu_left|Left: menus, display|8|", "menu_right|Right: menus, display|6|"))
+
+
 def environment(given, kept, headless=False, current=None, disc=""):
     """The switches for one start: (environment to set, names to remove, runner arguments).
 
@@ -215,6 +225,8 @@ def environment(given, kept, headless=False, current=None, disc=""):
             env[switch] = value(name)
     if value("controller-layout") in ("racing-triggers", "wheel"):
         env["PS2_PAD_PEDAL_RANGE"] = "2-88,2-88"  # the first pressure that this game answers to, and the first that is full
+        if value("controller-layout") == "wheel":
+            env["PS2_WHEEL_ACTIONS"] = WHEEL_ACTIONS
         if disc in ANALOG_PEDALS:
             arguments += ["--patches", str(HERE / ANALOG_PEDALS[disc])]
     # The runner reads these from keys.ini itself. Only a command line choice needs a switch.
@@ -308,7 +320,7 @@ def header(table):
         "",
         "namespace options {",
         "",
-        "enum class Place { main, more, keys };  // the page of the quick menu that shows it",
+        "enum class Place { main, display, more, sound, keys };  // the page of the quick menu that shows it",
         "",
         "struct Choice {",
         "    const char *word;   // in keys.ini",
@@ -338,9 +350,26 @@ def header(table):
 
 
 def released_header(root):
-    """The runner's list as the released patch makes it."""
-    lines = (root / "patches" / RUNNER_PATCH).read_text(encoding="utf-8").splitlines(True)
-    return "".join(line[1:] for line in lines if line.startswith("+") and not line.startswith("+++"))
+    """The runner's list as the released patches make it."""
+    def patch(name):
+        return (root / "patches" / name).read_text(encoding="utf-8").splitlines(True)
+
+    text = [line[1:] for line in patch(RUNNER_PATCH) if line.startswith("+") and not line.startswith("+++")]
+    for name in RELEASED_CHANGES:
+        new, at = [], 0
+        for line in patch(name):
+            if line.startswith("@@"):
+                start = int(line.split()[1][1:].split(",")[0]) - 1
+                new += text[at:start]
+                at = start
+            elif at or new:
+                if line[0] in " -":
+                    assert text[at] == line[1:], name
+                    at += 1
+                if line[0] in " +":
+                    new.append(line[1:])
+        text = new + text[at:]
+    return "".join(text)
 
 
 def change_patch(name, old, new):

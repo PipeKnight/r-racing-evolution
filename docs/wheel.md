@@ -12,20 +12,26 @@ switches. The game can apply its own steering assist. Keep the original in-game 
 
 1. Connect the wheel and any separate USB pedals before starting. Check that the OS sees
    them. If a pedal reports its position only after it moves, press and release it once.
-2. Select **Controller layout → Wheel and pedals** in a launcher that exposes this option,
-   or add `--controller-layout wheel` to the launch command. Use windowed mode for calibration.
-   Press F11 to leave full screen. Use the keyboard to navigate menus.
-3. At a quiet menu, press **F6**. Each instruction appears in the window title. Center the
-   wheel, release both pedals and press F6 again. Keep unrelated devices still.
-4. Hold the wheel at the left endpoint and press F6. Repeat at the right endpoint.
-   Center the wheel again. Press only the accelerator fully and press F6. Release it and
-   repeat for the brake. The wizard learns axis direction, endpoint and device for each.
-5. Press one button for each prompt in order, or press F6 to skip that prompt.
-   The targets are L1, R1, Circle, Cross and Start. The first two suit paddles if the
-   game uses those buttons to shift. Esc cancels calibration and retains the old settings.
-6. Release both pedals to enable driving. Reconnect any missing devices. If a device
-   change interrupts calibration, start again with F6. Turn gradually and test
-   throttle and braking before starting a race.
+2. Select **Controller layout → Wheel and pedals** in RecompLauncher, in the window before
+   the start or under **F1 → More settings** (it counts from the next start), or add
+   `--controller-layout wheel` to the launch command.
+3. Press **F6** in the game, or open **F1 → Steering wheel**. The game waits. The page has a
+   line for each thing you can do in this game, and shows what the line uses and how far it
+   is pressed. It works in full screen too.
+4. Choose **Ask for all, one after the other** with Enter. Let go of everything for a second,
+   then do what the page asks: turn fully left and hold, turn fully right and hold, press each
+   pedal to the floor and hold it, then press the button, paddle or pedal for each line.
+   Space leaves a line as it is, Esc stops.
+5. To change a single line, choose it with Enter. Delete empties it. If something is used
+   twice, the line says so.
+6. Close the page with F6 and release both pedals to enable driving. If the devices change
+   while the page asks, start again.
+
+The lines are those of the game's standard controls: accelerator, brake, gear up and down, hand
+brake, change view, rear view, pause, OK and cancel for the menus, and the four directions, which
+move in the menus and change the display while you drive. If you change buttons in the game's own
+controller menu, the lines no longer fit. OK is Cross, the button of the accelerator, so in a race
+it is full throttle.
 
 Wheel mode reserves SDL joystick input for the wheel profile. Use **Classic** or **Racing
 triggers** to play with a normal gamepad. Keyboard buttons remain available. A digital
@@ -34,14 +40,15 @@ only represent one direction at a time. Independent axes allow simultaneous inpu
 
 ## Calibration and compatibility
 
-Settings are stored in `wheel.ini` next to `keys.ini`. Close the game before editing.
-The first line defaults to `wheel-v1 3 100`. The two numbers set the dead zone (0–20
-percent) and steering travel at full lock (25–100 percent). Try `wheel-v1 4 50` for
-a small center dead zone and full lock halfway through the calibrated travel.
-The remaining rows store the SDL GUID and occurrence number, axis or button index,
-rest position and endpoint. Recalibrate after changing drivers or swapping the order
-of identical devices. An invalid profile leaves the wheel inactive. If the title reports
-a save error, check write access to the settings directory.
+Settings are stored in `wheel.ini` next to `keys.ini`. A file of an older version is read, and
+older versions can read a new one: they use steering, pedals and the five buttons they know.
+Close the game before editing. The line that starts with `wheel-v2` counts, by default
+`wheel-v2 3 100`. The two numbers set the dead zone (0–20 percent) and steering travel at full
+lock (25–100 percent). Try `wheel-v2 4 50` for a small center dead zone and full lock halfway
+through the calibrated travel. The rows below it name the action, the device, the kind (`a` axis,
+`b` button, `h` hat), its number, the rest position and the endpoint. Set the wheel up again after
+changing drivers or swapping the order of identical devices. An invalid profile leaves the wheel
+inactive. If the page says that it could not save, check write access to the settings directory.
 
 For optional USB force feedback in source builds, see the section below.
 Physical hardware compatibility still needs confirmation. When reporting results, include
@@ -52,10 +59,12 @@ ranges work, and whether calibration survives a restart.
 
 Build the patched backend target `ps2padtest`. Run it three times with `PS2_PAD_PROFILE`
 set to `classic`, `racing-triggers` and `wheel`. Keep physical gamepads idle.
-The wheel suite attaches virtual SDL steering and pedal devices, steps through calibration
-and reads the guest pad protocol. It checks inverted axes, dead zone, independent and
-combined pedals, simultaneous digital input, release and disconnection. It uses a
-temporary profile. This test does not measure real hardware latency or force feedback.
+The wheel suite attaches virtual SDL steering and pedal devices, goes through the page's
+questions and reads the guest pad protocol. It checks inverted axes, dead zone, independent and
+combined pedals, every line of the page, hats, lines that are changed alone, files of older
+versions, release and disconnection. `PS2_WHEEL_ACTIONS` gives it the lines of this game, see
+`WHEEL_ACTIONS` in `scripts/options.py`. It uses a temporary profile. This test does not measure
+real hardware latency or force feedback.
 
 ## Optional force feedback (source builds)
 
@@ -78,7 +87,7 @@ The normal wheel layout still works without USB emulation. No force is sent by d
 implementation for physical testing. I have not verified direction or strength on a
 real wheel base.
 
-1. Calibrate steering and both pedals with F6 as described above. Verify the input-only
+1. Set up steering and both pedals with F6 as described above. Verify the input-only
    layout first. Use the keyboard in menus and keep the wheel centered.
 2. Start the new build with the same wheel profile and `PS2_WHEEL_FFB=trace`. This
    connects a virtual Logitech Driving Force on PS2 USB port 1. It logs game output
