@@ -93,6 +93,9 @@ def tidy(backend, game, runner, check, prefix=""):
     """True: the files are gone. False: the game needs them. None: nothing to do, or not possible now."""
     note, spare, spent = runner.with_name(".build-files-needed"), backend / ".spare", backend / ".spent"
     shutil.rmtree(spent, ignore_errors=True)
+    for old in backend.glob("tmp*"):  # the folder of a start below that was ended by force; whoever comes here holds the lock of the setup
+        if re.fullmatch(r"tmp[a-z0-9_]{8}", old.name) and old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old, ignore_errors=True)
     names = spent_files(backend, game)
     kind = stamp(runner)
     if not (names or spare.exists()) or (note.is_file() and note.read_text(encoding="ascii", errors="replace") == kind):

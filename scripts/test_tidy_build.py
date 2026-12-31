@@ -74,6 +74,13 @@ class TidyTests(unittest.TestCase):
         self.assertTrue(self.tidy(lambda: True))
         self.assertEqual(self.files(), set(STAYS))
 
+    def test_the_folder_of_a_start_that_was_ended_by_force_goes(self):
+        self.make("tmpab12_x9z/logs/runner.log")
+        for name in ("tmp/kept", "tmp of the player/kept", "tmpab12_x9"):  # not made by tempfile
+            self.make(name)
+        self.assertTrue(self.tidy(lambda: True))
+        self.assertEqual(self.files(), {*STAYS, "tmp/kept", "tmp of the player/kept", "tmpab12_x9"})
+
     def test_a_file_in_use_leaves_everything_as_it_was(self):
         real = Path.rename
 
