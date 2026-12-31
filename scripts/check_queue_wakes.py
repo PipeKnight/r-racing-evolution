@@ -1,4 +1,5 @@
 """Does a waiting thread ever sleep on although there is work for it? Builds the queue of the patched sources with its own stress test and runs it.
+Then, on Linux and macOS: do the compilers of the live translation end with the game, however it ends?
 
 usage: check_queue_wakes.py BACKEND_ZIP
 
@@ -46,6 +47,10 @@ def main():
                 sys.exit("The queue lost a wake-up or a message")
             if not more and not counted:
                 sys.exit("The test did not count any wake-ups, so it shows nothing about them")
+        if os.name != "nt":  # Windows ends them itself, they belong to the job of the game
+            test = work / "exit-compilers"
+            subprocess.run([compiler, "-std=c++20", "-Iruntime/include", "-Iruntime/src", "tests/exit_compilers.cpp", "runtime/src/live_build.cpp", "-o", test, *FLAGS], cwd=sources, check=True)
+            subprocess.run([test], cwd=work, timeout=120, check=True)
 
 
 if __name__ == "__main__":
