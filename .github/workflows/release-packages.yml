@@ -153,6 +153,7 @@ jobs:
         timeout-minutes: 15
         run: python3 -B scripts/check_queue_wakes.py build/ci/backend.zip
       - name: Build and verify the AppImage and tarball
+        if: ${{ !cancelled() }} # also after a failed test: one run then shows both faults, and the job stays red
         shell: bash
         run: bash scripts/Package-Linux.sh build/ci/backend.zip build/ci/release build/ci/appimagetool build/ci/runtime-x86_64
       - name: Upload Linux release files
