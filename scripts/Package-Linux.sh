@@ -53,6 +53,12 @@ tar -xzf "$stage/$base.tar.gz" -C "$stage/unpacked"
 )
 [[ $(env -u APPIMAGE "$stage/unpacked/AppRun" --version) == "R: Racing Evolution Recomp $version" ]]
 [[ $(APPIMAGE_EXTRACT_AND_RUN=1 "$stage/$base.AppImage" --version) == "R: Racing Evolution Recomp $version" ]]
+if [[ -r /dev/fuse && -w /dev/fuse ]] && command -v fusermount3 fusermount >/dev/null; then
+    [[ $(env -u APPIMAGE_EXTRACT_AND_RUN "$stage/$base.AppImage" --version) == "R: Racing Evolution Recomp $version" ]]
+    echo 'The AppImage also starts mounted, as on most systems.'
+else
+    echo 'The AppImage was NOT tried mounted: this system has no FUSE.'
+fi
 (
     cd -- "$stage"
     sha256sum -- "$base.AppImage" "$base.tar.gz" > SHA256SUMS
