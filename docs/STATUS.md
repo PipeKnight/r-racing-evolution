@@ -12,6 +12,22 @@
 
 ## Version 1.0.4, in preparation
 
+**Release commit `4486d5b`, checked on 31 December 2026** with the files of [run 52967459960](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52967459960), on Linux, with the American disc.
+
+- [x] All six files: checksums, contents as in the commit, 86 of 86 patches, icons, version. Of the DMG only the checksum. The AppImage's new tools worked.
+- [x] A complete setup from an empty folder in two parts, 1,100 s and 404 s: the first was ended by force while the opening played unseen, the second went on from there. The line never went backwards. 182 graphics and 25 physics programs, two starts. The tar.gz on the same data: a second setup in 9 s and a start.
+- [x] The update over the published 1.0.3 in 1,015 s: saved game, keys, settings and quick saves unchanged, the old build folder removed, a start.
+- [x] The game against the published 1.0.2 with the same presses: a race from power-on, saving, loading, a quick save. All 412 pictures, the sound and the saved cards are the same, and nothing was compiled while playing.
+- [x] Closed, ended with Quit in F1 and killed while two compilers worked: 1.0.3 leaves both, 1.0.4 none.
+- [x] After the update, in a window on the NVIDIA card: an older quick save loaded with F8, F1 opened and closed the menu, a second start was refused, card, keys and saves stayed as they were. The opening was shown, no race.
+- [x] Show speed and Less input lag in the finished AppImage, in a window with software drawing: the speed stands in the corner, F1 shows both as on, and a choice for one start is not saved.
+- [x] The finished EXE under Wine with a stand-in for PowerShell and the game: a start without a console, another game's disc and an empty file refused, a folder of 0.1.20.
+- [x] The whole Windows setup under Wine with the real disc in a folder with brackets and letters of two alphabets, also in two parts: compiled with the pinned Windows tools, a start, a second setup in 4 s, a move to another drive letter, a start there. The EXE was built from the same files with one line changed for Wine, and a program stood in for PowerShell and bash.
+- Left out, because nothing of it changed since 1.0.3: a start with each of the launcher's settings, and changing the internal resolution during a race.
+- [ ] A complete setup and the game on a real Windows computer, and on a Mac.
+
+What is new:
+
 - [ ] The compilers end with the game (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzz-stop-compilers.patch`, from WRC II Extreme Recomp `0c0f0b2`, with parts of the engine ps2nr; one line placed by hand). On Linux and macOS they went on after the window was closed. On every system a game that is closed while it waits for one no longer waits until it is done.
   - [x] The real game on Linux, American disc, 31 December 2026, in a window with nothing compiled before: closed, ended with Quit in F1 and killed while two compilers worked. With 1.0.3 both compilers were still there a second after each end, now none. The closed game itself was gone after 1 to 5 s, with 1.0.3 as well.
   - [x] The engine's own test on Linux (`tests/exit_compilers.cpp`, now part of `scripts/check_queue_wakes.py`). It runs on GitHub's Linux and Mac in every "Release packages" run.
