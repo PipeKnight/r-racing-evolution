@@ -6,6 +6,8 @@ New here: closing the window or "Quit" in F1 stops them at once, on every system
 unseen, until its compilers were done. Test: ps2exitcompilerstest, no game needed.
 By PipeKnight, from my engine ps2nr (ad607f9 and 1c886f8, MIT), placed by hand in this version. No game code is in this patch.
 In R: Racing Evolution Recomp from WRC II Extreme Recomp 0c0f0b2; one line of window.cpp was placed by hand.
+Changed here as well: one structured binding of the engine in compile_and_link() is two named variables, because clang before 16 refuses it in a
+lambda. The setup brings a newer clang; GitHub's Ubuntu 22.04, which builds the test of this patch, has clang 14.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index ceea533..394a749 100644
@@ -121,13 +123,15 @@ index 522e0e7..68717ce 100644
          }
          if (e.type == SDL_JOYBUTTONDOWN) join_pad(e.jbutton.which);
 diff --git a/runtime/src/live_build.cpp b/runtime/src/live_build.cpp
-index f1ccf5e..e54db21 100644
 --- a/runtime/src/live_build.cpp
 +++ b/runtime/src/live_build.cpp
-@@ -92,6 +92,38 @@ HANDLE compiler_job() {
- }
- #endif
- 
+@@ -89,6 +89,38 @@
+         return h;
+     }();
+     return job;
++}
++#endif
++
 +#ifndef _WIN32
 +// Linux and macOS: what the job above does on Windows. A shell waits on a pipe that only this program holds open and leads a process group
 +// that every compiler joins (and the linker a compiler starts). When this program ends, in whatever way (also a crash or SIGKILL), the
@@ -157,13 +161,10 @@ index f1ccf5e..e54db21 100644
 +        return pid;
 +    }();
 +    return group;
-+}
-+#endif
-+
- // Starts a program with its output (both streams) appended to log. Runs below normal priority, the game comes first, unless the
- // machine is so busy that this left the compiler no time at all (normal_priority) or the caller asks for normal priority.
- bool spawn(const std::vector<std::string> &args, const fs::path &log, Process &out, bool below_normal) {
-@@ -137,7 +169,16 @@ bool spawn(const std::vector<std::string> &args, const fs::path &log, Process &o
+ }
+ #endif
+ 
+@@ -137,7 +169,16 @@
      posix_spawn_file_actions_adddup2(&actions, 1, 2);
      posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0);
      pid_t pid = -1;
@@ -181,6 +182,16 @@ index f1ccf5e..e54db21 100644
      posix_spawn_file_actions_destroy(&actions);
      if (status != 0) return false;
      if (low) setpriority(PRIO_PROCESS, static_cast<id_t>(pid), 10);
+@@ -419,7 +460,8 @@
+     bool ok = true;
+     auto t = Clock::now();
+     const auto reap = [&] {
+-        auto [process, index] = running.front();
++        Process process = running.front().first;  // by its own name: clang before 16 cannot use a structured binding in the lambda below
++        const std::size_t index = running.front().second;
+         running.erase(running.begin());
+         const int code = wait_for(process, [&] {
+             watch_priority(t, job);
 diff --git a/tests/exit_compilers.cpp b/tests/exit_compilers.cpp
 new file mode 100644
 index 0000000..27fc297
