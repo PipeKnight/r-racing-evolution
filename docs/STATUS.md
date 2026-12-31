@@ -23,7 +23,8 @@
 - [x] Show speed and Less input lag in the finished AppImage, in a window with software drawing: the speed stands in the corner, F1 shows both as on, and a choice for one start is not saved.
 - [x] The finished EXE under Wine with a stand-in for PowerShell and the game: a start without a console, another game's disc and an empty file refused, a folder of 0.1.20.
 - [x] The whole Windows setup under Wine with the real disc in a folder with brackets and letters of two alphabets, also in two parts: compiled with the pinned Windows tools, a start, a second setup in 4 s, a move to another drive letter, a start there. The EXE was built from the same files with one line changed for Wine, and a program stood in for PowerShell and bash.
-- Left out, because nothing of it changed since 1.0.3: a start with each of the launcher's settings, and changing the internal resolution during a race.
+- [x] A start with each of the launcher's settings, two of them new, with software drawing: 65 starts, each is read and stays saved. How they look on a graphics card was not looked at again.
+- Left out, because nothing of it changed since 1.0.3: changing the internal resolution during a race.
 - [ ] A complete setup and the game on a real Windows computer, and on a Mac.
 
 What is new:
