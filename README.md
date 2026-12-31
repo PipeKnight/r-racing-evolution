@@ -23,7 +23,7 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 The F1 menu has bigger letters in small windows, and its settings stand on three pages now. **Display settings** has the display mode (F11 as before), window size, VSync, less input lag, the speed display, the camera distance and **Reset picture filters**. **Sound** has the mix headroom. The rest is under **More settings**. All of them work as before.
 
-## Upcoming v1.0.4
+## Changes in v1.0.4
 
 **Racing Triggers** and **Wheel and pedals** now give you a gradual throttle and brake on the American disc (SLUS-20721 version 1.00): a light press is a little throttle, a full press is full throttle. Until now both worked as switches, because the game only listens to the pressure after ANALOG was chosen under **Options → Controller → Accelerator/Brakes**. These two layouts now make that choice for you each time they are used, and the whole travel of the pedal is spread over the range the game answers to. The game's own options page still shows your earlier choice. **Classic** stays as it was. The way to spread the travel comes from Enthusia Professional Racing Recomp.
 

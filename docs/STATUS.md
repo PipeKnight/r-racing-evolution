@@ -10,9 +10,11 @@
   - [x] `scripts/Test-Options.cpp`: every setting is on a page, every page opens, fits and is found by the pointer from 640x448 to 3840x2160, no line is cut off, the reset asks once.
   - [x] The real game in windows of 640x480 and 1280x720 with key presses, American disc, software drawing, 31 December 2026: F1 and F6 open their pages, a new camera distance is kept, a line of the wheel page is asked for, emptied and left as it is, F6 closes it. Without a `wheel.ini` nothing is pressed by itself, and at a start from power-on the note about F6 stands over the picture for its eight seconds.
 
-## Version 1.0.4, in preparation
+## Version 1.0.4
 
-**Release commit `4486d5b`, checked on 31 December 2026** with the files of [run 52967459960](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52967459960), on Linux, with the American disc.
+Published on 31 December 2026 from `4486d5b`, built in [run 52967459960](https://github.com/PipeKnight/r-racing-evolution/actions/runs/52967459960). The six [public files](https://github.com/PipeKnight/r-racing-evolution/releases/tag/v1.0.4) have the checksums of the ones checked here. Its card in RecompLauncher's Developer Hub has not been looked at yet.
+
+**Release commit `4486d5b`, checked on 31 December 2026** on Linux, with the American disc.
 
 - [x] All six files: checksums, contents as in the commit, 86 of 86 patches, icons, version. Of the DMG only the checksum. The AppImage's new tools worked.
 - [x] A complete setup from an empty folder in two parts, 1,100 s and 404 s: the first was ended by force while the opening played unseen, the second went on from there. The line never went backwards. 182 graphics and 25 physics programs, two starts. The tar.gz on the same data: a second setup in 9 s and a start.
