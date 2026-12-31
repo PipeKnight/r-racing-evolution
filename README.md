@@ -7,7 +7,7 @@ Every setting of the F1 menu can be chosen before the game runs. All of them are
 - **Windows:** the window that asks for the disc lists the settings. **Change keys...** opens the keyboard and gamepad pages once the first setup is done.
 - **Linux and macOS:** the same menu as F1 opens before the game. It works with keyboard, mouse and controller. Choose **Play** to start. On Linux it opens when you start the AppImage without options, or with `--settings`.
 - **RecompLauncher:** the settings on the game's page change the same file, the keyboard keys included.
-- **In the game:** press **F1**. **More settings** holds the ones that count from the next start.
+- **In the game:** press **F1**. **More settings** holds the rest. Most of them count from the next start; a line that says **at once** changes the running game.
 
 To go straight to the game, select **Skip this window next time** on Windows, or set **More settings → Window before the start** to Skip. To see it again, hold **Shift** while opening the EXE or set it back to Show in F1. On Windows it also returns when the disc image has moved.
 
@@ -28,6 +28,8 @@ On Windows you can choose where the game's files go. The start window shows the 
 Less is left behind after the setup. The files that only the build needed are deleted: on Windows more than 600 MB of tools and the files of the build, on Linux about 250 MB. The game starts once without a window before anything goes for good, and if it does not run without them, they stay. On Windows the setup also kept a second name for your disc image, so deleting the image did not free its space. That name goes too. An update that builds the game again downloads the tools once more on Windows, about 286 MB.
 
 On macOS 14.4 and later the threads of the game wake each other at once. Until now a thread without work slept for a millisecond and then looked again.
+
+Two new settings, both off at first: **Less input lag** lets no picture wait to be drawn, so a press shows sooner, but it can cost speed on slow computers. **Show speed** writes the pictures a second into the corner of the window, now / full. You find them in RecompLauncher, in the window before the start and under **F1 → More settings**, where they work at once. For one start: `--less-lag on`, `--show-speed on`.
 
 The setup plays the opening of the game unseen and gives it 15 minutes. A computer that needs longer now still gets the graphics and physics programs of all scenes prepared. Until now they were left out as well.
 

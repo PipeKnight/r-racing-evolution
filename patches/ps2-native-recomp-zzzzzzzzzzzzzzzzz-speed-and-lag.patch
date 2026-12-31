@@ -1,0 +1,253 @@
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index 770e953..df9f5df 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -421,7 +421,7 @@ void Menu::draw(int window_width, int window_height, const Values &values, Pictu
+     std::vector<std::string> lines(static_cast<std::size_t>(kEntries));
+     std::size_t chars = std::max(kTitleText.size(), kHint.size());
+     for (int i = 0; i < kEntries; ++i) {
+-        if (more) lines[i] = i < more_rows_ ? row(values.more_rows[i].label.c_str(), values.more_rows[i].keys) : "Back";
++        if (more) lines[i] = i < more_rows_ ? row(values.more_rows[i].label.c_str(), values.more_rows[i].keys) + (values.more_rows[i].at_once && !before_start_ ? "  at once" : "") : "Back";
+         else lines[i] = entry_text(shown.list[i].command, values, before_start_, quit_armed_, defaults_armed_);
+         chars = std::max(chars, lines[i].size() + 5);  // room for the dim key at the right end
+     }
+@@ -489,4 +489,10 @@ void Menu::draw_note(int window_width, int window_height, const std::string &tex
+     for (std::size_t i = 0; i < lines.size(); ++i) c.text(pad * s, (pad + 11 * static_cast<int>(i)) * s, s, lines[i], kTitle);
+ }
+ 
++void Menu::draw_speed(int window_width, int window_height, const std::string &text, Picture &out) {
++    draw_note(window_width, window_height, text, out);
++    out.x = std::max(0, window_width - out.width - window_height / 60);
++    out.y = std::max(0, window_height / 60);
++}
++
+ }  // namespace quickmenu
+diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
+index 4d65808..4e2d766 100644
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -36,9 +36,10 @@ struct Values {
+     // the keys page: one row per button (label and its keys, in the order of keys.ini) and a message line (what the last change did)
+     struct KeyRow {
+         std::string label, keys;
++        bool at_once = false;  // a setting that changes the running game
+     };
+     std::vector<KeyRow> key_rows;
+-    std::vector<KeyRow> more_rows;  // the settings for the next start: label and value
++    std::vector<KeyRow> more_rows;  // the page More settings: label and value
+     std::string key_note;
+ };
+ 
+@@ -75,6 +76,7 @@ public:
+     void draw(int window_width, int window_height, const Values &values, Picture &out);
+     // A small panel with one line of text at the top of the window (for a few seconds after the menu is closed: "Saved", "Loaded")
+     static void draw_note(int window_width, int window_height, const std::string &text, Picture &out);
++    static void draw_speed(int window_width, int window_height, const std::string &text, Picture &out);  // small, in the top right corner
+ 
+ private:
+     bool open_ = false;
+diff --git a/host/window.cpp b/host/window.cpp
+index 2078b8f..522e0e7 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -184,6 +184,9 @@ int g_look = keymap::kDefaultLook;
+ bool g_look_forced = false;
+ // The other settings of keys.ini that a launch option can override for one run, which then does not change the saved one
+ bool g_camera_forced = false, g_headroom_forced = false, g_pad_forced = false;
++bool g_lag_forced = false, g_speed_forced = false;  // PS2_PICTURE_QUEUE and PS2_SHOW_SPEED: for this run, not written into keys.ini
++bool g_show_speed = false;
++std::string g_speed_text;  // the pictures a second of the last second (Show speed)
+ bool g_settings_play = false;   // there: Play was chosen
+ bool g_settings_only = false;  // ps2run --settings: the menu before the start, no game
+ 
+@@ -681,6 +684,14 @@ void apply_camera(const std::string &word) {
+     ps2::chase::factor.store(ps2::chase::steps[step < 0 ? 0 : step], std::memory_order_relaxed);
+ }
+ 
++// "Less input lag" lets no picture wait to be drawn, else two. Then the game waits for every picture, which can cost speed on a slow computer.
++void apply_less_lag(bool on) { ps2::set_picture_queue(on ? 0 : 2); }
++
++void apply_show_speed(bool on) {
++    g_show_speed = on;
++    if (!on) g_speed_text.clear();
++}
++
+ void remember_keys_time() {
+     std::error_code error;
+     const auto t = std::filesystem::last_write_time(ps2::os::path(g_keys_path), error);
+@@ -730,6 +741,8 @@ void load_keys() {
+     ps2::mix::headroom_db.store(config.headroom_db, std::memory_order_relaxed);
+     if (!g_look_forced && config.look >= 0) g_look = config.look;
+     if (!g_camera_forced) apply_camera(keymap::option_word(config, "camera_distance"));
++    if (!g_lag_forced) apply_less_lag(keymap::option_word(config, "less_lag") == "on");
++    if (!g_speed_forced) apply_show_speed(keymap::option_word(config, "show_speed") == "on");
+     g_keys.look = g_look;
+     ps2::set_video_options(static_cast<std::uint32_t>(g_look));
+     remember_keys_time();
+@@ -1129,7 +1142,7 @@ std::string option_step(const char *key, const std::string &word, int step) {
+     return word;
+ }
+ 
+-// the settings that wait for the next start, in the order of the list
++// the settings of the page "More settings", in the order of the list
+ const options::Option *later_option(int row) {
+     for (const options::Option &o : options::kAll)
+         if (o.place == options::Place::more && row-- == 0) return &o;
+@@ -1165,6 +1178,11 @@ void read_launch_settings() {
+         g_headroom_forced = true;
+         g_keys.headroom_db = std::atoi(options::k_mix_headroom_db[at].word);
+     }
++    g_lag_forced = !ps2::os::env("PS2_PICTURE_QUEUE").empty();  // the drawing thread reads the number itself
++    if (const std::string word = ps2::os::env("PS2_SHOW_SPEED"); word == "on" || word == "off") {
++        g_speed_forced = true;
++        apply_show_speed(word == "on");
++    }
+     if (const std::string list = ps2::os::env("PS2_PAD_BUTTONS"); !list.empty()) g_pad_forced = g_keys.pad.parse(list);
+ }
+ 
+@@ -1202,10 +1220,17 @@ bool scale_is_live(const std::string &word) {
+     return at >= 0 && options::k_scale[at].live;
+ }
+ 
++// What a line of "More settings" says: the running game's value where it changes at once, else what keys.ini keeps for the next start.
++std::string more_word(const options::Option &o) {
++    if (!g_settings_only && !std::strcmp(o.key, "less_lag")) return ps2::picture_queue() < 2 ? "on" : "off";
++    if (!g_settings_only && !std::strcmp(o.key, "show_speed")) return g_show_speed ? "on" : "off";
++    return keymap::option_word(g_keys, o.key);
++}
++
+ // Makes the panel (the menu, or the note after it) for the window's size and hands it to the one who draws (or takes it away).
+ void menu_paint(bool show_again = true) {
+     if (show_again) g_menu_redraw = true;
+-    g_overlay_on = g_menu.is_open() || !g_note_text.empty();
++    g_overlay_on = g_menu.is_open() || !g_note_text.empty() || !g_speed_text.empty();
+     if (!g_overlay_on) {
+ #ifdef PS2_GPU
+         if (g_gpu_present) ps2::gs::gpu::set_overlay(nullptr, 0, 0, 0, 0);
+@@ -1226,7 +1251,7 @@ void menu_paint(bool show_again = true) {
+         while (step + 1 < static_cast<int>(std::size(ps2::chase::steps)) && ps2::chase::factor.load() != ps2::chase::steps[step]) ++step;
+         v.camera = options::k_camera_distance[step].label;
+         for (int i = 0; const options::Option *o = later_option(i); ++i)
+-            v.more_rows.push_back({o->label, keymap::option_label(o->key, keymap::option_word(g_keys, o->key))});
++            v.more_rows.push_back({o->label, keymap::option_label(o->key, more_word(*o)), o->choices[0].live});
+         v.sharp_now = g_sharp_now;
+         v.sharp_next = g_sharp_next;
+         v.sharp_locked = g_sharp_locked;
+@@ -1252,7 +1277,8 @@ void menu_paint(bool show_again = true) {
+         }
+         g_menu.draw(w, h, v, g_menu_picture);
+     } else {
+-        quickmenu::Menu::draw_note(w, h, g_note_text, g_menu_picture);
++        if (g_note_text.empty()) quickmenu::Menu::draw_speed(w, h, g_speed_text, g_menu_picture);
++        else quickmenu::Menu::draw_note(w, h, g_note_text, g_menu_picture);
+     }
+     const quickmenu::Picture &p = g_menu_picture;
+ #ifdef PS2_GPU
+@@ -1450,7 +1476,13 @@ void menu_command(quickmenu::Command c, int step) {
+         break;
+     }
+     case Command::option:
+-        if (const options::Option *o = later_option(g_menu.option_row())) save_option(o->key, option_step(o->key, keymap::option_word(g_keys, o->key), step));
++        if (const options::Option *o = later_option(g_menu.option_row())) {
++            const std::string word = option_step(o->key, more_word(*o), step);
++            const bool lag = !std::strcmp(o->key, "less_lag"), speed = !std::strcmp(o->key, "show_speed");
++            if (lag) apply_less_lag(word == "on");
++            if (speed) apply_show_speed(word == "on");
++            if (!(lag && g_lag_forced) && !(speed && g_speed_forced)) save_option(o->key, word);
++        }
+         break;
+     case Command::scale:
+         g_menu_scale_word = option_step("scale", g_menu_scale_word.empty() ? scale_word() : g_menu_scale_word, step);
+@@ -2170,6 +2202,14 @@ void show_speed() {
+     std::snprintf(title, sizeof title, "ps2-native-recomp  %.1f fps (target %d)  CPU %.0f%%  GPU %.0f%%  RAM %.0f MB  audio %.0f ms%s", static_cast<double>(frames) / seconds, target_hz,
+                   (cpu - cpu_start) / seconds * 100.0, (gpu - gpu_start) / (seconds * 10.0), resident_mb(), queued, stretched);
+     g_speed_title = title;
++    if (g_show_speed) {
++        char shown[32];
++        std::snprintf(shown, sizeof shown, "%.0f / %d", static_cast<double>(frames) / seconds, target_hz);
++        if (g_speed_text != shown) {
++            g_speed_text = shown;
++            if (!g_menu.is_open() && g_note_text.empty()) menu_paint(false);
++        }
++    }
+     const auto extent = ps2::render_extent::read();
+     if (!extent.empty()) {
+         g_speed_title += "  |  " + extent;
+diff --git a/runtime/include/ps2/system.hpp b/runtime/include/ps2/system.hpp
+index 9356f56..71a79fc 100644
+--- a/runtime/include/ps2/system.hpp
++++ b/runtime/include/ps2/system.hpp
+@@ -158,6 +158,9 @@ void run_vu_thread();
+ double vu_thread_idle_ms();
+ std::uint64_t vu1_interpreted_calls();
+ void post_present();
++// How many pictures may wait to be drawn while the emulation goes on: 0 to 2. 2 unless PS2_PICTURE_QUEUE or the window (Less input lag) says less.
++void set_picture_queue(int waiting);
++int picture_queue();
+ std::uint32_t picture_frame();  // the emulation frame of the picture render_pending is presenting now
+ enum class Rendered { idle, presented, busy };
+ Rendered render_pending(bool surface, const std::function<void(const std::uint32_t *rgba, std::uint32_t width, std::uint32_t height)> &copy,
+diff --git a/runtime/src/gs/gs.cpp b/runtime/src/gs/gs.cpp
+index 202cef6..b2e35e1 100644
+--- a/runtime/src/gs/gs.cpp
++++ b/runtime/src/gs/gs.cpp
+@@ -1971,13 +1971,25 @@ std::uint32_t g_present_frame = 0;
+ 
+ std::uint32_t present_frame() { return g_present_frame; }
+ 
++// Each waiting picture is one more between a press and the screen when drawing is slower than the game. PS2_PICTURE_QUEUE=0..2, else 2.
++std::atomic<std::uint32_t> &picture_queue() {
++    static std::atomic<std::uint32_t> waiting = [] {
++        const std::string value = os::env("PS2_PICTURE_QUEUE");
++        if (value.size() == 1 && value[0] >= '0' && value[0] <= '2') return static_cast<std::uint32_t>(value[0] - '0');
++        if (!value.empty()) std::fprintf(stderr, "[gs] PS2_PICTURE_QUEUE is 0, 1 or 2, ignored\n");
++        return 2u;
++    }();
++    return waiting;
++}
++
+ void post_present() {
+     const DisplayRegs regs = display_regs();
+     queue::post(queue::kPresent, static_cast<std::uint32_t>(frame_count()), 0, &regs, sizeof regs);
+     ++g_posted_presents;
+     queue::stats_vblank(static_cast<std::uint32_t>(frame_count()), g_posted_presents - g_presented.load(), kernel::pace_pictures(),
+                         kernel::pace_refreshes(), kernel::pace_copies());   // PS2_WAIT_STATS only
+-    for (std::uint32_t done = g_presented.load(); g_posted_presents - done > 2; done = g_presented.load()) queue::wait(g_presented, done, queue::Wait::Present);
++    const std::uint32_t waiting = picture_queue();
++    for (std::uint32_t done = g_presented.load(); g_posted_presents - done > waiting; done = g_presented.load()) queue::wait(g_presented, done, queue::Wait::Present);
+ }
+ 
+ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms) {
+diff --git a/runtime/src/gs/gs.hpp b/runtime/src/gs/gs.hpp
+index 4f5d888..b203693 100644
+--- a/runtime/src/gs/gs.hpp
++++ b/runtime/src/gs/gs.hpp
+@@ -3,6 +3,7 @@
+ #include "ps2/cpu.hpp"
+ #include "ps2/system.hpp"
+ 
++#include <atomic>
+ #include <cstdint>
+ #include <functional>
+ #include <vector>
+@@ -129,6 +130,7 @@ bool present(const DisplayRegs &regs);
+ void start_thread();
+ void flush_and_wait();
+ void post_present();
++std::atomic<std::uint32_t> &picture_queue();
+ std::uint32_t present_frame();  // the emulation frame the picture that is being presented belongs to (drawing thread)
+ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms);
+ double gpu_busy_ms();
+diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
+index eeeeb0d..49e9bad 100644
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -1345,6 +1345,8 @@ void run_vu_thread() {
+     }
+ }
+ void post_present() { gs::post_present(); }
++void set_picture_queue(int waiting) { gs::picture_queue() = static_cast<std::uint32_t>(std::clamp(waiting, 0, 2)); }
++int picture_queue() { return static_cast<int>(gs::picture_queue().load()); }
+ std::uint32_t picture_frame() { return gs::present_frame(); }
+ 
+ Rendered render_pending(bool surface, const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> &copy,

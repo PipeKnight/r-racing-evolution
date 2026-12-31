@@ -1,4 +1,5 @@
 """One list of settings: every form of it is in step, and saved values reach the runner."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,12 +23,18 @@ class ListInStep(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertEqual(path.read_text(encoding="utf-8"), text, "run: python scripts/options.py generate")
 
+    def test_the_released_list_stays(self):
+        """An update of an installed game needs the released patches as they were. What is new in the list has a patch of its own."""
+        patch = (ROOT / "patches" / M["RUNNER_PATCH"]).read_bytes()
+        self.assertEqual(hashlib.sha256(patch).hexdigest(), "965ed6d11e1079dc9976d02dd59d24f22f2cde4e9915fb615cb08033694bdc51")
+        self.assertGreater(M["LIST_CHANGES"], M["RUNNER_PATCH"])
+
     def test_every_option_everywhere(self):
         """The F1 menu, the start window, the launcher profile and the command line know the same options and values."""
         profile = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))
         settings = {s["id"]: s for s in profile["settings"]}
         window = (HERE / "OptionList.cs").read_text(encoding="utf-8")
-        menu = (ROOT / "patches" / M["RUNNER_PATCH"]).read_text(encoding="utf-8")
+        menu = M["header"](TABLE)
         for name, option in OPTIONS.items():
             with self.subTest(name):
                 self.assertIn(f'new Option("{name}", "{option["key"]}"', window)

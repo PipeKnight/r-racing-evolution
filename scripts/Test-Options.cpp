@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
     quickmenu::Values v;
     v.look = keymap::look_name(5), v.scale = keymap::option_label("scale", "1"), v.camera = keymap::option_label("camera_distance", "farther");
     for (const options::Option &o : options::kAll)
-        if (o.place == options::Place::more) v.more_rows.push_back({o.label, o.choices[0].label});
+        if (o.place == options::Place::more) v.more_rows.push_back({o.label, o.choices[0].label, o.choices[0].live});
     quickmenu::Picture picture;
     for (const bool before : {false, true}) {
         for (const auto &[w, h] : {std::pair{640, 480}, std::pair{960, 720}, std::pair{1920, 1080}}) {
@@ -95,6 +95,12 @@ int main(int argc, char **argv) {
             menu.move(-1);
             check(menu.choose() == quickmenu::Command::none && menu.option_row() < 0 && menu.is_open(), name + " back");
         }
+    }
+    // the speed in the corner: small, inside the window, at the top right
+    for (const auto &[w, h] : {std::pair{640, 480}, std::pair{1920, 1080}, std::pair{3840, 2160}}) {
+        quickmenu::Menu::draw_speed(w, h, "60 / 60", picture);
+        check(picture.x + picture.width <= w && picture.x > w * 2 / 3 && picture.y < h / 20 && picture.height < h / 8, "speed at " + std::to_string(h));
+        if (argc > 1) save(argv[1], ("speed" + std::to_string(h)).c_str(), picture);
     }
     std::printf("%d values, %d failures\n", values, failures);
     return failures != 0;

@@ -117,6 +117,24 @@
       ]
     },
     {
+      "id": "less-lag", "key": "less_lag", "label": "Less input lag", "group": "Picture", "menu": "more", "live": true, "env": "PS2_PICTURE_QUEUE",
+      "help": "Less input lag; can cost speed on slow PCs.",
+      "default": "off",
+      "choices": [
+        {"word": "off", "label": "Off"},
+        {"word": "on", "label": "On"}
+      ]
+    },
+    {
+      "id": "show-speed", "key": "show_speed", "label": "Show speed", "group": "Picture", "menu": "more", "live": true, "env": "PS2_SHOW_SPEED",
+      "help": "Pictures a second in the corner: now / full.",
+      "default": "off",
+      "choices": [
+        {"word": "off", "label": "Off"},
+        {"word": "on", "label": "On"}
+      ]
+    },
+    {
       "id": "mix-headroom", "key": "mix_headroom_db", "label": "Mix headroom", "group": "Sound", "menu": "main", "live": true, "env": "PS2_MIX_HEADROOM",
       "help": "A quieter mix leaves room for loud peaks. Try it if loud sounds crackle.",
       "default": "0",

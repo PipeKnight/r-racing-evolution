@@ -1,0 +1,21 @@
+diff --git a/host/option_list.hpp b/host/option_list.hpp
+--- a/host/option_list.hpp
++++ b/host/option_list.hpp
+@@ -34,6 +34,8 @@
+ inline constexpr Choice k_mip_filter[] = {{"guest", "Game settings", false}, {"base", "Base only", false}, {"blend", "Blend available levels", false}};
+ inline constexpr Choice k_vsync[] = {{"auto", "Auto", false}, {"on", "On", false}, {"off", "Off", false}};
+ inline constexpr Choice k_presentation[] = {{"standard", "Standard", false}, {"sdl", "SDL compatibility", false}};
++inline constexpr Choice k_less_lag[] = {{"off", "Off", true}, {"on", "On", true}};
++inline constexpr Choice k_show_speed[] = {{"off", "Off", true}, {"on", "On", true}};
+ inline constexpr Choice k_mix_headroom_db[] = {{"0", "0 dB (original)", true}, {"3", "3 dB", true}, {"6", "6 dB", true}, {"9", "9 dB", true}, {"12", "12 dB", true}};
+ inline constexpr Choice k_controller_layout[] = {{"classic", "Classic", false}, {"racing-triggers", "Racing triggers", false}, {"wheel", "Wheel and pedals", false}};
+ inline constexpr Choice k_pad_buttons[] = {{"Cross, Circle, Square, Triangle, L1, R1, L3, R3", "Standard", true}, {"Circle, Cross, Square, Triangle, L1, R1, L3, R3", "Swap Cross and Circle", true}, {"Cross, Circle, Triangle, Square, L1, R1, L3, R3", "Swap Square and Triangle", true}, {"Square, Circle, Cross, Triangle, L1, R1, L3, R3", "Swap Cross and Square", true}, {"Cross, Circle, Square, Triangle, R1, L1, L3, R3", "Swap L1 and R1", true}, {"Cross, Circle, Square, Triangle, L1, R1, R3, L3", "Swap L3 and R3", true}};
+@@ -51,6 +53,8 @@
+     {"mip_filter", "Texture mip levels", "guest", k_mip_filter, 3, Place::more, false},
+     {"vsync", "VSync", "auto", k_vsync, 3, Place::more, false},
+     {"presentation", "Window presentation", "standard", k_presentation, 2, Place::more, false},
++    {"less_lag", "Less input lag", "off", k_less_lag, 2, Place::more, false},
++    {"show_speed", "Show speed", "off", k_show_speed, 2, Place::more, false},
+     {"mix_headroom_db", "Mix headroom", "0", k_mix_headroom_db, 5, Place::main, false},
+     {"controller_layout", "Controller layout", "classic", k_controller_layout, 3, Place::more, false},
+     {"pad_buttons", "Gamepad buttons", "Cross, Circle, Square, Triangle, L1, R1, L3, R3", k_pad_buttons, 6, Place::keys, false},

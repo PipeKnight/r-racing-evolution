@@ -460,6 +460,52 @@
       }
     },
     {
+      "id": "less-lag",
+      "label": "Less input lag",
+      "group": "Picture",
+      "help": "Less input lag; can cost speed on slow PCs.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "less_lag": "off"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "less_lag": "on"
+          }
+        }
+      ],
+      "defaults": {
+        "less_lag": "off"
+      }
+    },
+    {
+      "id": "show-speed",
+      "label": "Show speed",
+      "group": "Picture",
+      "help": "Pictures a second in the corner: now / full.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "show_speed": "off"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "show_speed": "on"
+          }
+        }
+      ],
+      "defaults": {
+        "show_speed": "off"
+      }
+    },
+    {
       "id": "mix-headroom",
       "label": "Mix headroom",
       "group": "Sound",

@@ -13,6 +13,7 @@ the ones given on the command line into the runner's switches.
 """
 
 import argparse
+import difflib
 import json
 import os
 import re
@@ -21,7 +22,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LIST = HERE / "options.json"
-RUNNER_PATCH = "ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-option-list.patch"
+RUNNER_PATCH = "ps2-native-recomp-z-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-option-list.patch"  # released, never written again
+LIST_CHANGES = "ps2-native-recomp-zzzzzzzzzzzzzzzzz-option-list.patch"  # from that list to the one of now; released with 1.0.4: then a new name
 SIZE = re.compile(r"[0-9]{3,4}x[0-9]{3,4}")
 
 
@@ -218,7 +220,9 @@ def environment(given, kept, headless=False, current=None, disc=""):
     # The runner reads these from keys.ini itself. Only a command line choice needs a switch.
     if "text-filter" in given:
         env["PS2_SHARP_2D"] = {"soft": "0", "sharp": "1", "sharpest": "2"}[given["text-filter"]]
-    for name, switch in (("look", "PS2_LOOK"), ("camera-distance", "PS2_CAMERA_DISTANCE"),
+    if "less-lag" in given:
+        env["PS2_PICTURE_QUEUE"] = "0" if given["less-lag"] == "on" else "2"
+    for name, switch in (("show-speed", "PS2_SHOW_SPEED"), ("look", "PS2_LOOK"), ("camera-distance", "PS2_CAMERA_DISTANCE"),
                          ("mix-headroom", "PS2_MIX_HEADROOM"), ("gamepad-buttons", "PS2_PAD_BUTTONS")):
         if name in given:
             env[switch] = given[name]
@@ -333,9 +337,15 @@ def header(table):
     ])
 
 
-def new_file_patch(name, text):
-    lines = text.splitlines()
-    return f"--- /dev/null\n+++ b/{name}\n@@ -0,0 +1,{len(lines)} @@\n" + "".join(f"+{line}\n" for line in lines)
+def released_header(root):
+    """The runner's list as the released patch makes it."""
+    lines = (root / "patches" / RUNNER_PATCH).read_text(encoding="utf-8").splitlines(True)
+    return "".join(line[1:] for line in lines if line.startswith("+") and not line.startswith("+++"))
+
+
+def change_patch(name, old, new):
+    lines = difflib.unified_diff(old.splitlines(True), new.splitlines(True), "a/" + name, "b/" + name)
+    return f"diff --git a/{name} b/{name}\n" + "".join(lines)
 
 
 def generated(root, table):
@@ -343,7 +353,7 @@ def generated(root, table):
     profile_path = root / "recomplauncher.json"
     return {
         root / "scripts" / "OptionList.cs": csharp(table),
-        root / "patches" / RUNNER_PATCH: new_file_patch("host/option_list.hpp", header(table)),
+        root / "patches" / LIST_CHANGES: change_patch("host/option_list.hpp", released_header(root), header(table)),
         profile_path: profile(table, profile_path.read_text(encoding="utf-8")),
     }
 
