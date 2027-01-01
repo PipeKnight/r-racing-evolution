@@ -22,6 +22,12 @@
   - [x] These ways never use ERCPR, so the comparison shows no more than that the patch does no harm there. A control program that counts the uses and doubles the result counted none and changed no picture. It counted none either in the demo races (21,000 pictures from power-on), the menus, saving, loading and a race of 16,000 pictures from power-on. Eight of this game's vector programs hold the instruction (`0046D770`, `0046DC30`, `00475890`, `00475D80`, `0047D1E0`, `0047D6A0`, `00485300`, `004857F0`).
   - [x] Of the areas that are dark for only 1 to 6 pictures, twelve of the strongest were looked at: fences, walls and boards that pass by, a blinking line in a menu, and the rear wing of a car that shakes by one line. No fault.
   - [ ] A scene that uses one of the eight programs has not been found.
+- [x] Windows, Linux, macOS and the packages of `afa2eac`: [run 53111953904](https://github.com/PipeKnight/r-racing-evolution/actions/runs/53111953904), 1 January 2027, all jobs passed.
+- [x] The setup keeps both the vector programs of its own race and those that the search finds (`scripts/Warm-Stage.py`, `test_the_known_edition_plays_its_opening_first`). Asked because Rumble Racing's search misses programs that only a driven race brings.
+  - [x] With the searched programs alone, American disc 1.00, 1 January 2027: 182 loaded, none compiled while playing in the races in Monaco and Motegi, the demo races, the menus, saving and loading. As a control 64 of them were taken away: the same race then compiled programs four times.
+  - [x] The search leaves out no start behind a D or T bit (Tokyo Xtreme Racer Zero) and 13 numbers that could be a start named in a register (Bomberman Kart). None of them was asked for.
+  - [ ] Other editions get the searched programs only; the recorded race is for the American disc.
+- [x] Not taken: mipmap levels apart (Enthusia Professional Racing Recomp `3211092`), because this game gains nothing. In 24,476 pictures of Monaco, Motegi and the demo races no batch ends because a texture may read the picture, and every picture needs as many batches with it as without: 27.8, 13.5 and 15.0 on average. All 12,489 compared pictures are the same. Races in rain were not looked at.
 
 ## Version 1.0.4
 
