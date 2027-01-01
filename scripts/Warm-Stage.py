@@ -88,19 +88,46 @@ def add_copies(files, folder):
             part.replace(target)
 
 
+class Signs:
+    """What has been seen of a step so far. A game that hangs can write the same lines for ever, with other numbers in them, and a compiler that fails can
+    begin again and again: only what was never there before is a sign of life."""
+    MOST = 1 << 20  # bytes of the log that are read at a time
+
+    def __init__(self, log):
+        self.log, self.at, self.rest, self.states, self.lines = log, 0, b"", set(), set()
+
+    def new(self, look):
+        try:
+            state = look()
+        except OSError:  # a compiler's folder went away while look() was in it
+            state = None
+        found = state not in self.states
+        self.states.add(state)
+        with self.log.open("rb") as file:
+            size = file.seek(0, os.SEEK_END)
+            if size - self.at > self.MOST:
+                self.at, self.rest = size - self.MOST, b""
+            file.seek(self.at)
+            text = file.read(self.MOST)
+        self.at += len(text)
+        *lines, self.rest = (self.rest + text).split(b"\n")
+        self.rest = self.rest[-4096:]
+        for line in lines:
+            words = re.sub(rb"\w*\d\w*", b"#", line)  # without numbers, addresses and the names that hold them
+            found |= words not in self.lines
+            self.lines.add(words)
+        return found
+
+
 def wait_and_look(process, still, look, log):
-    """look() says what there is to see: pictures, programs, files. Any change of it and any new line in the log counts as a sign of life."""
-    seen, since = None, time.monotonic()
+    """look() says what there is to see: pictures, programs, files. Gives up after so many seconds without any new sign of life."""
+    signs, since = Signs(log), time.monotonic()
     while True:
         try:
             return process.wait(timeout=min(1, still))
         except subprocess.TimeoutExpired:
-            try:
-                now = look(), log.stat().st_size
-            except OSError:  # a compiler's folder went away while look() was in it: no sign, and no reason to end anything
-                now = seen
-            if now != seen:
-                seen, since = now, time.monotonic()
+            if signs.new(look):
+                since = time.monotonic()
             elif time.monotonic() - since >= still:
                 raise
 
@@ -240,6 +267,7 @@ def compile_vu0(runner, work, env, cache, news):
         steps = re.findall(r"^\[(\d+)/(\d+)\] ", (cache / "vu0-build.log").read_text(encoding="utf-8", errors="replace"), re.M)
         if steps:
             news.say(0.99, "Preparing the physics programs, step {} of {}".format(*steps[-1]), now=False)
+        return steps[-1] if steps else None  # the lines of the log differ in numbers only
 
     news.say(0.99, "Preparing the physics programs")
     # Reconfigure the source glob and relink this slot only. Keep the existing

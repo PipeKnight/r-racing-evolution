@@ -27,7 +27,7 @@ If the setup was closed or failed while it played the opening of the game unseen
 
 The game's disc image is read beside the game now. A hard disk that is slow for a moment stops picture and sound less often; the first read at a new place still waits. `PS2_DISC_BESIDE=0` turns this off.
 
-On a slow computer the setup no longer stops preparing the game after a fixed time. It goes on for as long as anything moves, and a setup that was closed keeps the graphics programs it has finished.
+On a slow computer the setup no longer stops preparing the game after a fixed time. It stops a step only when nothing new has happened for an hour, and a setup that was closed keeps the graphics programs it has finished.
 
 ## Changes in v1.0.4
 

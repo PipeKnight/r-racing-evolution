@@ -21,7 +21,8 @@ SUFFIX = ".dll" if os.name == "nt" else ".so"
 
 
 class Game:
-    """Runs until second `end` of a made-up clock."""
+    """Runs until second `end` of a made-up clock, which goes on by 20 seconds at each look."""
+    STEP = 20
 
     def __init__(self, end, each_second=lambda now: None):
         self.now, self.end, self.each_second = 0.0, end, each_second
@@ -30,7 +31,7 @@ class Game:
         return self.now
 
     def wait(self, timeout):
-        self.now += timeout
+        self.now += self.STEP
         if self.now >= self.end:
             return 0
         self.each_second(self.now)
@@ -45,6 +46,10 @@ class Guard(unittest.TestCase):
         self.log = self.root / "log"
         self.log.write_bytes(b"")
 
+    def write(self, line):
+        with self.log.open("ab") as log:
+            log.write(line.encode() + b"\n")
+
     def watch(self, game, look=lambda: None):
         with mock.patch.object(stage, "time", SimpleNamespace(monotonic=game.monotonic)):
             return stage.wait_and_look(game, stage.STILL, look, self.log)
@@ -54,10 +59,11 @@ class Guard(unittest.TestCase):
         game = Game(20000)
         self.assertEqual(self.watch(game, lambda: int(game.now // 3000)), 0)  # a picture or a program every 50 minutes
 
+        words = iter(("the disc is open", "the opening begins", "compiling", "the race begins", "half of it is done", "the last lap"))
+
         def line(now):
             if now % 3000 == 0:
-                with self.log.open("ab") as log:
-                    log.write(b"line")
+                self.write(next(words))
         self.assertEqual(self.watch(Game(20000, line)), 0)
 
         def compiler(now):
@@ -68,24 +74,58 @@ class Guard(unittest.TestCase):
         self.assertEqual(self.watch(Game(20000, compiler), lambda: stage.size_of(self.root / "work")), 0)
 
     def test_what_stands_still_ends_an_hour_after_its_last_sign(self):
-        game = Game(90000)
+        game = Game(15000)
         with self.assertRaises(subprocess.TimeoutExpired):
             self.watch(game, lambda: min(int(game.now // 100), 73))  # the last picture after 7,300 s
-        self.assertAlmostEqual(game.now, 7300 + 3600, delta=2)
+        self.assertAlmostEqual(game.now, 7300 + 3600, delta=45)
 
+
+    def test_a_game_that_hangs_and_goes_on_writing_is_ended(self):
+        """The same two lines for ever, with other times, numbers and addresses in them, and a compiler that begins the same program again and again."""
+        file = self.root / "work" / "program.cpp"
+        file.parent.mkdir()
+
+        def hangs(now):
+            if now == 100:
+                self.write("[ee] the opening begins")
+            self.write(f"[ee-live +{now:.1f}s f{now:.0f}] background watch: {now * 3:.0f} looks at 0 windows" if now % 40 else f"[io] write 0x{int(now) * 16:08X} = 0x{int(now):X} (pc {0x3DE430 + int(now):08X})")
+            if now % 60:
+                file.write_bytes(b"code")
+            else:
+                file.unlink(missing_ok=True)
+
+        game = Game(15000, hangs)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.watch(game, lambda: stage.size_of(file.parent))
+        self.assertAlmostEqual(game.now, 100 + 3600, delta=45)
+
+    def test_a_flood_of_lines_is_not_read_as_a_whole(self):
+        signs = stage.Signs(self.log)
+        self.assertTrue(signs.new(lambda: 0))
+        self.write("x " * stage.Signs.MOST)
+        self.write("something new")
+        self.assertTrue(signs.new(lambda: 0))
+        self.assertLessEqual(len(signs.rest), 4096)
+        self.assertIn(b"something new", signs.lines)
+        self.assertFalse(signs.new(lambda: 0))
+        with self.log.open("ab") as log:  # a line that is not finished yet counts when it is
+            log.write(b"half a")
+        self.assertFalse(signs.new(lambda: 0))
+        self.write(" line")
+        self.assertTrue(signs.new(lambda: 0))
 
     def test_a_folder_that_goes_away_ends_nothing(self):
         game = Game(5000)
 
         def look():
-            if game.now % 2:
+            if game.now % 40:
                 raise FileNotFoundError("work-1")
             return int(game.now // 3000)
         self.assertEqual(self.watch(game, look), 0)
-        game = Game(90000)
+        game = Game(15000)
         with self.assertRaises(subprocess.TimeoutExpired):
             self.watch(game, mock.Mock(side_effect=FileNotFoundError("work-1")))
-        self.assertAlmostEqual(game.now, 3600, delta=2)
+        self.assertAlmostEqual(game.now, 3600, delta=45)
 
 
 class Kept(unittest.TestCase):
