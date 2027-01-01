@@ -1,0 +1,40 @@
+The pad test's made-up controller answers a rumble request as the SDL2 library in use understands it
+
+On macOS "game stops the motors" failed: the stop never reached the made-up controller. Homebrew's sdl2 is sdl2-compat on SDL3 now. For virtual controllers it hands on
+the answer 0, in SDL2 "it worked", which SDL3 takes for a failure. SDL3 then does not remember that the motors run, and a stop changes nothing for it.
+SDL's drivers for real controllers give SDL3's own answer, so the game stops their motors. Only the test changes. Seen with sdl2-compat 2.32.56 and 2.32.76.
+
+By PipeKnight. Test: ps2padtest, with SDL2 2.30 and with sdl2-compat. No game data.
+
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -98,13 +98,14 @@ struct Virtual {
+     int rumbles = 0;
+ };
+ Virtual g_virtual[2];
++int g_rumble_worked = 0;  // what on_rumble answers, see plug()
+ 
+ int SDLCALL on_rumble(void *user, Uint16 low, Uint16 high) {
+     Virtual &v = *static_cast<Virtual *>(user);
+     v.low = low;
+     v.high = high;
+     ++v.rumbles;
+-    return 0;
++    return g_rumble_worked;
+ }
+ 
+ void plug(int n) {
+@@ -124,6 +125,12 @@ void plug(int n) {
+         std::printf("cannot attach a virtual controller: %s\n", SDL_GetError());
+         return;
+     }
++    // 0 means that it worked. sdl2-compat (Homebrew's sdl2, and the one of the Linux setup) hands the answer of a virtual controller to SDL3, which takes 0 for a failure.
++    // It then does not know that the motors run and keeps the stop to itself. Controllers with a driver of SDL's own are not concerned.
++    g_rumble_worked = 0;
++    if (SDL_JoystickRumble(g_virtual[n].joystick, 1, 1, 100) != 0) g_rumble_worked = 1, SDL_JoystickRumble(g_virtual[n].joystick, 1, 1, 100);
++    SDL_JoystickRumble(g_virtual[n].joystick, 0, 0, 0);
++    g_virtual[n].rumbles = g_virtual[n].low = g_virtual[n].high = 0;
+     SDL_JoystickSetVirtualAxis(g_virtual[n].joystick, SDL_CONTROLLER_AXIS_TRIGGERLEFT, SDL_JOYSTICK_AXIS_MIN);
+     SDL_JoystickSetVirtualAxis(g_virtual[n].joystick, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, SDL_JOYSTICK_AXIS_MIN);
+ }
