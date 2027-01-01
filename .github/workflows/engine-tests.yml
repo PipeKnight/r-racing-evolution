@@ -1,0 +1,37 @@
+name: Engine tests
+# The engine's own tests of what the patches change, built without a game: no disc, no packages.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, next]
+    paths: [patches/**, scripts/check_engine_tests.py, .github/workflows/engine-tests.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
+      - name: Build the engine without a game and run its tests
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 -o backend.zip https://codeload.github.com/exoteric33/ps2-native-recomp/zip/157e1781de61c1b338986a8f6350024838c048f1
+          $(command -v python3 || command -v python) -B scripts/check_engine_tests.py backend.zip

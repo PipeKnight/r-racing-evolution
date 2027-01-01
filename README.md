@@ -25,6 +25,8 @@ The F1 menu has bigger letters in small windows, and its settings stand on three
 
 If the setup was closed or failed while it played the opening of the game unseen, every later start of the EXE or AppImage did that again before the game came, until it had once run to its end. That could take a quarter of an hour, and nothing on the screen said so. Now the game starts at once and compiles the rest while you play. `--prepare` or the setup in RecompLauncher prepares it again.
 
+The game's disc image is read beside the game now. A hard disk that is slow for a moment stops picture and sound less often; the first read at a new place still waits. `PS2_DISC_BESIDE=0` turns this off.
+
 ## Changes in v1.0.4
 
 **Racing Triggers** and **Wheel and pedals** now give you a gradual throttle and brake on the American disc (SLUS-20721 version 1.00): a light press is a little throttle, a full press is full throttle. Until now both worked as switches, because the game only listens to the pressure after ANALOG was chosen under **Options → Controller → Accelerator/Brakes**. These two layouts now make that choice for you each time they are used, and the whole travel of the pedal is spread over the range the game answers to. The game's own options page still shows your earlier choice. **Classic** stays as it was. The way to spread the travel comes from Enthusia Professional Racing Recomp.

@@ -28,6 +28,10 @@
   - [x] The search leaves out no start behind a D or T bit (Tokyo Xtreme Racer Zero) and 13 numbers that could be a start named in a register (Bomberman Kart). None of them was asked for.
   - [ ] Other editions get the searched programs only; the recorded race is for the American disc.
 - [x] Not taken: mipmap levels apart (Enthusia Professional Racing Recomp `3211092`), because this game gains nothing. In 24,476 pictures of Monaco, Motegi and the demo races no batch ends because a texture may read the picture, and every picture needs as many batches with it as without: 27.8, 13.5 and 15.0 on average. All 12,489 compared pictures are the same. Races in rain were not looked at.
+- [ ] A slow disk no longer stops picture and sound where the game reads on in a row (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzzzzz-disc-beside.patch`): the disc reader of the engine ps2nr, `dfd8b2b`, unchanged, with its calls at the places of this older engine. Only in the window; `PS2_DISC_BESIDE=0` turns it off. The first read at a new place still waits.
+  - [x] All patches apply in order; reader and test are byte for byte those of ps2nr.
+  - [ ] `ps2discbesidetest`, plain and with `late`, on Linux, Windows with the players' compiler, and macOS: the workflow `engine-tests.yml` (`scripts/check_engine_tests.py`).
+  - [ ] The recorded drives against 1.0.2, two of them also on a disk of which every 12th read takes 0.3 s longer, and a start in a window. The script is ready; it needs the disc.
 
 ## Version 1.0.4
 
