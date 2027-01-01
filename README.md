@@ -29,6 +29,10 @@ The game's disc image is read beside the game now. A hard disk that is slow for 
 
 On a slow computer the setup no longer stops preparing the game after a fixed time. It stops a step only when nothing new has happened for an hour, and a setup that was closed keeps the graphics programs it has finished.
 
+**Auto** as the internal resolution takes no notice of pictures during which graphics programs are still being compiled. Until now it took them for a slow graphics card and went from 2x to 1x for the rest of the run. The change comes from my TOCA Race Driver 3 port (`61414bf`) by way of WRC II Extreme.
+
+A window in the background lets go of the controller and the wheel. Until now a trigger that was held while switching to another window stayed pressed in the game. The change comes from my engine [ps2nr](https://github.com/PipeKnight/ps2nr) (`672bd3e`, MIT).
+
 ## Changes in v1.0.4
 
 **Racing Triggers** and **Wheel and pedals** now give you a gradual throttle and brake on the American disc (SLUS-20721 version 1.00): a light press is a little throttle, a full press is full throttle. Until now both worked as switches, because the game only listens to the pressure after ANALOG was chosen under **Options → Controller → Accelerator/Brakes**. These two layouts now make that choice for you each time they are used, and the whole travel of the pedal is spread over the range the game answers to. The game's own options page still shows your earlier choice. **Classic** stays as it was. The way to spread the travel comes from Enthusia Professional Racing Recomp.

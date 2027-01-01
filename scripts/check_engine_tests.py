@@ -3,8 +3,9 @@
 usage: check_engine_tests.py BACKEND_ZIP
 
 For Linux, Windows and macOS, without a disc. It needs cmake, ninja, sh and, outside Windows, clang++ (or the compiler in CXX). The engine does not compile
-without the graphics library wgpu-native, so its own script fetches that, as in the setup; nothing is drawn with it. On Windows it also fetches the
-compiler that the setup gives to players: another one destroys the data of a finished program in another order, and a thread that still reads then crashes.
+without the graphics library wgpu-native, so its own script fetches that, as in the setup; nothing is drawn with it. The window with its controllers needs
+SDL2: installed on Linux and macOS, fetched by the engine's script on Windows. There it also fetches the compiler that the setup gives to players: another
+one destroys the data of a finished program in another order, and a thread that still reads then crashes.
 
 The idea of building single test programs without a game comes from my ports of Racing Battle and WRC II Extreme."""
 import hashlib
@@ -22,8 +23,11 @@ import zipfile
 
 from check_queue_wakes import ARCHIVE, ROOT
 
-# The disc read beside the game, also with a thread that comes late as on a busy computer; the vector unit's reciprocal and divide.
-TESTS = (("ps2discbesidetest",), ("ps2discbesidetest", "late"), ("ps2reciprocaltest",))
+# The disc read beside the game, also with a thread that comes late as on a busy computer; the vector unit's reciprocal and divide; when Auto goes from 2x to 1x;
+# the controllers in each layout, also in a window in the background. Only ps2padtest compiles host/window.cpp. NAME=VALUE is for the surroundings of a test.
+LAYOUTS = ("classic", "racing-triggers", "wheel")
+TESTS = (("ps2discbesidetest",), ("ps2discbesidetest", "late"), ("ps2reciprocaltest",), ("ps2autoscaletest",),
+         *(("ps2padtest", "PS2_PAD_PROFILE=" + layout) for layout in LAYOUTS))
 
 
 def players_compiler(sources, work):
@@ -42,13 +46,15 @@ def players_compiler(sources, work):
     return next((work / "compiler").glob("*/bin/clang++.exe"))
 
 
-def fetch_graphics(sources, env):
-    """The graphics library by the engine's own script, where the pinned release stands with its checksum."""
+def fetch_libraries(sources, env):
+    """The graphics library and, for Windows, SDL2 by the engine's own scripts, where the pinned releases stand with their checksums."""
+    libraries = {"wgpu": "wgpu-native/lib/libwgpu_native.a", **({"sdl2": "sdl2/bin/SDL2.dll"} if os.name == "nt" else {})}
     if os.name == "nt":  # without unzip the script takes tar. Only the one of Windows reads ZIP files, and Git's stands before it on GitHub's machines
         env = dict(env, PATH=str(Path(os.environ["SystemRoot"]) / "System32") + os.pathsep + env["PATH"])
-    subprocess.run([shutil.which("sh") or sys.exit("No sh"), "scripts/fetch_wgpu.sh"], cwd=sources, env=env, check=True)
-    if not (sources / "third_party/wgpu-native/lib/libwgpu_native.a").is_file():
-        sys.exit("The graphics library is missing")
+    for name, file in libraries.items():
+        subprocess.run([shutil.which("sh") or sys.exit("No sh"), f"scripts/fetch_{name}.sh"], cwd=sources, env=env, check=True)
+        if not (sources / "third_party" / file).is_file():
+            sys.exit(f"{file} is missing")
 
 
 def main():
@@ -65,7 +71,9 @@ def main():
             subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--no-index", patch], cwd=sources, env=env, check=True)
         compiler = players_compiler(sources, work) if os.name == "nt" else Path(shutil.which(os.environ.get("CXX", "clang++")) or sys.exit("No clang++"))
         env["PATH"] = str(compiler.parent) + os.pathsep + env["PATH"]
-        fetch_graphics(sources, env)
+        fetch_libraries(sources, env)
+        if os.name == "nt":  # where the test programs find SDL2.dll
+            env["PATH"] = str(sources / "third_party/sdl2/bin") + os.pathsep + env["PATH"]
         flags = "-ffp-contract=off" + (" -mavx2" if platform.machine().lower() in ("x86_64", "amd64") else "")
         build = work / "build"
         subprocess.run(["cmake", "-S", sources, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={compiler.as_posix()}",
@@ -73,13 +81,15 @@ def main():
         subprocess.run(["cmake", "--build", build, "-j", os.environ.get("JOBS", "4"), "--target", *dict.fromkeys(name for name, *_ in TESTS),
                         "--", "-k", "0"], env=env, check=True)
         bad = []
-        env["PS2_GS"] = "soft"  # no test here needs a graphics card, and GitHub's machines have none
+        env.update(PS2_GS="soft", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")  # no test here needs a graphics card or a screen, and GitHub's machines have none
         for name, *words in TESTS:
             program, begin = build / (name + (".exe" if os.name == "nt" else "")), time.monotonic()
-            code = subprocess.run([program, *words], cwd=work, env=env, stdin=subprocess.DEVNULL, timeout=900, check=False).returncode
+            extra = dict(word.split("=", 1) for word in words if "=" in word)
+            code = subprocess.run([program, *(word for word in words if "=" not in word)], cwd=work, env=dict(env, **extra), stdin=subprocess.DEVNULL,
+                                  timeout=900, check=False).returncode
             print(f"{sys.platform}: {name} {' '.join(words)}: exit {code} after {time.monotonic() - begin:.1f} s", flush=True)
             if code:
-                bad.append(name)
+                bad.append(" ".join((name, *words)))
         if bad:
             sys.exit("Failed: " + ", ".join(bad))
 

@@ -11,4 +11,8 @@ Slow computers now get through the whole setup. Until now it gave up some steps 
 
 A hard disk that is slow for a moment stops picture and sound less often, because the game now reads ahead from the disc image. The first read after a jump to another place can still make you wait.
 
+If you choose **Auto** as the internal resolution, the game no longer drops to 1x just because it is still compiling graphics programs. Until now it took the slow moments for a slow graphics card and stayed at 1x until you closed it.
+
+If you switch to another window while you hold a trigger, a button or the stick, the game now lets go of them. Until now the car could drive on by itself. Back in the game, let go of the buttons once and press them again.
+
 I could not play the game on a Mac, and I could not test the European, Japanese and Asian discs.
