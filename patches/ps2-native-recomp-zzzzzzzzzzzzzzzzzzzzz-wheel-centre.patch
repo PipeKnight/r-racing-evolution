@@ -4,7 +4,8 @@ The page "Steering wheel" took the place of the wheel at that moment as its midd
 straight, the middle of the game lay to the right. Now 0 of the axis is straight and its two ends are full lock, as the device tells them. Pedals are measured as
 before, because their released place is at one end and not at the same one for every device. A wheel.ini with a shifted middle is straightened when it is read.
 
-By PipeKnight, from my Enthusia Professional Racing port (d873c79, patches/wheel-centre.patch), with two differences. Who turns the wrong way after the wheel was back in the
+By PipeKnight, from my Enthusia Professional Racing port (d873c79, patches/wheel-centre.patch), with three differences. Question::reached has another name, because
+"far" is a word of the Windows headers. Who turns the wrong way after the wheel was back in the
 middle is told so, as before: the wheel's place counts anew there, not only on the other side. And ps2padtest expects the straight middle too. In ps2wheelpagetest one
 line beside the changed ones differs, because wheel::read() has no fifth argument here.
 Test: cmake --build build --target ps2wheelpagetest ps2padtest (with PS2_PAD_PROFILE=wheel). No wheel and no game data needed.
@@ -73,7 +74,7 @@ diff --git a/host/wheel.hpp b/host/wheel.hpp
      Binding seen;           // the axis that is being moved, as far as it has been
      std::vector<Binding> held;  // buttons that were down already
      int refused = 0;
-+    int far = 0;            // how far the wheel has been turned
++    int reached = 0;        // how far the wheel has been turned
  };
  constexpr std::uint32_t kQuiet = 1000, kQuietLimit = 2500, kLetGoLimit = 1500;  // milliseconds
  inline Question question;
@@ -92,7 +93,7 @@ diff --git a/host/wheel.hpp b/host/wheel.hpp
      question.stage = Stage::move;
      question.since = now;
      question.seen = {};
-+    question.far = 0;
++    question.reached = 0;
      question.held = down_now();
      for (auto &d : devices) {
          look(d, now);
@@ -154,9 +155,9 @@ diff --git a/host/wheel.hpp b/host/wheel.hpp
              }
 -            if (best.set() && (!best.same_way(seen) || best.idle != seen.idle)) seen = best, question.since = now;
 -            else if (best.set() && reach(best) > reach(seen)) {
-+            if (best.set() && (!best.same_way(seen) || best.idle != seen.idle)) seen = best, question.since = now, question.far = most;
++            if (best.set() && (!best.same_way(seen) || best.idle != seen.idle)) seen = best, question.since = now, question.reached = most;
 +            else if (best.set() && question.line < kGas) {
-+                if (most > question.far + 700) question.since = now, question.far = most;  // still turning
++                if (most > question.reached + 700) question.since = now, question.reached = most;  // still turning
 +            } else if (best.set() && reach(best) > reach(seen)) {
                  if (reach(best) > reach(seen) + 700) question.since = now;
                  seen = best;
