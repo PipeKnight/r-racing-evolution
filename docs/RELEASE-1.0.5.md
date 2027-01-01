@@ -17,4 +17,4 @@ If you choose **Auto** as the internal resolution, the game no longer drops to 1
 
 If you switch to another window while you hold a trigger, a button or the stick, the game now lets go of them. Until now the car could drive on by itself. Back in the game, let go of the buttons once and press them again.
 
-I could not play the game on a Mac, and I could not test the European, Japanese and Asian discs.
+I tested this version with the American disc on Linux. On Windows I could only test the setup with a made-up disc, not with a real one. I could not play the game on a Mac, and I could not test the European, Japanese and Asian discs.
