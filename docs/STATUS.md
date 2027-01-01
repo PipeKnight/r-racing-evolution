@@ -13,6 +13,9 @@
 - [ ] The settings in F1 stand on three pages with the names and rows of ps2nr `151187f`: **Display settings**, **More settings** and **Sound**. The main page has 13 lines with a wheel, 12 without, and its letters are twice as big as before in a window 448 lines high. One difference: before the start the mix headroom is on the page Sound, in ps2nr on the main page.
   - [x] `scripts/Test-Options.cpp`: every setting is on a page, every page opens, fits and is found by the pointer from 640x448 to 3840x2160, no line is cut off, the reset asks once.
   - [x] The real game in windows of 640x480 and 1280x720 with key presses, American disc, on the NVIDIA card, 1 January 2027: F1 and F6 open their pages, a new camera distance is kept, a line of the wheel page is asked for, emptied and left as it is, F6 closes it. Without a `wheel.ini` nothing is pressed by itself, and at a start from power-on the note about F6 stands over the picture for its eight seconds.
+- [x] An unseen opening that failed or was cut off is tried again by a setup only. Up to 1.0.4 every start of the EXE or AppImage itself tried it again before the game came; RecompLauncher starts with `--direct` and was not affected. Found by the session of Tokyo Xtreme Racer Zero, whose note of the attempt is the way taken here. `scripts/test_one_attempt.py` fails with the script of 1.0.4.
+  - [x] Measured on 1 January 2027 on Linux on a busy server, with the finished 1.0.4 installation and its prepared files set aside: after an opening cut off by force, a start took 1,013 s with the script of 1.0.4 and said nothing meanwhile, and 19 s and 14 s with the fix. Linking the physics programs, about a minute more, is not in the 1,013 s.
+  - [ ] The same on Windows, where the script is the same.
 
 ## Version 1.0.4
 

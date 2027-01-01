@@ -242,9 +242,15 @@ def warm(args):
             return
         marker.unlink(missing_ok=True)
 
+    # One attempt that failed or was cut off must not hold up every start of the game. Only a setup or another runner tries again.
+    attempt, tried = runner_stamp(args.runner), cache / ".opening-tried"
+    if not args.progress and tried.is_file() and tried.read_text(encoding="ascii", errors="replace") == attempt:
+        print("The opening was not prepared completely last time. The game compiles the rest while you play. --prepare tries it again.", flush=True)
+        return
     news = News(args.progress)
     news.say(0.90, "Preparing opening code caches")
     cache.mkdir(parents=True, exist_ok=True)
+    tried.write_text(attempt, encoding="ascii")
     log = cache / "easy-setup-warmup.log"
     with tempfile.TemporaryDirectory(prefix="warmup-", dir=cache) as directory:
         work = Path(directory)
@@ -331,6 +337,7 @@ def warm(args):
         complete = work / marker.name
         complete.write_text("\n".join(written) + "\n", encoding="ascii")
         complete.replace(marker)
+        tried.unlink(missing_ok=True)
 
 
 def main():
