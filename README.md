@@ -23,7 +23,7 @@ A setting on the command line counts for that start only and is not saved. `--he
 
 The F1 menu has bigger letters in small windows, and its settings stand on three pages now. **Display settings** has the display mode (F11 as before), window size, VSync, less input lag, the speed display, the camera distance and **Reset picture filters**. **Sound** has the mix headroom. The rest is under **More settings**. All of them work as before.
 
-If the setup was closed or failed while it played the opening of the game unseen, every later start of the EXE or AppImage did that again before the game came, which can take a quarter of an hour. Now the game starts at once and compiles the rest while you play. `--prepare` or the setup in RecompLauncher prepares it again.
+If the setup was closed or failed while it played the opening of the game unseen, every later start of the EXE or AppImage did that again before the game came, until it had once run to its end. That could take a quarter of an hour, and nothing on the screen said so. Now the game starts at once and compiles the rest while you play. `--prepare` or the setup in RecompLauncher prepares it again.
 
 ## Changes in v1.0.4
 
