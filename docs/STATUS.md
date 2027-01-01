@@ -16,6 +16,12 @@
 - [x] An unseen opening that failed or was cut off is tried again by a setup only. Up to 1.0.4 every start of the EXE or AppImage itself tried it again before the game came; RecompLauncher starts with `--direct` and was not affected. Found by the session of Tokyo Xtreme Racer Zero, whose note of the attempt is the way taken here. `scripts/test_one_attempt.py` fails with the script of 1.0.4.
   - [x] Measured on 1 January 2027 on Linux on a busy server, with the finished 1.0.4 installation and its prepared files set aside: after an opening cut off by force, a start took 1,013 s with the script of 1.0.4 and said nothing meanwhile, and 19 s and 14 s with the fix. Linking the physics programs, about a minute more, is not in the 1,013 s.
   - [ ] The same on Windows, where the script is the same.
+- [x] The vector unit's reciprocal (ERCPR) gives what its divide gives (`patches/ps2-native-recomp-zzzzzzzzzzzzzzzzzzz-reciprocal-as-divide.patch`, unchanged from WRC: Rally Evolved Recomp `924574c`, where dark shapes flickered on the road for one picture). Nothing that a player of this game would notice is known.
+  - [x] `ninja ps2reciprocaltest`: 0 of 4,000,011 reciprocals differ from the divide, 1,968,489 before. All patches apply in order and give the sources that were tested.
+  - [x] Two races on the NVIDIA card with and without the patch, every picture, 1 January 2027: 3,900 pictures in Monaco and 8,589 on the way into a race in Motegi and in it, none differs.
+  - [x] These ways never use ERCPR, so the comparison shows no more than that the patch does no harm there. A control program that counts the uses and doubles the result counted none and changed no picture. It counted none either in the demo races (21,000 pictures from power-on), the menus, saving, loading and a race of 16,000 pictures from power-on. Eight of this game's vector programs hold the instruction (`0046D770`, `0046DC30`, `00475890`, `00475D80`, `0047D1E0`, `0047D6A0`, `00485300`, `004857F0`).
+  - [x] Of the areas that are dark for only 1 to 6 pictures, twelve of the strongest were looked at: fences, walls and boards that pass by, a blinking line in a menu, and the rear wing of a car that shakes by one line. No fault.
+  - [ ] A scene that uses one of the eight programs has not been found.
 
 ## Version 1.0.4
 
