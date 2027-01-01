@@ -42,6 +42,15 @@ def players_compiler(sources, work):
     return next((work / "compiler").glob("*/bin/clang++.exe"))
 
 
+def fetch_graphics(sources, env):
+    """The graphics library by the engine's own script, where the pinned release stands with its checksum."""
+    if os.name == "nt":  # without unzip the script takes tar. Only the one of Windows reads ZIP files, and Git's stands before it on GitHub's machines
+        env = dict(env, PATH=str(Path(os.environ["SystemRoot"]) / "System32") + os.pathsep + env["PATH"])
+    subprocess.run([shutil.which("sh") or sys.exit("No sh"), "scripts/fetch_wgpu.sh"], cwd=sources, env=env, check=True)
+    if not (sources / "third_party/wgpu-native/lib/libwgpu_native.a").is_file():
+        sys.exit("The graphics library is missing")
+
+
 def main():
     archive = Path(sys.argv[1]).resolve()
     if hashlib.sha256(archive.read_bytes()).hexdigest() != ARCHIVE:
@@ -56,10 +65,7 @@ def main():
             subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--no-index", patch], cwd=sources, env=env, check=True)
         compiler = players_compiler(sources, work) if os.name == "nt" else Path(shutil.which(os.environ.get("CXX", "clang++")) or sys.exit("No clang++"))
         env["PATH"] = str(compiler.parent) + os.pathsep + env["PATH"]
-        # the pinned release with its checksum stands in the engine's script
-        subprocess.run([shutil.which("sh") or sys.exit("No sh"), "scripts/fetch_wgpu.sh"], cwd=sources, env=env, check=True)
-        if not (sources / "third_party/wgpu-native/lib/libwgpu_native.a").is_file():
-            sys.exit("The graphics library is missing")
+        fetch_graphics(sources, env)
         flags = "-ffp-contract=off" + (" -mavx2" if platform.machine().lower() in ("x86_64", "amd64") else "")
         build = work / "build"
         subprocess.run(["cmake", "-S", sources, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={compiler.as_posix()}",
