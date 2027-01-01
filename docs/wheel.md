@@ -11,21 +11,26 @@ switches. The game can apply its own steering assist. Keep the original in-game 
 ## First drive
 
 1. Connect the wheel and any separate USB pedals before starting. Check that the OS sees
-   them. If a pedal reports its position only after it moves, press and release it once.
+   them.
 2. Select **Controller layout → Wheel and pedals** in RecompLauncher, in the window before
    the start or under **F1 → More settings** (it counts from the next start), or add
    `--controller-layout wheel` to the launch command.
 3. Press **F6** in the game, or open **F1 → Steering wheel**. The game waits. The page has a
    line for each thing you can do in this game, and shows what the line uses and how far it
    is pressed. It works in full screen too.
-4. Choose **Ask for all, one after the other** with Enter. Let go of everything for a second,
+4. Choose **Ask for all, one after the other** with Enter. Take hands and feet off for a moment,
    then do what the page asks: turn fully left and hold, turn fully right and hold, press each
-   pedal to the floor and hold it, then press the button, paddle or pedal for each line.
-   Space leaves a line as it is, Esc stops.
+   pedal to the floor, then press the button, paddle or pedal for each line. The line shows what
+   the game receives. Space leaves a line as it is, Esc stops. A gear lever that stays in gear,
+   a wheel that does not turn back by itself or a pedal that is never quite still do no harm.
 5. To change a single line, choose it with Enter. Delete empties it. If something is used
    twice, the line says so.
 6. Close the page with F6 and release both pedals to enable driving. If the devices change
-   while the page asks, start again.
+   while the page asks, it asks for the same line again.
+
+If the game names your wheel and says "to steer with it press F6", the controller layout is
+another one. F6 then leads to the choice. RecompLauncher and the game each remember a layout
+of their own, so set it in the one that you start with.
 
 The lines are those of the game's standard controls: accelerator, brake, gear up and down, hand
 brake, change view, rear view, pause, OK and cancel for the menus, and the four directions, which
@@ -62,7 +67,8 @@ set to `classic`, `racing-triggers` and `wheel`. Keep physical gamepads idle.
 The wheel suite attaches virtual SDL steering and pedal devices, goes through the page's
 questions and reads the guest pad protocol. It checks inverted axes, dead zone, independent and
 combined pedals, every line of the page, hats, lines that are changed alone, files of older
-versions, release and disconnection. `PS2_WHEEL_ACTIONS` gives it the lines of this game, see
+versions, release and disconnection. `ps2wheelpagetest` goes through the page with 16 kinds of
+wheels and pedals, for example with a button that is always down. `PS2_WHEEL_ACTIONS` gives it the lines of this game, see
 `WHEEL_ACTIONS` in `scripts/options.py`. It uses a temporary profile. This test does not measure
 real hardware latency or force feedback.
 
