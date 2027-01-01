@@ -1,4 +1,28 @@
-<!-- Draft, not published. Number and date are open. Before publishing: take out what the check did not confirm, and this comment. -->
+<!-- Draft, not published. Number and date are open. Before publishing: take out what the check did not confirm, and this comment.
+
+Before the packages are built:
+- Version in scripts/RRacingRecomp.cs. Take main in first, and look whether main's README or STATUS has moved on.
+- Number of patches: 94 now. next-release.sh expects it as WANT_PATCHES, change it there when more are added.
+
+GitHub, workflow "Release packages" (started by hand) and "Engine tests", both of the same commit, all jobs green:
+- Windows: portable EXE and Easy Setup ZIP, the update test, the setup of the finished EXE with a made-up disc, folders with brackets and foreign letters.
+- Linux: AppImage and tarball. macOS: disk image and ZIP, without a game.
+
+With the finished files and the real disc, American 1.00, on the Linux server. The script next-release.sh in the folder of kept things
+shows the pass conditions with "list". In this order:
+1. files: SHA256SUMS, commit, number of patches, version. A minute. Look by hand that EXE, AppImage and disk image carry the official picture as their icon.
+2. setup: whole setup in an empty folder and a start. 12 to 40 minutes, parts of 20 minutes in the queue; a second part goes on where the first ended.
+3. update: 1.0.4 set up, a player's card, keys and quick saves put in, the new version over it. Two whole setups. Needs the AppImage of 1.0.4 as OLD.
+4. drives with PAIR=1, only if patches or the start scripts have changed after 10d9500. Long, because the processor draws: first DRIVES="save" LAST=3200.
+
+Passed with a trial package of ba6b34f on 1 January 2027, to be repeated only after a change to the part: closed setup, recorded drives on an NVIDIA card,
+wheel page in the real game, 65 launcher settings. After it came only changes to the wheel page and to tests.
+
+Nobody has checked, and the text has to say so: a real disc on Windows, a real wheel, playing on a Mac, the European, Japanese and Asian discs.
+
+After publishing: download the files once from the release page and compare the checksums; the version on the Developer Hub card of RecompLauncher and its
+number of features; in scripts/options.py the option list's patch goes from LIST_CHANGES
+up into RELEASED_CHANGES, because it is released then. -->
 ### Changes since v1.0.4
 
 You can now set up a steering wheel inside the game. Press **F6** or open **F1 → Steering wheel**. The page has a line for everything you can do in this game: steering, accelerator, brake, both gears, hand brake, camera, rear view, pause and the menus. It asks for all of them in turn, or only for the one you choose. Until now only a few buttons could be put on the wheel, and you could not change gear with it.
