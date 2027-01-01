@@ -2,7 +2,8 @@
 
 usage: check_engine_tests.py BACKEND_ZIP
 
-For Linux, Windows and macOS, without a disc. It needs cmake, ninja and, outside Windows, clang++ (or the compiler in CXX). On Windows it fetches the
+For Linux, Windows and macOS, without a disc. It needs cmake, ninja, sh and, outside Windows, clang++ (or the compiler in CXX). The engine does not compile
+without the graphics library wgpu-native, so its own script fetches that, as in the setup; nothing is drawn with it. On Windows it also fetches the
 compiler that the setup gives to players: another one destroys the data of a finished program in another order, and a thread that still reads then crashes.
 
 The idea of building single test programs without a game comes from my ports of Racing Battle and WRC II Extreme."""
@@ -55,12 +56,18 @@ def main():
             subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--no-index", patch], cwd=sources, env=env, check=True)
         compiler = players_compiler(sources, work) if os.name == "nt" else Path(shutil.which(os.environ.get("CXX", "clang++")) or sys.exit("No clang++"))
         env["PATH"] = str(compiler.parent) + os.pathsep + env["PATH"]
+        # the pinned release with its checksum stands in the engine's script
+        subprocess.run([shutil.which("sh") or sys.exit("No sh"), "scripts/fetch_wgpu.sh"], cwd=sources, env=env, check=True)
+        if not (sources / "third_party/wgpu-native/lib/libwgpu_native.a").is_file():
+            sys.exit("The graphics library is missing")
         flags = "-ffp-contract=off" + (" -mavx2" if platform.machine().lower() in ("x86_64", "amd64") else "")
         build = work / "build"
         subprocess.run(["cmake", "-S", sources, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={compiler.as_posix()}",
                         f"-DCMAKE_CXX_FLAGS={flags}", "-DPS2_GENERATED="], env=env, check=True)
-        subprocess.run(["cmake", "--build", build, "-j", os.environ.get("JOBS", "4"), "--target", *dict.fromkeys(name for name, *_ in TESTS)], env=env, check=True)
+        subprocess.run(["cmake", "--build", build, "-j", os.environ.get("JOBS", "4"), "--target", *dict.fromkeys(name for name, *_ in TESTS),
+                        "--", "-k", "0"], env=env, check=True)
         bad = []
+        env["PS2_GS"] = "soft"  # no test here needs a graphics card, and GitHub's machines have none
         for name, *words in TESTS:
             program, begin = build / (name + (".exe" if os.name == "nt" else "")), time.monotonic()
             code = subprocess.run([program, *words], cwd=work, env=env, stdin=subprocess.DEVNULL, timeout=900, check=False).returncode
