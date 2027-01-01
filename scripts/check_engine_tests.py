@@ -24,9 +24,10 @@ import zipfile
 from check_queue_wakes import ARCHIVE, ROOT
 
 # The disc read beside the game, also with a thread that comes late as on a busy computer; the vector unit's reciprocal and divide; when Auto goes from 2x to 1x;
-# the controllers in each layout, also in a window in the background. Only ps2padtest compiles host/window.cpp. NAME=VALUE is for the surroundings of a test.
+# the page that sets up a steering wheel; the controllers in each layout, also in a window in the background. Only ps2padtest compiles host/window.cpp.
+# NAME=VALUE is for the surroundings of a test.
 LAYOUTS = ("classic", "racing-triggers", "wheel")
-TESTS = (("ps2discbesidetest",), ("ps2discbesidetest", "late"), ("ps2reciprocaltest",), ("ps2autoscaletest",),
+TESTS = (("ps2discbesidetest",), ("ps2discbesidetest", "late"), ("ps2reciprocaltest",), ("ps2autoscaletest",), ("ps2wheelpagetest",),
          *(("ps2padtest", "PS2_PAD_PROFILE=" + layout) for layout in LAYOUTS))
 
 
@@ -75,9 +76,11 @@ def main():
         if os.name == "nt":  # where the test programs find SDL2.dll
             env["PATH"] = str(sources / "third_party/sdl2/bin") + os.pathsep + env["PATH"]
         flags = "-ffp-contract=off" + (" -mavx2" if platform.machine().lower() in ("x86_64", "amd64") else "")
-        build = work / "build"
+        build, game = work / "build", work / "game"
+        game.mkdir()  # the engine offers the tests of the window only beside a translated game. They do not link it, so a file without code is enough
+        (game / "no_game.cpp").write_text("// no game\n", encoding="utf-8")
         subprocess.run(["cmake", "-S", sources, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_CXX_COMPILER={compiler.as_posix()}",
-                        f"-DCMAKE_CXX_FLAGS={flags}", "-DPS2_GENERATED="], env=env, check=True)
+                        f"-DCMAKE_CXX_FLAGS={flags}", f"-DPS2_GENERATED={game.as_posix()}"], env=env, check=True)
         subprocess.run(["cmake", "--build", build, "-j", os.environ.get("JOBS", "4"), "--target", *dict.fromkeys(name for name, *_ in TESTS),
                         "--", "-k", "0"], env=env, check=True)
         bad = []

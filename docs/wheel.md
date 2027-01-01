@@ -19,10 +19,11 @@ switches. The game can apply its own steering assist. Keep the original in-game 
    line for each thing you can do in this game, and shows what the line uses and how far it
    is pressed. It works in full screen too.
 4. Choose **Ask for all, one after the other** with Enter. Take hands and feet off for a moment,
-   then do what the page asks: turn fully left and hold, turn fully right and hold, press each
+   then do what the page asks: turn the wheel to the left and hold, turn it to the right and hold, press each
    pedal to the floor, then press the button, paddle or pedal for each line. The line shows what
    the game receives. Space leaves a line as it is, Esc stops. A gear lever that stays in gear,
    a wheel that does not turn back by itself or a pedal that is never quite still do no harm.
+   The wheel need not stand straight: the steering always counts from the middle of its axis.
 5. To change a single line, choose it with Enter. Delete empties it. If something is used
    twice, the line says so.
 6. Close the page with F6 and release both pedals to enable driving. If the devices change
