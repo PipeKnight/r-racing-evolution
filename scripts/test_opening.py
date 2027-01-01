@@ -45,7 +45,7 @@ class OpeningCache(unittest.TestCase):
         card.write_bytes(b"throwaway profile")
         cache = Path(env["PS2_VU_LIVE"])
         self.assertEqual(cache.parent, work)
-        cache.mkdir()
+        cache.mkdir(exist_ok=True)  # it holds what is known already
         (cache / ("00000001-example" + self.suffix)).write_bytes(b"test")
         frames = int(command[command.index("--frames") + 1])
         log.write_text(f"stopped after {frames} frames", encoding="ascii")

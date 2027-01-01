@@ -1,6 +1,7 @@
 """Prepare local EE, VU0 and VU1 caches from the player's RRE disc."""
 
 import argparse
+import contextlib
 import os
 import re
 import runpy
@@ -15,6 +16,9 @@ from pathlib import Path
 # Next to this file in every package.
 VECTORS = Path(__file__).with_name("Vector-Programs.py")
 QUIET = 5  # seconds between two lines of progress
+# Seconds without any sign of life after which a step is given up. How long a step takes in all never counts: a slow computer needs hours for what a fast
+# one does in minutes, and would lose the same work at every attempt.
+STILL = 3600
 
 
 class News:
@@ -54,18 +58,54 @@ def programs_made(vu, text, known):
     return made
 
 
-def wait_and_look(process, limit, look):
-    end = time.monotonic() + limit
+def size_of(*folders):
+    """How many files there are and how large they are: it changes as long as compilers write."""
+    count = size = 0
+    for folder in folders:
+        for file in folder.rglob("*"):
+            try:
+                size += file.stat().st_size
+                count += 1
+            except OSError:  # just renamed or deleted
+                pass
+    return count, size
+
+
+def finished(folder, suffix):
+    """Complete libraries: the game gives them this name when the linker is done, so a stop at any moment leaves no half one."""
+    return [file for file in sorted(folder.glob(f"????????-*{suffix}")) if file.stat().st_size]
+
+
+def add_copies(files, folder):
+    """Copies what the folder does not hold yet. A copy that is broken off has another name."""
+    folder.mkdir(exist_ok=True)
+    for file in files:
+        target = folder / file.name
+        if not target.is_file() or not target.stat().st_size:
+            part = folder / f"copy-{file.name}.part"
+            shutil.copyfile(file, part)
+            shutil.copymode(file, part)
+            part.replace(target)
+
+
+def wait_and_look(process, still, look, log):
+    """look() says what there is to see: pictures, programs, files. Any change of it and any new line in the log counts as a sign of life."""
+    seen, since = None, time.monotonic()
     while True:
         try:
-            return process.wait(timeout=min(1, limit))
+            return process.wait(timeout=min(1, still))
         except subprocess.TimeoutExpired:
-            if time.monotonic() >= end:
+            try:
+                now = look(), log.stat().st_size
+            except OSError:  # a compiler's folder went away while look() was in it: no sign, and no reason to end anything
+                now = seen
+            if now != seen:
+                seen, since = now, time.monotonic()
+            elif time.monotonic() - since >= still:
                 raise
-            look()
 
 
-def run_bounded(command, work, env, log, limit=900, look=lambda: None):
+def run_bounded(command, work, env, log, still=STILL, look=lambda: None):
     windows = os.name == "nt"
     with log.open("wb") as output, subprocess.Popen(
         command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=output,
@@ -73,7 +113,7 @@ def run_bounded(command, work, env, log, limit=900, look=lambda: None):
         creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
     ) as process:
         try:
-            status = wait_and_look(process, limit, look)
+            status = wait_and_look(process, still, look, log)
         except subprocess.TimeoutExpired:
             if windows:
                 subprocess.run(
@@ -137,7 +177,7 @@ def write_programs(runner, work):
 
 def compile_programs(command, work, env, cache, news):
     """Compile the programs of work/programs that the cache does not hold yet, whatever scene needs them. The game itself shows only two pictures.
-    What is finished stays if the time is up."""
+    What is finished stays, also if this is stopped."""
     jobs = min(4, os.cpu_count() or 1)
     log = cache / "easy-setup-programs.log"
     (cache / "vu").mkdir(exist_ok=True)
@@ -157,12 +197,13 @@ def compile_programs(command, work, env, cache, news):
             shown = max(shown, min(made, total))  # a library is uncounted for a moment
             if shown:
                 news.say(0.94 + 0.04 * shown / total, f"Preparing the graphics programs of all scenes, {shown} of {total}", now=False)
+        return shown, size_of(cache / "vu")
 
     news.say(0.94, "Preparing the graphics programs of all scenes")
     try:
-        run_bounded([*command, "--frames", "2"], work, env, log, 2700, look)
+        run_bounded([*command, "--frames", "2"], work, env, log, look=look)
     except subprocess.TimeoutExpired:
-        print("Not all graphics programs were prepared in time. The game compiles the others while you play.", flush=True)
+        print("The preparation of the graphics programs stood still for an hour, so it was ended. The game compiles the others while you play.", flush=True)
         return
     except subprocess.CalledProcessError:
         # The game ends like this when programs are left over. What is finished counts all the same.
@@ -285,12 +326,17 @@ def warm(args):
             command = [*base, mode, "--frames", str(limit), "--frames-dir", str(pictures), "--frame-every", "100"]
             for press in presses:
                 command.extend(("--press", press))
-
+            if (cache / "vu").is_dir():  # from a setup that was stopped; the game leaves out those of another version
+                with contextlib.suppress(OSError):  # then they are only compiled once more
+                    add_copies(finished(cache / "vu", suffix), work / "vu")
 
             def look():
                 picture = picture_reached(pictures)
+                with contextlib.suppress(OSError):  # a setup that is closed now goes on with them next time
+                    add_copies(finished(work / "vu", suffix), cache / "vu")
                 if picture:
                     news.say(0.90 + 0.04 * picture / limit, f"Playing the opening unseen, picture {picture} of {limit}", now=False)
+                return picture, size_of(work / "vu", work / "ee")
 
             try:
                 run_bounded(command, work, env, log, look=look)
@@ -303,9 +349,9 @@ def warm(args):
                 # The programs of the boot program do not need the opening. Without them nothing is left to prepare.
                 if not programs:
                     raise
-                libraries, output = {}, ""
+                libraries, output = {kind: finished(work / kind, suffix) for kind in ("ee", "vu")}, ""
                 if isinstance(error, subprocess.TimeoutExpired):  # another start would only wait as long again
-                    print("The opening took too long on this computer. The game compiles what is missing while you play.", flush=True)
+                    print("The opening stood still for an hour, so it was ended. What it has prepared is kept, and the game compiles the rest while you play.", flush=True)
                 else:
                     failed = error
 
@@ -314,7 +360,7 @@ def warm(args):
             destination = cache / kind
             destination.mkdir(exist_ok=True)
             # EE whole-window markers prevent another whole-window build for the same overlay.
-            if kind == "ee":
+            if kind == "ee" and output:
                 generated += sorted((work / kind).glob("????????-whole-*.mark"))
             for file in generated:
                 target = destination / file.name
