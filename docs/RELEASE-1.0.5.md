@@ -2,7 +2,7 @@
 
 Before the packages are built:
 - Version in scripts/RRacingRecomp.cs. Take main in first, and look whether main's README or STATUS has moved on.
-- Number of patches: 94 now. next-release.sh expects it as WANT_PATCHES, change it there when more are added.
+- Number of patches: 95 now. next-release.sh expects it as WANT_PATCHES, change it there when more are added.
 
 GitHub, workflow "Release packages" (started by hand) and "Engine tests", both of the same commit, all jobs green:
 - Windows: portable EXE and Easy Setup ZIP, the update test, the setup of the finished EXE with a made-up disc, folders with brackets and foreign letters.
@@ -16,7 +16,8 @@ shows the pass conditions with "list". In this order:
 4. drives with PAIR=1, only if patches or the start scripts have changed after 10d9500. Long, because the processor draws: first DRIVES="save" LAST=3200.
 
 Passed with a trial package of ba6b34f on 1 January 2027, to be repeated only after a change to the part: closed setup, recorded drives on an NVIDIA card,
-wheel page in the real game, 65 launcher settings. After it came only changes to the wheel page and to tests.
+wheel page in the real game, 65 launcher settings. After it came only changes to the wheel page, to the minimized window, to the folder choice on Windows, to the
+clean-up after the setup and to tests.
 
 Nobody has checked, and the text has to say so: a real disc on Windows, a real wheel, playing on a Mac, the European, Japanese and Asian discs.
 
@@ -40,5 +41,9 @@ A hard disk that is slow for a moment stops picture and sound less often, becaus
 If you choose **Auto** as the internal resolution, the game no longer drops to 1x just because it is still compiling graphics programs. Until now it took the slow moments for a slow graphics card and stayed at 1x until you closed it.
 
 If you switch to another window while you hold a trigger, a button or the stick, the game now lets go of them. Until now the car could drive on by itself. Back in the game, let go of the buttons once and press them again.
+
+While the game's window is minimized, the computer may turn the screen off again.
+
+On Windows the game's files can no longer go into the folder of another of my games. If you had deleted that game, your memory card would have been gone too.
 
 I tested this version with the American disc on Linux. On Windows I could only test the setup with a made-up disc, not with a real one. I could not play the game on a Mac, and I could not test the European, Japanese and Asian discs.

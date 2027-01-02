@@ -33,6 +33,10 @@ On a slow computer the setup no longer stops preparing the game after a fixed ti
 
 A window in the background lets go of the controller and the wheel. Until now a trigger that was held while switching to another window stayed pressed in the game. The change comes from my engine [ps2nr](https://github.com/PipeKnight/ps2nr) (`672bd3e`, MIT).
 
+While the window is minimized, the computer may turn the screen off. Until now the game kept it awake as long as it ran. The change comes from ps2nr (`221f85b`).
+
+On Windows the game's files can no longer go into the folder of another of my games or into a folder inside it, where they would be deleted together with that game. The rule comes from ps2nr (`b0b2f75`).
+
 ## Changes in v1.0.4
 
 **Racing Triggers** and **Wheel and pedals** now give you a gradual throttle and brake on the American disc (SLUS-20721 version 1.00): a light press is a little throttle, a full press is full throttle. Until now both worked as switches, because the game only listens to the pressure after ANALOG was chosen under **Options → Controller → Accelerator/Brakes**. These two layouts now make that choice for you each time they are used, and the whole travel of the pedal is spread over the range the game answers to. The game's own options page still shows your earlier choice. **Classic** stays as it was. The way to spread the travel comes from Enthusia Professional Racing Recomp.
