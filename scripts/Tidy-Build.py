@@ -67,15 +67,19 @@ def stamp(runner):
 def starts(command, folder, compiler, store):
     """Whether the finished game still runs, with the software renderer."""
     env = {name: value for name, value in os.environ.items() if not name.upper().startswith(("PS2_", "SDL_"))}
+    temp = None
     try:
-        with tempfile.TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as temp:
-            env.update(PS2_GS="software", PS2_THREADS="0", PS2_LANGUAGE="1", PS2_EE_LIVE=str(store), PS2_EE_CXX=str(compiler), PS2_VU_CXX=str(compiler), PS2_EE_LIVE_BG="0",
-                       PS2_EE_LIVE_REPEATED_INTERPRET="1")
-            done = subprocess.run([*command, "--game-dir", temp, "--no-record", "--frames", str(FRAMES)], cwd=temp, env=env, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
-                                  creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+        temp = tempfile.mkdtemp(dir=folder)  # TemporaryDirectory can ignore what stays behind only since Python 3.10, and a Mac's own Python is 3.9
+        env.update(PS2_GS="software", PS2_THREADS="0", PS2_LANGUAGE="1", PS2_EE_LIVE=str(store), PS2_EE_CXX=str(compiler), PS2_VU_CXX=str(compiler), PS2_EE_LIVE_BG="0",
+                   PS2_EE_LIVE_REPEATED_INTERPRET="1")
+        done = subprocess.run([*command, "--game-dir", temp, "--no-record", "--frames", str(FRAMES)], cwd=temp, env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300,
+                              creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     except (OSError, subprocess.SubprocessError):
         return False
+    finally:
+        if temp:
+            shutil.rmtree(temp, ignore_errors=True)
     return not done.returncode and f"stopped after {FRAMES} frames".encode() in done.stdout
 
 

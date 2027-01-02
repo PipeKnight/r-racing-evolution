@@ -29,7 +29,7 @@ internal sealed class FolderLine
         string found = folder.Find(interactive);
         Used = found != null;
         Data = found ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Name);
-        if (!Used && interactive && (Data.Length > Longest || folder.Suggested() != Data)) Data = folder.Usual;
+        if (!Used && interactive && (Data.Length > Longest || folder.Suggested() != Data || Foreign(Data) != null)) Data = folder.Usual;
     }
 
     static bool Installed(string target)
@@ -38,15 +38,41 @@ internal sealed class FolderLine
     }
 
     // Other ports of mine keep files of the same names, so the folder of one of them could pass for ours.
-    static bool Foreign(string target)
+    static bool Others(string target)
     {
-        if (!Installed(target) || String.Equals(Path.GetFileName(target), Name, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!Installed(target)) return false;
+        string about = Path.Combine(target, "About this folder.txt");  // the newer ones write their title into its first line
+        if (File.Exists(about))
+            using (var text = new StreamReader(about))
+            {
+                string title = (text.ReadLine() ?? "").Trim();
+                if (title.Length > 0) return title != Title;
+            }
+        if (String.Equals(Path.GetFileName(target), Name, StringComparison.OrdinalIgnoreCase)) return false;
         string[] cards = Directory.GetFiles(target, "*.ps2");
         if (Array.Exists(cards, delegate(string card) { return Path.GetFileName(card).StartsWith("rre-", StringComparison.OrdinalIgnoreCase); })) return false;
         string cache = Path.Combine(target, "cache");
         foreach (string revision in Directory.Exists(cache) ? Directory.GetDirectories(cache) : new string[0])
             if (Directory.GetDirectories(revision, "rre-*").Length > 0) return false;
         return cards.Length > 0 || Path.GetFileName(target).IndexOf("Recomp", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    // The folder of another game that this one is or lies in, or null. Moved or deleted together with it, our files would be gone.
+    // The rule comes from the setup kit of ps2nr (b0b2f75). An installation that is there already may stay.
+    static string Foreign(string target)
+    {
+        target = Path.GetFullPath(target).TrimEnd('\\');
+        for (string at = target; !String.IsNullOrEmpty(at) && Path.GetPathRoot(at).Length < at.Length; at = Path.GetDirectoryName(at))
+        {
+            try
+            {
+                if (Others(at)) return at;
+                if (at == target && Installed(at)) return null;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }  // a folder above that only others may read
+        }
+        return null;
     }
 
     void Show()
@@ -105,6 +131,8 @@ internal sealed class FolderLine
         }
         if (ask) target = folder.Ask(Used ? Data : null);
         if (target == null) return false;
+        string foreign = Foreign(target);
+        if (foreign != null) throw new IOException("These are the files of another game:\n" + foreign);
         if (Used)
         {
             CheckIdle();
@@ -116,7 +144,6 @@ internal sealed class FolderLine
         }
         else
         {
-            if (Foreign(target)) throw new IOException("These are the files of another game:\n" + target);
             Used = Installed(target);
             if (!Used && target.Length > Longest) throw new IOException(TooLong(target));
         }

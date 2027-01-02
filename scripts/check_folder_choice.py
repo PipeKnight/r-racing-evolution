@@ -326,6 +326,20 @@ def known(temp, other, report, disc, note, usual, built):
     refused = run.dismiss()
     _, _, said = run.form("Change...")
     check("the folder of another game is refused", "another game" in refused and str(newer / NAME) in said() and os.listdir(wrong) == ["keys.ini"], (refused, said()))
+    choose(run, wrong / "mine")  # deleted with the other game, as its window says one may, this game's memory card would be gone too
+    inside = run.dismiss()
+    check("a place inside it is refused too", "another game" in inside and str(wrong) in inside and os.listdir(wrong) == ["keys.ini"], inside)
+    titled = other / "Some games"
+    titled.mkdir()
+    (titled / "keys.ini").write_text("display = fullscreen\n")
+    (titled / "About this folder.txt").write_text("Some Other Game\n\nThis folder holds the game.\n")
+    run.form("Change...")
+    choose(run, titled)
+    told = run.dismiss()
+    check("another game is known by the title in its text", "another game" in told and len(os.listdir(titled)) == 2, told)
+    code, _, _, out = Program(home / "Game.exe", report, "--move", wrong / "moved").end()
+    check("an installation does not move into it", code and "another game" in out and same(old, before, ()) and os.listdir(wrong) == ["keys.ini"], (code, out))
+    run.form("Change...")
     choose(run, home)  # the folder with the old program in it is enough
     time.sleep(1)
     fields, buttons, said = run.form("Change...")
@@ -345,6 +359,13 @@ def known(temp, other, report, disc, note, usual, built):
     run = Program(deep / "Game.exe", report)
     _, _, said = run.form("Change...")
     check("and not suggested either", str(usual) in said(), said())
+    close(run)
+    guest = wrong / "programs"
+    guest.mkdir()
+    shutil.copy(built, guest / "Game.exe")
+    run = Program(guest / "Game.exe", report)
+    _, _, said = run.form("Change...")
+    check("the place beside a program in such a folder is not suggested", str(usual) in said(), said())
     close(run)
 
 

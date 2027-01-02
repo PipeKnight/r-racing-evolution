@@ -416,7 +416,7 @@ def main():
     try:
         if args.command == "generate":
             for path, text in generated(HERE.parent, table).items():
-                path.write_text(text, encoding="utf-8", newline="\n")
+                path.write_bytes(text.encode("utf-8"))
                 print(path.relative_to(HERE.parent).as_posix())
         elif args.command == "usage":
             print(usage(table))
