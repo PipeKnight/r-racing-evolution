@@ -68,6 +68,9 @@ jobs:
       - name: Test the folders of the patched sources in the PowerShell that players have
         shell: powershell
         run: ./scripts/Test-WindowsUpdate.ps1 -BackendArchive build/ci/backend.zip
+      - name: Test that the setup keeps the permission to run its own scripts
+        shell: powershell
+        run: ./scripts/Test-ScriptPolicy.ps1 -BackendArchive build/ci/backend.zip
       - name: Look for lost wake-ups between the threads
         timeout-minutes: 15
         run: python -B scripts/check_queue_wakes.py build/ci/backend.zip

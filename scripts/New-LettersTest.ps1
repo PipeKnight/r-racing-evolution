@@ -23,7 +23,7 @@ function Edit-Copy([string]$Name, [string]$Old, [string]$New) {
 }
 Edit-Copy 'VerifiedTools.ps1' '$pending = @($tools | Where-Object { ![ToolIntegrity]' '$pending = @($tools | Where-Object { $_.Name -ne ''busybox'' -and ![ToolIntegrity]'
 Edit-Copy 'Run-Windows.ps1' '$env:MSYSTEM = ''MINGW64''' '$env:MSYSTEM = ''MINGW64''; $env:PS2_SHARED_RUNTIME = ''0'''
-Edit-Copy 'Run-Windows.ps1' "-Keep 'MSYSTEM'," "-Keep 'PS2_SHARED_RUNTIME', 'MSYSTEM',"
+Edit-Copy 'Run-Windows.ps1' "-Keep 'PSExecutionPolicyPreference', 'MSYSTEM'," "-Keep 'PS2_SHARED_RUNTIME', 'PSExecutionPolicyPreference', 'MSYSTEM',"
 $patch = @'
 diff --git a/scripts/cxx.sh b/scripts/cxx.sh
 --- a/scripts/cxx.sh
